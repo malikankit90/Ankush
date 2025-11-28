@@ -33,7 +33,7 @@ export function CartSheetContent() {
             </div>
             <div className="flex flex-col gap-2">
               <Button asChild>
-                <Link href="/checkout">Proceed to Checkout</Link>Animate
+                <Link href="/checkout">Proceed to Checkout</Link>
               </Button>
               <Button variant="outline" asChild>
                 <Link href="/cart">View Cart</Link>
