@@ -44,6 +44,11 @@ export const WishlistProvider = ({ children }: { children: ReactNode }) => {
         }
       }, (error) => {
         console.error("Error fetching wishlist:", error);
+        const permissionError = new FirestorePermissionError({
+          path: `users/${user.uid}/wishlist`,
+          operation: 'list',
+        });
+        errorEmitter.emit('permission-error', permissionError);
         if (isMounted) setLoading(false);
       });
 
@@ -103,30 +108,22 @@ export const WishlistProvider = ({ children }: { children: ReactNode }) => {
   const removeFromWishlist = useCallback(async (productId: string) => {
     if (!user || !firestore) return;
 
+    const itemToDelete = wishlist.find(item => item.productId === productId);
+    if (!itemToDelete) return;
+
     try {
-      const wishlistRef = collection(firestore, `users/${user.uid}/wishlist`);
-      const q = query(wishlistRef, where("productId", "==", productId));
-      const querySnapshot = await getDocs(q);
-
-      const batch: Promise<void>[] = [];
-      querySnapshot.forEach((doc) => {
-        batch.push(deleteDoc(doc.ref));
-      });
-      await Promise.all(batch);
-
+      const docRef = doc(firestore, `users/${user.uid}/wishlist`, itemToDelete.id);
+      await deleteDoc(docRef);
       toast({
         title: "Removed from wishlist",
       });
     } catch (error) {
       console.error("Error removing from wishlist:", error);
-      const itemToDelete = wishlist.find(item => item.productId === productId);
-      if (itemToDelete) {
-         const permissionError = new FirestorePermissionError({
-          path: doc(firestore, `users/${user.uid}/wishlist`, itemToDelete.id).path,
-          operation: 'delete',
-        });
-        errorEmitter.emit('permission-error', permissionError);
-      }
+       const permissionError = new FirestorePermissionError({
+        path: doc(firestore, `users/${user.uid}/wishlist`, itemToDelete.id).path,
+        operation: 'delete',
+      });
+      errorEmitter.emit('permission-error', permissionError);
     }
   }, [user, firestore, toast, wishlist]);
 
