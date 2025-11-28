@@ -1,6 +1,7 @@
+
 'use client';
 
-import { use, Suspense } from 'react';
+import { Suspense } from 'react';
 import { doc } from 'firebase/firestore';
 import { useDocument } from 'react-firebase-hooks/firestore';
 import { useFirestore, useUser } from '@/firebase';
@@ -25,26 +26,24 @@ function OrderTrackingPage({ params }: { params: { id: string } }) {
   const firestore = useFirestore();
   
   // This hook needs a stable reference, ensure user and firestore are available before using.
-  const orderRef = user ? doc(firestore, `users/${user.uid}/orders`, params.id) : null;
+  const orderRef = user && firestore ? doc(firestore, `users/${user.uid}/orders`, params.id) : null;
   const [orderSnapshot, loading, error] = useDocument(orderRef);
   
   if (loading) {
     return <OrderTrackingSkeleton />;
   }
 
-  if (!orderSnapshot || !orderSnapshot.exists()) {
-    // Wait for loading to finish before showing not found
-    if (!loading) {
-       notFound();
-    }
-    return null;
-  }
-  
   if (error) {
     console.error(error);
     return <p className="text-center text-destructive">Error loading order details.</p>;
   }
 
+  // Handle case where order doesn't exist after loading is complete.
+  if (!loading && !orderSnapshot?.exists()) {
+    notFound();
+    return null;
+  }
+  
   const order = { id: orderSnapshot.id, ...orderSnapshot.data() } as Order;
   const currentStatusIndex = statusSteps.findIndex(s => s.name === order.status);
 
@@ -52,7 +51,7 @@ function OrderTrackingPage({ params }: { params: { id: string } }) {
     <div className="container mx-auto px-4 py-8">
       <h1 className="text-3xl font-bold mb-2">Order #{order.id}</h1>
       <p className="text-muted-foreground mb-6">
-        Placed on {new Date(order.createdAt.toDate()).toLocaleString()}
+        Placed on {order.createdAt ? new Date(order.createdAt.toDate()).toLocaleString() : 'N/A'}
       </p>
 
       <Card className="mb-8">
