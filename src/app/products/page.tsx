@@ -5,7 +5,7 @@ import { useSearchParams } from 'next/navigation';
 import { categories, brands, ageGroups, getProducts } from '@/lib/data';
 import { ProductCard } from '@/components/product-card';
 import { Button } from '@/components/ui/button';
-import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { FilterSidebar } from '@/components/filter-sidebar';
 import {
   Select,
@@ -115,6 +115,9 @@ export default function ProductsPage() {
                     <Button variant="outline"><SlidersHorizontal className="mr-2 h-4 w-4" />Filters</Button>
                   </SheetTrigger>
                   <SheetContent side="left" className="w-[300px]">
+                    <SheetHeader>
+                      <SheetTitle>Filters</SheetTitle>
+                    </SheetHeader>
                     <FilterSidebar />
                   </SheetContent>
                 </Sheet>
