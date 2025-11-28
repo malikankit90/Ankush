@@ -1,7 +1,7 @@
 
 'use client';
 
-import { Suspense, use } from 'react';
+import { Suspense, useEffect } from 'react';
 import { doc } from 'firebase/firestore';
 import { useDocument } from 'react-firebase-hooks/firestore';
 import { useFirestore, useUser } from '@/firebase';
@@ -14,7 +14,6 @@ import { Package, Rocket, House, CreditCard } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { Order } from '@/lib/types';
 import { Skeleton } from '@/components/ui/skeleton';
-import { useEffect } from 'react';
 
 const statusSteps = [
   { name: "Processing", icon: Package },
@@ -46,8 +45,11 @@ function OrderTrackingPage({ params }: { params: { id: string } }) {
   }
 
   if (!orderSnapshot?.exists()) {
-    notFound();
-    return null;
+    // We only call notFound if loading is complete and there's no document.
+    if (!loading) {
+      notFound();
+    }
+    return <OrderTrackingSkeleton />;
   }
   
   const order = { id: orderSnapshot.id, ...orderSnapshot.data() } as Order;
@@ -205,11 +207,11 @@ function OrderTrackingSkeleton() {
   )
 }
 
-export default function OrderTrackingPageWrapper({ params }: { params: { id: string } }) {
-  const {slug} = use(Promise.resolve(params));
+// Default export with Suspense
+export default function Page({ params }: { params: { id: string } }) {
   return (
     <Suspense fallback={<OrderTrackingSkeleton />}>
-      <OrderTrackingPage params={{id: slug}} />
+      <OrderTrackingPage params={params} />
     </Suspense>
   )
 }
