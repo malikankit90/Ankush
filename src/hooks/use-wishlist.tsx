@@ -2,9 +2,11 @@
 
 import React, { createContext, useContext, useState, useEffect, ReactNode, useCallback } from 'react';
 import { useUser, useFirestore } from '@/firebase';
-import { collection, addDoc, deleteDoc, query, onSnapshot, where, serverTimestamp, getDocs } from 'firebase/firestore';
+import { collection, addDoc, deleteDoc, query, onSnapshot, where, serverTimestamp, getDocs, doc } from 'firebase/firestore';
 import type { WishlistItem } from '@/lib/types';
 import { useToast } from './use-toast';
+import { errorEmitter } from '@/firebase/error-emitter';
+import { FirestorePermissionError } from '@/firebase/errors';
 
 interface WishlistContextType {
   wishlist: WishlistItem[];
@@ -23,29 +25,40 @@ export const WishlistProvider = ({ children }: { children: ReactNode }) => {
   const { toast } = useToast();
 
   useEffect(() => {
+    let isMounted = true;
+    let unsubscribe = () => {};
+
     if (user && firestore) {
-      setLoading(true);
+      if (isMounted) setLoading(true);
       const wishlistRef = collection(firestore, `users/${user.uid}/wishlist`);
       const q = query(wishlistRef);
 
-      const unsubscribe = onSnapshot(q, (querySnapshot) => {
+      unsubscribe = onSnapshot(q, (querySnapshot) => {
         const items = querySnapshot.docs.map(doc => ({
           id: doc.id,
           ...doc.data(),
         } as WishlistItem));
-        setWishlist(items);
-        setLoading(false);
+        if (isMounted) {
+          setWishlist(items);
+          setLoading(false);
+        }
       }, (error) => {
         console.error("Error fetching wishlist:", error);
-        setLoading(false);
+        if (isMounted) setLoading(false);
       });
 
-      return () => unsubscribe();
     } else {
-      setWishlist([]);
-      setLoading(false);
+      if (isMounted) {
+        setWishlist([]);
+        setLoading(false);
+      }
     }
-  }, [user, firestore]);
+
+    return () => {
+      isMounted = false;
+      unsubscribe();
+    };
+  }, [user?.uid, firestore]);
 
   const addToWishlist = useCallback(async (productId: string) => {
     if (!user || !firestore) {
@@ -57,7 +70,6 @@ export const WishlistProvider = ({ children }: { children: ReactNode }) => {
       return;
     }
     
-    // Prevent adding duplicates
     if(wishlist.some(item => item.productId === productId)) {
       toast({
         title: "Already in wishlist",
@@ -66,23 +78,26 @@ export const WishlistProvider = ({ children }: { children: ReactNode }) => {
       return;
     }
 
-    try {
-      const wishlistRef = collection(firestore, `users/${user.uid}/wishlist`);
-      await addDoc(wishlistRef, {
-        productId: productId,
-        addedAt: serverTimestamp(),
+    const wishlistRef = collection(firestore, `users/${user.uid}/wishlist`);
+    const data = {
+      productId: productId,
+      addedAt: serverTimestamp(),
+    };
+    addDoc(wishlistRef, data)
+      .then(() => {
+        toast({
+          title: "Added to wishlist",
+        });
+      })
+      .catch((error) => {
+        console.error("Error adding to wishlist:", error);
+        const permissionError = new FirestorePermissionError({
+          path: wishlistRef.path,
+          operation: 'create',
+          requestResourceData: data
+        });
+        errorEmitter.emit('permission-error', permissionError);
       });
-      toast({
-        title: "Added to wishlist",
-      });
-    } catch (error) {
-      console.error("Error adding to wishlist:", error);
-      toast({
-        variant: "destructive",
-        title: "Error",
-        description: "Could not add item to wishlist.",
-      });
-    }
   }, [user, firestore, toast, wishlist]);
 
   const removeFromWishlist = useCallback(async (productId: string) => {
@@ -93,22 +108,27 @@ export const WishlistProvider = ({ children }: { children: ReactNode }) => {
       const q = query(wishlistRef, where("productId", "==", productId));
       const querySnapshot = await getDocs(q);
 
+      const batch: Promise<void>[] = [];
       querySnapshot.forEach((doc) => {
-        deleteDoc(doc.ref);
+        batch.push(deleteDoc(doc.ref));
       });
+      await Promise.all(batch);
 
       toast({
         title: "Removed from wishlist",
       });
     } catch (error) {
       console.error("Error removing from wishlist:", error);
-      toast({
-        variant: "destructive",
-        title: "Error",
-        description: "Could not remove item from wishlist.",
-      });
+      const itemToDelete = wishlist.find(item => item.productId === productId);
+      if (itemToDelete) {
+         const permissionError = new FirestorePermissionError({
+          path: doc(firestore, `users/${user.uid}/wishlist`, itemToDelete.id).path,
+          operation: 'delete',
+        });
+        errorEmitter.emit('permission-error', permissionError);
+      }
     }
-  }, [user, firestore, toast]);
+  }, [user, firestore, toast, wishlist]);
 
   const value = {
     wishlist,
