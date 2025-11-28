@@ -1,6 +1,7 @@
+
 "use client";
 
-import { useState } from 'react';
+import { useState, use } from 'react';
 import Image from 'next/image';
 import { reviews as allReviews, getProducts } from '@/lib/data';
 import { notFound } from 'next/navigation';
@@ -24,6 +25,7 @@ import { useCollection } from 'react-firebase-hooks/firestore';
 import { collection } from 'firebase/firestore';
 
 export default function ProductDetailPage({ params }: { params: { slug: string } }) {
+  const { slug } = params;
   const { addToCart } = useCart();
   const [quantity, setQuantity] = useState(1);
   const firestore = useFirestore();
@@ -31,7 +33,7 @@ export default function ProductDetailPage({ params }: { params: { slug: string }
   // This is not efficient, but it's the only way to get a single document by a field other than ID with react-firebase-hooks.
   // For a real app, you should have a better way to query, or denormalize data.
   const [productsCollection, productsLoading] = useCollection(collection(firestore, 'products'));
-  const productDoc = productsCollection?.docs.find(doc => doc.data().slug === params.slug);
+  const productDoc = productsCollection?.docs.find(doc => doc.data().slug === slug);
 
   const product = productDoc ? { id: productDoc.id, ...productDoc.data() } as Product : undefined;
 
