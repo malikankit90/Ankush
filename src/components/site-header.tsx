@@ -21,15 +21,26 @@ import { getAuth, signOut } from "firebase/auth";
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
 import { useWishlist } from "@/hooks/use-wishlist";
 import { cn } from "@/lib/utils";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
 
 const SiteHeader = () => {
   const { itemCount } = useCart();
   const { wishlist } = useWishlist();
   const { user, loading } = useUser();
   const auth = getAuth();
+  const router = useRouter();
+  const [searchTerm, setSearchTerm] = useState('');
 
   const handleSignOut = () => {
     signOut(auth);
+  };
+
+  const handleSearchSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (searchTerm.trim()) {
+      router.push(`/products?q=${encodeURIComponent(searchTerm.trim())}`);
+    }
   };
 
   return (
@@ -93,13 +104,19 @@ const SiteHeader = () => {
           </Link>
         </div>
 
-        <div className="flex flex-1 items-center justify-end gap-4">
-          <div className="hidden md:flex flex-1 max-w-sm items-center gap-2">
-            <Input type="search" placeholder="Search products..." className="h-9" />
-            <Button type="submit" size="sm" variant="ghost">
+        <div className="flex flex-1 items-center justify-end gap-2 md:gap-4">
+           <form onSubmit={handleSearchSubmit} className="hidden md:flex flex-1 max-w-sm items-center gap-2">
+            <Input 
+              type="search" 
+              placeholder="Search products..." 
+              className="h-9" 
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+            />
+            <Button type="submit" size="icon" variant="ghost">
               <Search className="h-4 w-4" />
             </Button>
-          </div>
+          </form>
 
           <div className="flex items-center gap-2">
              <DropdownMenu>

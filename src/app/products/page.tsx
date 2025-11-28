@@ -38,6 +38,15 @@ export default function ProductsPage() {
 
   const filteredProducts = useMemo(() => {
     let filtered = [...products];
+    const searchTerm = searchParams.get('q');
+    
+    if (searchTerm) {
+      const lowercasedTerm = searchTerm.toLowerCase();
+      filtered = filtered.filter(p => 
+        p.name.toLowerCase().includes(lowercasedTerm) || 
+        p.description.toLowerCase().includes(lowercasedTerm)
+      );
+    }
 
     const categoryParam = searchParams.get('category');
     if (categoryParam) {
