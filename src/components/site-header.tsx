@@ -31,6 +31,7 @@ import { collection, onSnapshot } from 'firebase/firestore';
 import type { Child } from "@/lib/types";
 import { useShoppingFor } from "@/hooks/use-shopping-for";
 import { Separator } from "./ui/separator";
+import { cn } from "@/lib/utils";
 
 const SiteHeader = () => {
   const { itemCount } = useCart();
@@ -81,20 +82,28 @@ const SiteHeader = () => {
           <Separator />
           <div className="py-4">
             <p className="font-semibold px-2 mb-2">Shopping for?</p>
-             <DropdownMenuRadioGroup value={selectedChildId || 'everyone'} onValueChange={(val) => setSelectedChildId(val === 'everyone' ? null : val)}>
-                <SheetClose asChild>
-                  <div className="relative flex cursor-default select-none items-center rounded-sm py-1.5 pl-8 pr-2 text-sm outline-none transition-colors focus:bg-accent focus:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50">
-                    <DropdownMenuRadioItem value="everyone" className="w-full">Everyone</DropdownMenuRadioItem>
-                  </div>
-                </SheetClose>
+            <div className="flex flex-col gap-1">
+              <SheetClose asChild>
+                <Button 
+                  variant="ghost" 
+                  className={cn("w-full justify-start", !selectedChildId && "bg-accent")}
+                  onClick={() => setSelectedChildId(null)}
+                >
+                  Everyone
+                </Button>
+              </SheetClose>
               {children.map(child => (
                 <SheetClose asChild key={child.id}>
-                   <div className="relative flex cursor-default select-none items-center rounded-sm py-1.5 pl-8 pr-2 text-sm outline-none transition-colors focus:bg-accent focus:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50">
-                    <DropdownMenuRadioItem value={child.id} className="w-full">{child.name}</DropdownMenuRadioItem>
-                  </div>
+                  <Button 
+                    variant="ghost" 
+                    className={cn("w-full justify-start", selectedChildId === child.id && "bg-accent")}
+                    onClick={() => setSelectedChildId(child.id)}
+                  >
+                    {child.name}
+                  </Button>
                 </SheetClose>
               ))}
-            </DropdownMenuRadioGroup>
+            </div>
           </div>
         </div>
       );
@@ -139,7 +148,9 @@ const SiteHeader = () => {
                 <SheetTitle className="sr-only">Mobile Menu</SheetTitle>
               </SheetHeader>
               <nav className="flex flex-col gap-4 mt-6">
-                <Link href="/" className="font-semibold">Home</Link>
+                <SheetClose asChild>
+                  <Link href="/" className="font-semibold">Home</Link>
+                </SheetClose>
                 {categories.map((category) => (
                    <SheetClose asChild key={category.id}>
                     <Link href={`/products?category=${category.slug}`} className="text-muted-foreground hover:text-foreground">
@@ -315,5 +326,3 @@ const SiteHeader = () => {
 };
 
 export default SiteHeader;
-
-    
