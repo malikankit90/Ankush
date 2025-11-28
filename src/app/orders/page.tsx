@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect, useState } from 'react';
@@ -13,6 +14,7 @@ import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ShoppingBasket } from 'lucide-react';
+import Image from 'next/image';
 
 export default function OrdersPage() {
     const { user, loading: userLoading } = useUser();
@@ -59,7 +61,7 @@ export default function OrdersPage() {
                                 <Skeleton className="h-4 w-1/4" />
                             </CardHeader>
                             <CardContent>
-                                <Skeleton className="h-10 w-full" />
+                                <Skeleton className="h-20 w-full" />
                             </CardContent>
                             <CardFooter>
                                 <Skeleton className="h-10 w-24" />
@@ -110,10 +112,20 @@ export default function OrdersPage() {
                         </CardHeader>
                         <Separator />
                         <CardContent className="p-6">
-                           <p className="text-sm font-medium mb-4">
-                            {order.items.length} item{order.items.length > 1 ? 's' : ''}
-                           </p>
-                           <p className="text-sm text-muted-foreground">{order.items.map(i => i.name).join(', ')}</p>
+                           <div className="space-y-4">
+                                {order.items.map(item => (
+                                    <div key={item.id} className="flex items-center gap-4">
+                                        <div className="relative h-16 w-16 rounded-md overflow-hidden bg-muted">
+                                            {item.image && <Image src={item.image} alt={item.name} fill className="object-cover" />}
+                                        </div>
+                                        <div className="flex-1">
+                                            <p className="font-medium">{item.name}</p>
+                                            <p className="text-sm text-muted-foreground">Qty: {item.quantity}</p>
+                                        </div>
+                                        <p className="text-sm font-medium">{formatCurrency(item.price * item.quantity)}</p>
+                                    </div>
+                                ))}
+                           </div>
                         </CardContent>
                         <CardFooter>
                             <Button asChild variant="outline">
