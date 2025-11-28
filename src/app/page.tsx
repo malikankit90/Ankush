@@ -1,13 +1,27 @@
+'use client';
+
 import Image from 'next/image';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { ProductCard } from '@/components/product-card';
-import { products, categories } from '@/lib/data';
+import { categories, getProducts } from '@/lib/data';
 import { ArrowRight } from 'lucide-react';
 import { placeHolderImages } from '@/lib/placeholder-images';
+import { useCollection } from 'react-firebase-hooks/firestore';
+import { collection } from 'firebase/firestore';
+import { useFirestore } from '@/firebase';
+import { Product } from '@/lib/types';
+import { Skeleton } from '@/components/ui/skeleton';
 
 export default function Home() {
+  const firestore = useFirestore();
+  const [productsCollection, loading, error] = useCollection(
+    collection(firestore, 'products')
+  );
+
+  const products = productsCollection?.docs.map(doc => ({ id: doc.id, ...doc.data() } as Product)) || getProducts();
+
   const featuredProducts = products.slice(0, 4);
   const heroImage = placeHolderImages.find(img => img.id === 'hero-1');
 
@@ -82,7 +96,20 @@ export default function Home() {
           Our Featured Products
         </h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-          {featuredProducts.map((product) => (
+          {loading && Array.from({ length: 4 }).map((_, i) => (
+            <Card key={i}>
+              <Skeleton className="aspect-[4/3] w-full" />
+              <CardContent className="p-4 space-y-2">
+                <Skeleton className="h-6 w-3/4" />
+                <Skeleton className="h-4 w-1/2" />
+                <div className="flex items-center justify-between pt-2">
+                  <Skeleton className="h-6 w-1/4" />
+                  <Skeleton className="h-10 w-10 rounded-full" />
+                </div>
+              </CardContent>
+            </Card>
+          ))}
+          {!loading && featuredProducts.map((product) => (
             <ProductCard key={product.id} product={product} />
           ))}
         </div>

@@ -2,7 +2,7 @@
 
 import { useState, useMemo } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { products, categories, brands, ageGroups } from '@/lib/data';
+import { categories, brands, ageGroups, getProducts } from '@/lib/data';
 import { ProductCard } from '@/components/product-card';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
@@ -16,6 +16,11 @@ import {
 } from "@/components/ui/select";
 import { SlidersHorizontal } from 'lucide-react';
 import type { Product } from '@/lib/types';
+import { useCollection } from 'react-firebase-hooks/firestore';
+import { collection } from 'firebase/firestore';
+import { useFirestore } from '@/firebase';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Card, CardContent } from '@/components/ui/card';
 
 const PRODUCTS_PER_PAGE = 8;
 
@@ -23,6 +28,13 @@ export default function ProductsPage() {
   const searchParams = useSearchParams();
   const [currentPage, setCurrentPage] = useState(1);
   const [sortOrder, setSortOrder] = useState('newest');
+
+  const firestore = useFirestore();
+  const [productsCollection, loading, error] = useCollection(
+    collection(firestore, 'products')
+  );
+
+  const products = productsCollection?.docs.map(doc => ({ id: doc.id, ...doc.data() } as Product)) || getProducts();
 
   const filteredProducts = useMemo(() => {
     let filtered = [...products];
@@ -55,7 +67,7 @@ export default function ProductsPage() {
     }
 
     return filtered;
-  }, [searchParams]);
+  }, [searchParams, products]);
 
   const sortedProducts = useMemo(() => {
     return [...filteredProducts].sort((a: Product, b: Product) => {
@@ -67,6 +79,7 @@ export default function ProductsPage() {
         case 'rating':
           return b.rating - a.rating;
         default: // newest
+          // Assuming 'id' can be used for newest sorting, might need a date field
           return parseInt(b.id) - parseInt(a.id);
       }
     });
@@ -121,14 +134,31 @@ export default function ProductsPage() {
           </div>
           
           {/* Product Grid */}
-          {paginatedProducts.length > 0 ? (
+          {loading && (
+             <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6">
+              {Array.from({ length: PRODUCTS_PER_PAGE }).map((_, i) => (
+                <Card key={i}>
+                  <Skeleton className="aspect-[4/3] w-full" />
+                  <CardContent className="p-4 space-y-2">
+                    <Skeleton className="h-6 w-3/4" />
+                    <Skeleton className="h-4 w-1/2" />
+                    <div className="flex items-center justify-between pt-2">
+                      <Skeleton className="h-6 w-1/4" />
+                      <Skeleton className="h-10 w-10 rounded-full" />
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          )}
+          {!loading && paginatedProducts.length > 0 ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6">
               {paginatedProducts.map(product => (
                 <ProductCard key={product.id} product={product} />
               ))}
             </div>
           ) : (
-            <div className="flex flex-col items-center justify-center text-center h-96">
+            !loading && <div className="flex flex-col items-center justify-center text-center h-96">
               <h3 className="text-2xl font-semibold">No Products Found</h3>
               <p className="text-muted-foreground mt-2">Try adjusting your filters to find what you're looking for.</p>
             </div>

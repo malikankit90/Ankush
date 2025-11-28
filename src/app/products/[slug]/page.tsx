@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import Image from 'next/image';
-import { products, reviews as allReviews } from '@/lib/data';
+import { reviews as allReviews, getProducts } from '@/lib/data';
 import { notFound } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
@@ -15,20 +15,76 @@ import { placeHolderImages } from '@/lib/placeholder-images';
 import { ProductCard } from '@/components/product-card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Dialog, DialogContent, DialogTrigger } from '@/components/ui/dialog';
+import { useDocument } from 'react-firebase-hooks/firestore';
+import { doc } from 'firebase/firestore';
+import { useFirestore } from '@/firebase';
+import type { Product } from '@/lib/types';
+import { Skeleton } from '@/components/ui/skeleton';
+import { useCollection } from 'react-firebase-hooks/firestore';
+import { collection } from 'firebase/firestore';
 
 export default function ProductDetailPage({ params }: { params: { slug: string } }) {
   const { addToCart } = useCart();
-  const product = products.find(p => p.slug === params.slug);
   const [quantity, setQuantity] = useState(1);
+  const firestore = useFirestore();
+
+  // This is not efficient, but it's the only way to get a single document by a field other than ID with react-firebase-hooks.
+  // For a real app, you should have a better way to query, or denormalize data.
+  const [productsCollection, productsLoading] = useCollection(collection(firestore, 'products'));
+  const productDoc = productsCollection?.docs.find(doc => doc.data().slug === params.slug);
+
+  const product = productDoc ? { id: productDoc.id, ...productDoc.data() } as Product : undefined;
+
+  const [activeImage, setActiveImage] = useState(product?.images[0]);
+
+  const productReviews = allReviews.filter(r => r.productId === product?.id);
+
+  const [recommendedProductsCollection, recommendedProductsLoading] = useCollection(collection(firestore, 'products'));
+  const recommendedProducts = recommendedProductsCollection?.docs
+    .map(doc => ({ id: doc.id, ...doc.data() } as Product))
+    .filter(p => p.category === product?.category && p.id !== product?.id)
+    .slice(0, 4) || [];
+
+  if (productsLoading) {
+    return (
+      <div className="container mx-auto px-4 py-8">
+        <div className="grid md:grid-cols-2 gap-8 lg:gap-12">
+          <div>
+            <Skeleton className="aspect-square w-full rounded-lg" />
+            <div className="grid grid-cols-4 gap-2 mt-4">
+              <Skeleton className="aspect-square rounded-md" />
+              <Skeleton className="aspect-square rounded-md" />
+              <Skeleton className="aspect-square rounded-md" />
+              <Skeleton className="aspect-square rounded-md" />
+            </div>
+          </div>
+          <div className="space-y-4">
+            <Skeleton className="h-10 w-3/4" />
+            <Skeleton className="h-6 w-1/4" />
+            <Skeleton className="h-8 w-1/3" />
+            <Skeleton className="h-20 w-full" />
+            <Separator />
+            <Skeleton className="h-12 w-32" />
+          </div>
+        </div>
+      </div>
+    )
+  }
   
   if (!product) {
-    notFound();
+    // Wait for loading to finish before showing not found
+    if (!productsLoading) {
+      notFound();
+    }
+    return null; // or a loading skeleton
   }
 
-  const [activeImage, setActiveImage] = useState(product.images[0]);
-  const productReviews = allReviews.filter(r => r.productId === product.id);
-  const recommendedProducts = products.filter(p => p.category === product.category && p.id !== product.id).slice(0, 4);
-  const activeImageDetails = placeHolderImages.find(p => p.id === activeImage.id);
+  // setActiveImage may be called before product is loaded
+  if (product && !activeImage) {
+    setActiveImage(product.images[0]);
+  }
+  
+  const activeImageDetails = activeImage ? placeHolderImages.find(p => p.id === activeImage.id) : null;
 
   return (
     <div className="container mx-auto px-4 py-8">
@@ -61,7 +117,7 @@ export default function ProductDetailPage({ params }: { params: { slug: string }
                 <button
                   key={img.id}
                   onClick={() => setActiveImage(img)}
-                  className={`relative aspect-square rounded-md overflow-hidden ring-offset-background focus:outline-none focus:ring-2 focus:ring-ring ${activeImage.id === img.id ? 'ring-2 ring-primary' : ''}`}
+                  className={`relative aspect-square rounded-md overflow-hidden ring-offset-background focus:outline-none focus:ring-2 focus:ring-ring ${activeImage?.id === img.id ? 'ring-2 ring-primary' : ''}`}
                 >
                   <Image
                     src={imageDetails.imageUrl}

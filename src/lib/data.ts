@@ -212,3 +212,7 @@ export const reviews: Review[] = [
     { id: '2', productId: '1', author: 'Mike S.', rating: 4, title: 'Great, but a bit pricey', comment: 'Love the features and design, but it is on the expensive side. Still, quality is top-notch.', date: '2023-05-18' },
     { id: '3', productId: '2', author: 'Sarah P.', rating: 5, title: 'So soft!', comment: 'My baby has sensitive skin and these are the only onesies that don\'t cause irritation. Worth every penny.', date: '2023-06-01' },
 ];
+
+export function getProducts() {
+  return products;
+}
