@@ -2,7 +2,7 @@
 "use client";
 
 import Link from "next/link";
-import { Baby, Search, ShoppingBag, User, Menu, LogOut, LogIn, Heart } from "lucide-react";
+import { Baby, Search, ShoppingBag, User, Menu, LogOut, LogIn, Heart, ChevronsUpDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger, SheetClose } from "@/components/ui/sheet";
@@ -16,13 +16,19 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
   DropdownMenuSeparator,
+  DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
 } from "@/components/ui/dropdown-menu";
-import { useUser } from "@/firebase";
+import { useUser, useFirestore } from "@/firebase";
 import { getAuth, signOut } from "firebase/auth";
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
 import { useWishlist } from "@/hooks/use-wishlist";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { collection, onSnapshot } from 'firebase/firestore';
+import type { Child } from "@/lib/types";
+import { useShoppingFor } from "@/hooks/use-shopping-for";
 
 const SiteHeader = () => {
   const { itemCount } = useCart();
@@ -30,8 +36,26 @@ const SiteHeader = () => {
   const { user, loading } = useUser();
   const auth = getAuth();
   const router = useRouter();
+  const firestore = useFirestore();
   const [searchTerm, setSearchTerm] = useState('');
   const [isMobileSearchOpen, setIsMobileSearchOpen] = useState(false);
+
+  const [children, setChildren] = useState<Child[]>([]);
+  const { selectedChildId, setSelectedChildId, getSelectedChild } = useShoppingFor();
+  const selectedChild = getSelectedChild();
+
+  useEffect(() => {
+    if (user && firestore) {
+      const childrenRef = collection(firestore, `users/${user.uid}/children`);
+      const unsubscribe = onSnapshot(childrenRef, (snapshot) => {
+        const childrenData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Child));
+        setChildren(childrenData);
+      });
+      return () => unsubscribe();
+    } else {
+      setChildren([]);
+    }
+  }, [user, firestore]);
 
   const handleSignOut = () => {
     signOut(auth);
@@ -154,6 +178,27 @@ const SiteHeader = () => {
               </Sheet>
             </div>
 
+            {user && children.length > 0 && (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="outline" className="hidden md:flex">
+                    <span>Shopping for: {selectedChild ? selectedChild.name : 'Everyone'}</span>
+                    <ChevronsUpDown className="ml-2 h-4 w-4 opacity-50" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent>
+                  <DropdownMenuLabel>Who are you shopping for?</DropdownMenuLabel>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuRadioGroup value={selectedChildId || 'everyone'} onValueChange={(val) => setSelectedChildId(val === 'everyone' ? null : val)}>
+                    <DropdownMenuRadioItem value="everyone">Everyone</DropdownMenuRadioItem>
+                    {children.map(child => (
+                      <DropdownMenuRadioItem key={child.id} value={child.id}>{child.name}</DropdownMenuRadioItem>
+                    ))}
+                  </DropdownMenuRadioGroup>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            )}
+
              <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="ghost" size="icon">
@@ -233,3 +278,5 @@ const SiteHeader = () => {
 };
 
 export default SiteHeader;
+
+    

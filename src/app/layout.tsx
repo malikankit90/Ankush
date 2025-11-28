@@ -1,3 +1,4 @@
+
 import type { Metadata } from 'next';
 import { Toaster } from '@/components/ui/toaster';
 import { CartProvider } from '@/hooks/use-cart';
@@ -7,6 +8,7 @@ import './globals.css';
 import { cn } from '@/lib/utils';
 import { FirebaseClientProvider } from '@/firebase';
 import { WishlistProvider } from '@/hooks/use-wishlist';
+import { ShoppingForProvider } from '@/hooks/use-shopping-for';
 
 export const metadata: Metadata = {
   title: 'Tiny Sprouts Emporium',
@@ -30,12 +32,14 @@ export default function RootLayout({
         <FirebaseClientProvider>
           <WishlistProvider>
             <CartProvider>
-              <div className="relative flex min-h-dvh flex-col">
-                <SiteHeader />
-                <main className="flex-1">{children}</main>
-                <SiteFooter />
-              </div>
-              <Toaster />
+              <ShoppingForProvider>
+                <div className="relative flex min-h-dvh flex-col">
+                  <SiteHeader />
+                  <main className="flex-1">{children}</main>
+                  <SiteFooter />
+                </div>
+                <Toaster />
+              </ShoppingForProvider>
             </CartProvider>
           </WishlistProvider>
         </FirebaseClientProvider>
@@ -43,3 +47,5 @@ export default function RootLayout({
     </html>
   );
 }
+
+    
