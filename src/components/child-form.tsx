@@ -18,6 +18,7 @@ import { Child } from "@/lib/types";
 import { useToast } from "@/hooks/use-toast";
 import { errorEmitter } from "@/firebase/error-emitter";
 import { FirestorePermissionError } from "@/firebase/errors";
+import { useEffect } from "react";
 
 const formSchema = z.object({
   name: z.string().min(2, "Name must be at least 2 characters."),
@@ -46,7 +47,7 @@ export function ChildForm({ isOpen, setIsOpen, editingChild }: ChildFormProps) {
     });
 
     // Reset form when editingChild changes
-    React.useEffect(() => {
+    useEffect(() => {
         if (isOpen) {
             form.reset({
                 name: editingChild?.name || "",
