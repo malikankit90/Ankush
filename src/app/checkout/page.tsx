@@ -77,13 +77,16 @@ export default function CheckoutPage() {
       image: placeHolderImages.find(p => p.id === item.images[0]?.id)?.imageUrl,
     }));
 
+    const { paymentMethod, ...shippingAddress } = values;
+
     const orderData = {
       userId: user.uid,
       createdAt: serverTimestamp(),
       items: orderItems,
       total: cartTotal,
       status: 'Processing' as const,
-      shippingAddress: values,
+      shippingAddress: shippingAddress,
+      paymentMethod: paymentMethod
     };
     
     try {

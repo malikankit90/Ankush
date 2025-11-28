@@ -9,7 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { formatCurrency } from "@/lib/utils";
 import Image from "next/image";
-import { Package, Rocket, House } from "lucide-react";
+import { Package, Rocket, House, CreditCard } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { Order } from '@/lib/types';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -52,7 +52,7 @@ function OrderTrackingPage({ params }: { params: { id: string } }) {
     <div className="container mx-auto px-4 py-8">
       <h1 className="text-3xl font-bold mb-2">Order #{order.id}</h1>
       <p className="text-muted-foreground mb-6">
-        Order placed on {new Date(order.createdAt.toDate()).toLocaleDateString()}
+        Placed on {new Date(order.createdAt.toDate()).toLocaleString()}
       </p>
 
       <Card className="mb-8">
@@ -107,13 +107,24 @@ function OrderTrackingPage({ params }: { params: { id: string } }) {
               <CardTitle>Order Summary</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
-              <h3 className="font-semibold">Shipping Address</h3>
-              <address className="not-italic text-sm text-muted-foreground">
-                {order.shippingAddress.name}<br />
-                {order.shippingAddress.address}<br />
-                {order.shippingAddress.city}, {order.shippingAddress.zip}<br />
-                {order.shippingAddress.country}
-              </address>
+              <div className='grid grid-cols-2 gap-4'>
+                 <div>
+                    <h3 className="font-semibold">Shipping Address</h3>
+                    <address className="not-italic text-sm text-muted-foreground">
+                      {order.shippingAddress.name}<br />
+                      {order.shippingAddress.address}<br />
+                      {order.shippingAddress.city}, {order.shippingAddress.zip}<br />
+                      {order.shippingAddress.country}
+                    </address>
+                 </div>
+                  <div>
+                    <h3 className="font-semibold">Payment Method</h3>
+                    <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                        <CreditCard className="h-4 w-4" />
+                        <span>{order.paymentMethod.charAt(0).toUpperCase() + order.paymentMethod.slice(1)}</span>
+                    </div>
+                  </div>
+              </div>
               <Separator />
               <div className="flex justify-between">
                 <span>Subtotal</span>

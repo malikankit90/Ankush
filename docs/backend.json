@@ -141,9 +141,13 @@
             "zip": { "type": "string" },
             "country": { "type": "string" }
           }
+        },
+        "paymentMethod": {
+          "type": "string",
+          "enum": ["card", "paypal", "cod"]
         }
       },
-      "required": ["userId", "createdAt", "items", "total", "status", "shippingAddress"]
+      "required": ["userId", "createdAt", "items", "total", "status", "shippingAddress", "paymentMethod"]
     }
   },
   "auth": {

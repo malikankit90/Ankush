@@ -70,6 +70,7 @@ export type Order = {
     zip: string;
     country: string;
   };
+  paymentMethod: 'card' | 'paypal' | 'cod';
 };
 
 export type User = {
