@@ -13,7 +13,7 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { Card, CardContent, CardHeader, CardTitle } from "@/componentsui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { useCart } from "@/hooks/use-cart";
 import { formatCurrency } from "@/lib/utils";
@@ -21,6 +21,7 @@ import Image from "next/image";
 import { placeHolderImages } from "@/lib/placeholder-images";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/hooks/use-toast";
+import Link from "next/link";
 
 const formSchema = z.object({
   name: z.string().min(2, "Name is too short"),
@@ -153,7 +154,7 @@ export default function CheckoutPage() {
                 </CardContent>
               </Card>
               <Button type="submit" className="w-full" size="lg">Place Order</Button>
-            </form>tou
+            </form>
           </Form>
         </div>
 
