@@ -1,0 +1,30 @@
+
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Helper functions
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return request.auth.uid == userId;
+    }
+
+    // Rules for products collection
+    match /products/{productId} {
+      // Allow anyone to read products
+      allow read: if true;
+      // Disallow anyone from writing to products for now
+      allow write: if false;
+    }
+
+    // Rules for users collection
+    match /users/{userId} {
+      // Allow a user to read and write to their own document
+      allow read, write: if isSignedIn() && isOwner(userId);
+    }
+  }
+}
