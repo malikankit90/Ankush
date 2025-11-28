@@ -8,7 +8,7 @@ import { Card, CardContent } from './ui/card';
 import { formatCurrency, cn } from '@/lib/utils';
 import { StarsRating } from './stars-rating';
 import { useCart } from '@/hooks/use-cart';
-import { ShoppingCart, Heart } from 'lucide-react';
+import { ShoppingCart, Heart, Minus } from 'lucide-react';
 import { placeHolderImages } from '@/lib/placeholder-images';
 import { useWishlist } from '@/hooks/use-wishlist';
 
@@ -17,17 +17,26 @@ interface ProductCardProps {
 }
 
 export function ProductCard({ product }: ProductCardProps) {
-  const { addToCart } = useCart();
+  const { addToCart, removeFromCart, cartItems } = useCart();
   const { wishlist, addToWishlist, removeFromWishlist } = useWishlist();
   const image = placeHolderImages.find(p => p.id === product.images[0].id);
 
   const isInWishlist = wishlist.some(item => item.productId === product.id);
+  const isInCart = cartItems.some(item => item.id === product.id);
 
   const handleWishlistToggle = () => {
     if (isInWishlist) {
       removeFromWishlist(product.id);
     } else {
       addToWishlist(product.id);
+    }
+  };
+
+  const handleCartToggle = () => {
+    if (isInCart) {
+      removeFromCart(product.id);
+    } else {
+      addToCart(product);
     }
   };
 
@@ -67,9 +76,9 @@ export function ProductCard({ product }: ProductCardProps) {
           </div>
           <div className="flex items-center justify-between">
             <p className="font-bold text-xl">{formatCurrency(product.price)}</p>
-            <Button size="icon" onClick={() => addToCart(product)}>
-              <ShoppingCart className="h-5 w-5" />
-              <span className="sr-only">Add to cart</span>
+            <Button size="icon" onClick={handleCartToggle} variant={isInCart ? 'destructive' : 'default'}>
+              {isInCart ? <Minus className="h-5 w-5" /> : <ShoppingCart className="h-5 w-5" />}
+              <span className="sr-only">{isInCart ? 'Remove from cart' : 'Add to cart'}</span>
             </Button>
           </div>
         </div>
