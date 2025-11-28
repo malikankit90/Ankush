@@ -1,0 +1,37 @@
+'use client';
+
+import { useEffect } from 'react';
+import { useAuthState } from 'react-firebase-hooks/auth';
+import { useAuth, useFirestore } from '@/firebase/provider';
+import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
+import type { User as FirebaseUser } from 'firebase/auth';
+import type { User } from '@/lib/types';
+
+export function useUser() {
+  const auth = useAuth();
+  const firestore = useFirestore();
+  const [user, loading, error] = useAuthState(auth);
+
+  useEffect(() => {
+    if (user) {
+      const userRef = doc(firestore, `users/${user.uid}`);
+      const userData: Partial<User> = {
+        uid: user.uid,
+        email: user.email,
+        displayName: user.displayName,
+        photoURL: user.photoURL,
+      };
+
+      setDoc(userRef, userData, { merge: true });
+    }
+  }, [user, firestore]);
+  
+  const typedUser = user ? {
+    uid: user.uid,
+    email: user.email,
+    displayName: user.displayName,
+    photoURL: user.photoURL,
+  } as User : null;
+
+  return { user: typedUser, loading, error };
+}
