@@ -79,6 +79,23 @@
         }
       },
       "required": ["productId", "addedAt"]
+    },
+    "child": {
+      "title": "Child",
+      "description": "A child profile associated with a user.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "The child's name."
+        },
+        "birthdate": {
+          "type": "string",
+          "format": "date",
+          "description": "The child's date of birth."
+        }
+      },
+      "required": ["name", "birthdate"]
     }
   },
   "auth": {
@@ -102,6 +119,12 @@
         "$ref": "#/entities/wishlistItem"
       },
       "description": "A user's wishlist items."
+    },
+    "/users/{userId}/children/{childId}": {
+      "schema": {
+        "$ref": "#/entities/child"
+      },
+      "description": "A user's child profiles."
     }
   }
 }

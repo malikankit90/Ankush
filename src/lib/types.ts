@@ -77,10 +77,17 @@ export type User = {
     zip?: string;
     country?: string;
   };
+  children?: Child[];
 };
 
 export type WishlistItem = {
   id: string;
   productId: string;
   addedAt: Date;
+};
+
+export type Child = {
+  id: string;
+  name: string;
+  birthdate: string; // YYYY-MM-DD
 };

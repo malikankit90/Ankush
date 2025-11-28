@@ -18,6 +18,8 @@ import { useToast } from '@/hooks/use-toast';
 import type { User } from '@/lib/types';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
+import { ChildProfileManager } from '@/components/child-profile-manager';
+import { Separator } from '@/components/ui/separator';
 
 export default function ProfilePage() {
   const { user, loading } = useUser();
@@ -143,78 +145,85 @@ export default function ProfilePage() {
 
   return (
     <div className="container mx-auto px-4 py-8">
-      <Card className="max-w-2xl mx-auto">
-        <CardHeader>
-          <CardTitle>My Profile</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-6">
-          <div className="flex items-center gap-4">
-            <Avatar className="h-20 w-20">
-              <AvatarImage src={user.photoURL ?? undefined} />
-              <AvatarFallback>{user.email?.charAt(0).toUpperCase()}</AvatarFallback>
-            </Avatar>
-            <div>
-              <h2 className="text-2xl font-semibold">{user.displayName || 'Welcome!'}</h2>
-              <p className="text-muted-foreground">{user.email}</p>
-            </div>
-          </div>
+      <div className="grid md:grid-cols-3 gap-8">
+        <div className="md:col-span-2">
+          <Card>
+            <CardHeader>
+              <CardTitle>My Profile</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-6">
+              <div className="flex items-center gap-4">
+                <Avatar className="h-20 w-20">
+                  <AvatarImage src={user.photoURL ?? undefined} />
+                  <AvatarFallback>{user.email?.charAt(0).toUpperCase()}</AvatarFallback>
+                </Avatar>
+                <div>
+                  <h2 className="text-2xl font-semibold">{user.displayName || 'Welcome!'}</h2>
+                  <p className="text-muted-foreground">{user.email}</p>
+                </div>
+              </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="displayName">Display Name</Label>
-            <Input id="displayName" value={displayName} onChange={(e) => setDisplayName(e.target.value)} />
-          </div>
-          
-          <div className="space-y-2">
-            <Label htmlFor="email">Email</Label>
-            <Input id="email" type="email" value={user.email || ''} readOnly disabled />
-          </div>
+              <div className="space-y-2">
+                <Label htmlFor="displayName">Display Name</Label>
+                <Input id="displayName" value={displayName} onChange={(e) => setDisplayName(e.target.value)} />
+              </div>
+              
+              <div className="space-y-2">
+                <Label htmlFor="email">Email</Label>
+                <Input id="email" type="email" value={user.email || ''} readOnly disabled />
+              </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="phoneNumber">Phone Number</Label>
-            <Input id="phoneNumber" value={phoneNumber} onChange={(e) => setPhoneNumber(e.target.value)} />
-          </div>
+              <div className="space-y-2">
+                <Label htmlFor="phoneNumber">Phone Number</Label>
+                <Input id="phoneNumber" value={phoneNumber} onChange={(e) => setPhoneNumber(e.target.value)} />
+              </div>
 
-          <div className="space-y-4 border-t pt-6">
-             <h3 className="text-lg font-medium">Shipping Address</h3>
-             <div className="space-y-2">
-               <Label htmlFor="street">Street</Label>
-               <Input id="street" value={street} onChange={(e) => setStreet(e.target.value)} />
-             </div>
-             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div className="space-y-2 md:col-span-2">
-                  <Label htmlFor="city">City</Label>
-                  <Input id="city" value={city} onChange={(e) => setCity(e.target.value)} />
+              <div className="space-y-4 border-t pt-6">
+                <h3 className="text-lg font-medium">Shipping Address</h3>
+                <div className="space-y-2">
+                  <Label htmlFor="street">Street</Label>
+                  <Input id="street" value={street} onChange={(e) => setStreet(e.target.value)} />
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div className="space-y-2 md:col-span-2">
+                      <Label htmlFor="city">City</Label>
+                      <Input id="city" value={city} onChange={(e) => setCity(e.target.value)} />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="zip">ZIP Code</Label>
+                      <Input id="zip" value={zip} onChange={(e) => setZip(e.target.value)} />
+                    </div>
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="zip">ZIP Code</Label>
-                  <Input id="zip" value={zip} onChange={(e) => setZip(e.target.value)} />
+                  <Label htmlFor="country">Country</Label>
+                  <Input id="country" value={country} onChange={(e) => setCountry(e.target.value)} />
                 </div>
-             </div>
-             <div className="space-y-2">
-               <Label htmlFor="country">Country</Label>
-               <Input id="country" value={country} onChange={(e) => setCountry(e.target.value)} />
-             </div>
-          </div>
+              </div>
 
+              <div className="flex justify-between items-center">
+                <Button onClick={handleUpdateProfile}>Update Profile</Button>
+                <Button variant="destructive" onClick={handleSignOut}>Log Out</Button>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
 
-          <div className="flex justify-between items-center">
-            <Button onClick={handleUpdateProfile}>Update Profile</Button>
-            <Button variant="destructive" onClick={handleSignOut}>Log Out</Button>
-          </div>
-        </CardContent>
-      </Card>
-      
-      <Card className="max-w-2xl mx-auto mt-8">
-        <CardHeader>
-          <CardTitle>Admin Actions</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <p className="text-sm text-muted-foreground mb-4">
-            Use this button to upload the initial product data from the local files into your Firestore database. This only needs to be done once.
-          </p>
-          <Button onClick={handleUploadProducts}>Upload Products to Firestore</Button>
-        </CardContent>
-      </Card>
+        <div className="space-y-8">
+          <ChildProfileManager />
+          
+          <Card>
+            <CardHeader>
+              <CardTitle>Admin Actions</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <p className="text-sm text-muted-foreground mb-4">
+                This only needs to be done once to populate the products.
+              </p>
+              <Button onClick={handleUploadProducts}>Upload Products to Firestore</Button>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
     </div>
   );
 }

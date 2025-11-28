@@ -31,6 +31,12 @@ service cloud.firestore {
         // Allow a user to manage their own wishlist
         allow read, create, delete: if isSignedIn() && isOwner(userId);
       }
+      
+      // Rules for children subcollection
+      match /children/{childId} {
+        // Allow a user to manage their own children's profiles
+        allow read, create, update, delete: if isSignedIn() && isOwner(userId);
+      }
     }
   }
 }
