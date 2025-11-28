@@ -5,7 +5,7 @@ import { useEffect, useState }from 'react';
 import { doc } from 'firebase/firestore';
 import { useDocument } from 'react-firebase-hooks/firestore';
 import { useFirestore, useUser } from '@/firebase';
-import { useRouter } from 'next/navigation';
+import { useRouter, notFound } from 'next/navigation';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { formatCurrency } from "@/lib/utils";
@@ -74,12 +74,10 @@ export function OrderTrackingSkeleton() {
 }
 
 
-export default function OrderTrackingClient({ id, initialOrder }: { id: string, initialOrder: Order }) {
+export default function OrderTrackingClient({ id }: { id: string }) {
   const { user, loading: userLoading } = useUser();
   const firestore = useFirestore();
   const router = useRouter();
-
-  const [order, setOrder] = useState(initialOrder);
   
   const orderRef = user && firestore ? doc(firestore, `users/${user.uid}/orders`, id) : null;
   const [orderSnapshot, loading, error] = useDocument(orderRef);
@@ -90,18 +88,6 @@ export default function OrderTrackingClient({ id, initialOrder }: { id: string, 
     }
   }, [user, userLoading, router]);
 
-  useEffect(() => {
-    if (orderSnapshot?.exists()) {
-      const data = orderSnapshot.data();
-      const updatedOrder = {
-        id: orderSnapshot.id,
-        ...data,
-        createdAt: data.createdAt // This will be a Firestore Timestamp from the hook
-      } as Order;
-      setOrder(updatedOrder);
-    }
-  }, [orderSnapshot]);
-
 
   if (userLoading || loading) {
     return <OrderTrackingSkeleton />;
@@ -111,9 +97,15 @@ export default function OrderTrackingClient({ id, initialOrder }: { id: string, 
     console.error(error);
     return <p className="text-center text-destructive">Error loading order details.</p>;
   }
+  
+  // After loading, if the snapshot doesn't exist, show a 404 page.
+  if (!orderSnapshot?.exists()) {
+    notFound();
+  }
 
-  // Handle both ISO string (from server) and Timestamp object (from client hook)
-  const createdAtDate = order.createdAt.toDate ? order.createdAt.toDate() : new Date(order.createdAt);
+  const order = { id: orderSnapshot.id, ...orderSnapshot.data() } as Order;
+
+  const createdAtDate = order.createdAt.toDate();
   const currentStatusIndex = statusSteps.findIndex(s => s.name === order.status);
 
   return (
