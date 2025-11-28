@@ -1,7 +1,7 @@
 
 import { Suspense } from 'react';
-import { OrderTrackingSkeleton } from '@/components/order-tracking-client';
 import OrderTrackingClient from '@/components/order-tracking-client';
+import { OrderTrackingSkeleton } from '@/components/order-tracking-client';
 
 export default function Page({ params }: { params: { id: string } }) {
   return (

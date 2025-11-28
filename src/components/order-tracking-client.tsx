@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useEffect, useState }from 'react';
+import { useEffect } from 'react';
 import { doc } from 'firebase/firestore';
 import { useDocument } from 'react-firebase-hooks/firestore';
 import { useFirestore, useUser } from '@/firebase';
@@ -79,33 +79,40 @@ export default function OrderTrackingClient({ id }: { id: string }) {
   const firestore = useFirestore();
   const router = useRouter();
   
+  // The document reference is memoized by react-firebase-hooks internally, 
+  // but it's good practice to ensure it's stable if dependencies change.
   const orderRef = user && firestore ? doc(firestore, `users/${user.uid}/orders`, id) : null;
   const [orderSnapshot, loading, error] = useDocument(orderRef);
   
   useEffect(() => {
+    // Redirect to login if user is not logged in after checking.
     if (!userLoading && !user) {
         router.push('/login');
     }
   }, [user, userLoading, router]);
 
-
+  // Show skeleton while auth state or document is loading.
   if (userLoading || loading) {
     return <OrderTrackingSkeleton />;
   }
 
+  // Handle errors fetching the document.
   if (error) {
-    console.error(error);
-    return <p className="text-center text-destructive">Error loading order details.</p>;
+    console.error("Error fetching order:", error);
+    // You could show a custom error component here.
+    return <p className="text-center text-destructive py-10">Error loading order details.</p>;
   }
   
-  // After loading, if the snapshot doesn't exist, show a 404 page.
-  if (!orderSnapshot?.exists()) {
+  // After loading, if the user is authenticated but the document doesn't exist, show a 404 page.
+  // This must be wrapped in a check to ensure it only runs after loading is complete.
+  if (!loading && !orderSnapshot?.exists()) {
     notFound();
   }
 
   const order = { id: orderSnapshot.id, ...orderSnapshot.data() } as Order;
 
-  const createdAtDate = order.createdAt.toDate();
+  // Handle case where timestamp is not yet available.
+  const createdAtDate = order.createdAt?.toDate ? order.createdAt.toDate() : new Date();
   const currentStatusIndex = statusSteps.findIndex(s => s.name === order.status);
 
   return (
@@ -133,7 +140,7 @@ export default function OrderTrackingClient({ id }: { id: string }) {
               </div>
             ))}
             <div className="absolute top-6 left-0 right-0 h-1 bg-border">
-              <div className="h-1 bg-primary" style={{ width: `${(currentStatusIndex / (statusSteps.length - 1)) * 100}%` }} />
+              <div className="h-1 bg-primary transition-all duration-500" style={{ width: `${(currentStatusIndex / (statusSteps.length - 1)) * 100}%` }} />
             </div>
           </div>
         </CardContent>
@@ -148,7 +155,7 @@ export default function OrderTrackingClient({ id }: { id: string }) {
             <CardContent className="space-y-4">
               {order.items.map(item => (
                 <div key={item.id} className="flex items-center gap-4">
-                  <div className="relative h-16 w-16 rounded-md overflow-hidden">
+                  <div className="relative h-16 w-16 rounded-md overflow-hidden bg-muted">
                     {item.image && <Image src={item.image} alt={item.name} fill className="object-cover" />}
                   </div>
                   <div className="flex-1">
@@ -167,7 +174,7 @@ export default function OrderTrackingClient({ id }: { id: string }) {
               <CardTitle>Order Summary</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className='grid grid-cols-2 gap-4'>
+              <div className='grid grid-cols-1 gap-4'>
                  <div>
                     <h3 className="font-semibold">Shipping Address</h3>
                     <address className="not-italic text-sm text-muted-foreground">
@@ -186,11 +193,11 @@ export default function OrderTrackingClient({ id }: { id: string }) {
                   </div>
               </div>
               <Separator />
-              <div className="flex justify-between">
+              <div className="flex justify-between text-sm">
                 <span>Subtotal</span>
                 <span>{formatCurrency(order.total)}</span>
               </div>
-              <div className="flex justify-between">
+              <div className="flex justify-between text-sm">
                 <span>Shipping</span>
                 <span>Free</span>
               </div>
