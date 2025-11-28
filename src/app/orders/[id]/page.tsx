@@ -1,6 +1,4 @@
 
-'use client';
-
 import { Suspense } from 'react';
 import { OrderTrackingSkeleton } from '@/components/order-tracking-client';
 import OrderTrackingClient from '@/components/order-tracking-client';
