@@ -17,8 +17,8 @@ service cloud.firestore {
     match /products/{productId} {
       // Allow anyone to read products
       allow read: if true;
-      // Disallow anyone from writing to products for now
-      allow write: if false;
+      // Allow any signed-in user to create/update products for now
+      allow write: if isSignedIn();
     }
 
     // Rules for users collection

@@ -11,17 +11,49 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { getAuth, signOut } from 'firebase/auth';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
+import { useFirestore } from '@/firebase';
+import { writeBatch, doc } from 'firebase/firestore';
+import { products as localProducts } from '@/lib/data';
+import { useToast } from '@/hooks/use-toast';
 
 export default function ProfilePage() {
   const { user, loading } = useUser();
   const router = useRouter();
   const auth = getAuth();
+  const firestore = useFirestore();
+  const { toast } = useToast();
 
   useEffect(() => {
     if (!loading && !user) {
       router.push('/login');
     }
   }, [user, loading, router]);
+
+  const handleUploadProducts = async () => {
+    if (!firestore) return;
+
+    const batch = writeBatch(firestore);
+
+    localProducts.forEach((product) => {
+      const productRef = doc(firestore, 'products', product.id);
+      batch.set(productRef, product);
+    });
+
+    try {
+      await batch.commit();
+      toast({
+        title: 'Success!',
+        description: 'Products have been uploaded to Firestore.',
+      });
+    } catch (error: any) {
+      toast({
+        variant: 'destructive',
+        title: 'Upload failed',
+        description: error.message,
+      });
+      console.error(error);
+    }
+  };
 
   const handleSignOut = () => {
     signOut(auth);
@@ -89,6 +121,18 @@ export default function ProfilePage() {
             <Button>Update Profile</Button>
             <Button variant="destructive" onClick={handleSignOut}>Log Out</Button>
           </div>
+        </CardContent>
+      </Card>
+      
+      <Card className="max-w-2xl mx-auto mt-8">
+        <CardHeader>
+          <CardTitle>Admin Actions</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <p className="text-sm text-muted-foreground mb-4">
+            Use this button to upload the initial product data from the local files into your Firestore database. This only needs to be done once.
+          </p>
+          <Button onClick={handleUploadProducts}>Upload Products to Firestore</Button>
         </CardContent>
       </Card>
     </div>
