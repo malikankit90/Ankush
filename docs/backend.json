@@ -25,6 +25,20 @@
         "loyalty_points": {
           "type": "number",
           "description": "The user's loyalty points"
+        },
+        "phoneNumber": {
+          "type": "string",
+          "description": "The user's phone number"
+        },
+        "address": {
+          "type": "object",
+          "description": "The user's shipping address",
+          "properties": {
+            "street": { "type": "string" },
+            "city": { "type": "string" },
+            "zip": { "type": "string" },
+            "country": { "type": "string" }
+          }
         }
       },
       "required": ["uid", "email"]

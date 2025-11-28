@@ -70,6 +70,13 @@ export type User = {
   displayName: string | null;
   photoURL: string | null;
   loyalty_points?: number;
+  phoneNumber?: string;
+  address?: {
+    street?: string;
+    city?: string;
+    zip?: string;
+    country?: string;
+  };
 };
 
 export type WishlistItem = {

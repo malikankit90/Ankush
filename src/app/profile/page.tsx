@@ -10,11 +10,14 @@ import { Label } from '@/components/ui/label';
 import { Skeleton } from '@/components/ui/skeleton';
 import { getAuth, signOut } from 'firebase/auth';
 import { useRouter } from 'next/navigation';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useFirestore } from '@/firebase';
-import { writeBatch, doc } from 'firebase/firestore';
+import { writeBatch, doc, setDoc } from 'firebase/firestore';
 import { products as localProducts } from '@/lib/data';
 import { useToast } from '@/hooks/use-toast';
+import type { User } from '@/lib/types';
+import { errorEmitter } from '@/firebase/error-emitter';
+import { FirestorePermissionError } from '@/firebase/errors';
 
 export default function ProfilePage() {
   const { user, loading } = useUser();
@@ -23,11 +26,60 @@ export default function ProfilePage() {
   const firestore = useFirestore();
   const { toast } = useToast();
 
+  const [displayName, setDisplayName] = useState('');
+  const [phoneNumber, setPhoneNumber] = useState('');
+  const [street, setStreet] = useState('');
+  const [city, setCity] = useState('');
+  const [zip, setZip] = useState('');
+  const [country, setCountry] = useState('');
+  
   useEffect(() => {
     if (!loading && !user) {
       router.push('/login');
     }
+    if (user) {
+      setDisplayName(user.displayName || '');
+      setPhoneNumber(user.phoneNumber || '');
+      setStreet(user.address?.street || '');
+      setCity(user.address?.city || '');
+      setZip(user.address?.zip || '');
+      setCountry(user.address?.country || '');
+    }
   }, [user, loading, router]);
+  
+  const handleUpdateProfile = async () => {
+    if (!user || !firestore) return;
+
+    const userRef = doc(firestore, 'users', user.uid);
+    const updatedData: Partial<User> = {
+      displayName,
+      phoneNumber,
+      address: {
+        street,
+        city,
+        zip,
+        country
+      }
+    };
+    
+    setDoc(userRef, updatedData, { merge: true })
+      .then(() => {
+        toast({
+          title: 'Profile Updated',
+          description: 'Your information has been successfully updated.',
+        });
+      })
+      .catch((error) => {
+        console.error("Error updating profile:", error);
+        const permissionError = new FirestorePermissionError({
+          path: userRef.path,
+          operation: 'update',
+          requestResourceData: updatedData,
+        });
+        errorEmitter.emit('permission-error', permissionError);
+      });
+  };
+
 
   const handleUploadProducts = async () => {
     if (!firestore) return;
@@ -109,7 +161,7 @@ export default function ProfilePage() {
 
           <div className="space-y-2">
             <Label htmlFor="displayName">Display Name</Label>
-            <Input id="displayName" defaultValue={user.displayName || ''} />
+            <Input id="displayName" value={displayName} onChange={(e) => setDisplayName(e.target.value)} />
           </div>
           
           <div className="space-y-2">
@@ -117,8 +169,36 @@ export default function ProfilePage() {
             <Input id="email" type="email" value={user.email || ''} readOnly disabled />
           </div>
 
+          <div className="space-y-2">
+            <Label htmlFor="phoneNumber">Phone Number</Label>
+            <Input id="phoneNumber" value={phoneNumber} onChange={(e) => setPhoneNumber(e.target.value)} />
+          </div>
+
+          <div className="space-y-4 border-t pt-6">
+             <h3 className="text-lg font-medium">Shipping Address</h3>
+             <div className="space-y-2">
+               <Label htmlFor="street">Street</Label>
+               <Input id="street" value={street} onChange={(e) => setStreet(e.target.value)} />
+             </div>
+             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div className="space-y-2 md:col-span-2">
+                  <Label htmlFor="city">City</Label>
+                  <Input id="city" value={city} onChange={(e) => setCity(e.target.value)} />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="zip">ZIP Code</Label>
+                  <Input id="zip" value={zip} onChange={(e) => setZip(e.target.value)} />
+                </div>
+             </div>
+             <div className="space-y-2">
+               <Label htmlFor="country">Country</Label>
+               <Input id="country" value={country} onChange={(e) => setCountry(e.target.value)} />
+             </div>
+          </div>
+
+
           <div className="flex justify-between items-center">
-            <Button>Update Profile</Button>
+            <Button onClick={handleUpdateProfile}>Update Profile</Button>
             <Button variant="destructive" onClick={handleSignOut}>Log Out</Button>
           </div>
         </CardContent>
