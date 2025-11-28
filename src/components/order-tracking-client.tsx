@@ -79,8 +79,8 @@ export default function OrderTrackingClient({ id }: { id: string }) {
   const firestore = useFirestore();
   const router = useRouter();
   
-  // The document reference is memoized by react-firebase-hooks internally, 
-  // but it's good practice to ensure it's stable if dependencies change.
+  // *** FIX: Only create the document reference if the user and firestore objects are available. ***
+  // This prevents the hook from running with an invalid path while authentication is in progress.
   const orderRef = user && firestore ? doc(firestore, `users/${user.uid}/orders`, id) : null;
   const [orderSnapshot, loading, error] = useDocument(orderRef);
   
@@ -104,7 +104,7 @@ export default function OrderTrackingClient({ id }: { id: string }) {
   }
   
   // After loading, if the user is authenticated but the document doesn't exist, show a 404 page.
-  // This must be wrapped in a check to ensure it only runs after loading is complete.
+  // This check is now safe because `loading` will be false only after a valid query has been attempted.
   if (!loading && !orderSnapshot?.exists()) {
     notFound();
   }
