@@ -1,10 +1,11 @@
+
 "use client";
 
 import Link from "next/link";
 import { Baby, Search, ShoppingBag, User, Menu, LogOut, LogIn, Heart } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger, SheetClose } from "@/components/ui/sheet";
 import { Badge } from "@/components/ui/badge";
 import { useCart } from "@/hooks/use-cart";
 import { CartSheetContent } from "./cart-sheet";
@@ -20,7 +21,6 @@ import { useUser } from "@/firebase";
 import { getAuth, signOut } from "firebase/auth";
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
 import { useWishlist } from "@/hooks/use-wishlist";
-import { cn } from "@/lib/utils";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
@@ -31,6 +31,7 @@ const SiteHeader = () => {
   const auth = getAuth();
   const router = useRouter();
   const [searchTerm, setSearchTerm] = useState('');
+  const [isMobileSearchOpen, setIsMobileSearchOpen] = useState(false);
 
   const handleSignOut = () => {
     signOut(auth);
@@ -40,6 +41,8 @@ const SiteHeader = () => {
     e.preventDefault();
     if (searchTerm.trim()) {
       router.push(`/products?q=${encodeURIComponent(searchTerm.trim())}`);
+      setSearchTerm('');
+      setIsMobileSearchOpen(false);
     }
   };
 
@@ -47,7 +50,7 @@ const SiteHeader = () => {
     <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
       <div className="container flex h-16 items-center">
         {/* Mobile Nav */}
-        <div className="md:hidden">
+        <div className="md:hidden flex items-center">
           <Sheet>
             <SheetTrigger asChild>
               <Button variant="ghost" size="icon">
@@ -61,11 +64,15 @@ const SiteHeader = () => {
               <nav className="flex flex-col gap-4 mt-6">
                 <Link href="/" className="font-semibold">Home</Link>
                 {categories.map((category) => (
-                  <Link href={`/products?category=${category.slug}`} key={category.id} className="text-muted-foreground hover:text-foreground">
-                    {category.name}
-                  </Link>
+                   <SheetClose asChild key={category.id}>
+                    <Link href={`/products?category=${category.slug}`} className="text-muted-foreground hover:text-foreground">
+                      {category.name}
+                    </Link>
+                  </SheetClose>
                 ))}
-                <Link href="/support" className="text-muted-foreground hover:text-foreground">Support</Link>
+                 <SheetClose asChild>
+                  <Link href="/support" className="text-muted-foreground hover:text-foreground">Support</Link>
+                 </SheetClose>
               </nav>
             </SheetContent>
           </Sheet>
@@ -122,6 +129,31 @@ const SiteHeader = () => {
           </form>
 
           <div className="flex items-center gap-2">
+            {/* Mobile Search */}
+            <div className="md:hidden">
+              <Sheet open={isMobileSearchOpen} onOpenChange={setIsMobileSearchOpen}>
+                <SheetTrigger asChild>
+                  <Button variant="ghost" size="icon">
+                    <Search className="h-5 w-5" />
+                  </Button>
+                </SheetTrigger>
+                <SheetContent side="bottom" className="h-auto">
+                  <SheetHeader>
+                    <SheetTitle>Search for products</SheetTitle>
+                  </SheetHeader>
+                  <form onSubmit={handleSearchSubmit} className="flex w-full items-center space-x-2 pt-4">
+                    <Input 
+                      type="search" 
+                      placeholder="e.g. 'baby stroller'" 
+                      value={searchTerm}
+                      onChange={(e) => setSearchTerm(e.target.value)}
+                    />
+                    <Button type="submit">Search</Button>
+                  </form>
+                </SheetContent>
+              </Sheet>
+            </div>
+
              <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="ghost" size="icon">
@@ -142,6 +174,12 @@ const SiteHeader = () => {
                         <span>My Account</span>
                       </Link>
                     </DropdownMenuItem>
+                    <DropdownMenuItem asChild>
+                      <Link href="/wishlist" className='flex items-center'>
+                        <Heart className="mr-2 h-4 w-4" />
+                        <span>My Wishlist</span>
+                      </Link>
+                    </DropdownMenuItem>
                     <DropdownMenuSeparator />
                     <DropdownMenuItem onClick={handleSignOut}>
                       <LogOut className="mr-2 h-4 w-4" />
@@ -159,7 +197,7 @@ const SiteHeader = () => {
               </DropdownMenuContent>
             </DropdownMenu>
 
-            <Button asChild variant="outline" size="icon" className="relative">
+            <Button asChild variant="ghost" size="icon" className="relative">
               <Link href="/wishlist">
                 <Heart />
                 {wishlist.length > 0 && (
@@ -173,13 +211,14 @@ const SiteHeader = () => {
 
             <Sheet>
               <SheetTrigger asChild>
-                <Button variant="outline" size="icon" className="relative">
+                <Button variant="ghost" size="icon" className="relative">
                   <ShoppingBag />
                   {itemCount > 0 && (
                     <Badge variant="destructive" className="absolute -right-2 -top-2 h-6 w-6 rounded-full p-0 flex items-center justify-center">
                       {itemCount}
                     </Badge>
                   )}
+                  <span className="sr-only">Shopping Cart</span>
                 </Button>
               </SheetTrigger>
               <SheetContent>
