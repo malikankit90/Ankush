@@ -2,7 +2,7 @@
 
 'use client';
 
-import { Suspense, useEffect, use } from 'react';
+import { Suspense, useEffect } from 'react';
 import { doc } from 'firebase/firestore';
 import { useDocument } from 'react-firebase-hooks/firestore';
 import { useFirestore, useUser } from '@/firebase';
@@ -22,8 +22,7 @@ const statusSteps = [
   { name: "Delivered", icon: House },
 ];
 
-function OrderTrackingPage({ params }: { params: { id: string } }) {
-  const { id } = use(Promise.resolve(params));
+function OrderTrackingPage({ id }: { id: string }) {
   const { user, loading: userLoading } = useUser();
   const firestore = useFirestore();
   const router = useRouter();
@@ -47,9 +46,11 @@ function OrderTrackingPage({ params }: { params: { id: string } }) {
   }
 
   if (!orderSnapshot?.exists()) {
+    // This check ensures we only show "not found" after loading is complete and the doc doesn't exist.
     if (!loading) {
       notFound();
     }
+    // Render skeleton while initial checks are happening.
     return <OrderTrackingSkeleton />;
   }
   
@@ -212,7 +213,7 @@ function OrderTrackingSkeleton() {
 export default function Page({ params }: { params: { id: string } }) {
   return (
     <Suspense fallback={<OrderTrackingSkeleton />}>
-      <OrderTrackingPage params={params} />
+      <OrderTrackingPage id={params.id} />
     </Suspense>
   )
 }
