@@ -79,39 +79,34 @@ export default function OrderTrackingClient({ id }: { id: string }) {
   const firestore = useFirestore();
   const router = useRouter();
   
-  // *** FIX: Only create the document reference if the user and firestore objects are available. ***
-  // This prevents the hook from running with an invalid path while authentication is in progress.
   const orderRef = user && firestore ? doc(firestore, `users/${user.uid}/orders`, id) : null;
   const [orderSnapshot, loading, error] = useDocument(orderRef);
   
   useEffect(() => {
-    // Redirect to login if user is not logged in after checking.
     if (!userLoading && !user) {
         router.push('/login');
     }
   }, [user, userLoading, router]);
 
-  // Show skeleton while auth state or document is loading.
-  if (userLoading || loading) {
+  if (userLoading || (loading && orderRef)) {
     return <OrderTrackingSkeleton />;
   }
 
-  // Handle errors fetching the document.
   if (error) {
     console.error("Error fetching order:", error);
-    // You could show a custom error component here.
     return <p className="text-center text-destructive py-10">Error loading order details.</p>;
   }
   
-  // After loading, if the user is authenticated but the document doesn't exist, show a 404 page.
-  // This check is now safe because `loading` will be false only after a valid query has been attempted.
   if (!loading && !orderSnapshot?.exists()) {
     notFound();
   }
+  
+  const order = orderSnapshot?.exists() ? { id: orderSnapshot.id, ...orderSnapshot.data() } as Order : null;
 
-  const order = { id: orderSnapshot.id, ...orderSnapshot.data() } as Order;
+  if (!order) {
+    return <OrderTrackingSkeleton />;
+  }
 
-  // Handle case where timestamp is not yet available.
   const createdAtDate = order.createdAt?.toDate ? order.createdAt.toDate() : new Date();
   const currentStatusIndex = statusSteps.findIndex(s => s.name === order.status);
 
