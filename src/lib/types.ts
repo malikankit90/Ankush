@@ -48,17 +48,25 @@ export type CartItem = {
   quantity: number;
 } & Product;
 
+export type OrderItem = {
+  id: string;
+  name: string;
+  price: number;
+  quantity: number;
+  image: string | undefined;
+}
+
 export type Order = {
   id: string;
-  date: string;
-  customerName: string;
+  userId: string;
+  createdAt: any; // Firestore Timestamp
+  items: OrderItem[];
   total: number;
   status: 'Processing' | 'Shipped' | 'Delivered' | 'Cancelled';
-  items: CartItem[];
   shippingAddress: {
-    street: string;
+    name: string;
+    address: string;
     city: string;
-    state: string;
     zip: string;
     country: string;
   };

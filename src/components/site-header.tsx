@@ -3,7 +3,7 @@
 "use client";
 
 import Link from "next/link";
-import { Baby, Search, ShoppingBag, User, Menu, LogOut, LogIn, Heart, ChevronsUpDown } from "lucide-react";
+import { Baby, Search, ShoppingBag, User, Menu, LogOut, LogIn, Heart, ChevronsUpDown, ShoppingBasket } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger, SheetClose } from "@/components/ui/sheet";
@@ -145,7 +145,7 @@ const SiteHeader = () => {
             </SheetTrigger>
             <SheetContent side="left">
               <SheetHeader>
-                <SheetTitle className="sr-only">Mobile Menu</SheetTitle>
+                <SheetTitle>Menu</SheetTitle>
               </SheetHeader>
               <nav className="flex flex-col gap-4 mt-6">
                 <SheetClose asChild>
@@ -265,6 +265,12 @@ const SiteHeader = () => {
                       <Link href="/profile" className='flex items-center'>
                         <User className="mr-2 h-4 w-4" />
                         <span>My Account</span>
+                      </Link>
+                    </DropdownMenuItem>
+                     <DropdownMenuItem asChild>
+                      <Link href="/orders" className='flex items-center'>
+                        <ShoppingBasket className="mr-2 h-4 w-4" />
+                        <span>My Orders</span>
                       </Link>
                     </DropdownMenuItem>
                     <DropdownMenuItem asChild>

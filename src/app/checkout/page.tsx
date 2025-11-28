@@ -22,6 +22,11 @@ import { placeHolderImages } from "@/lib/placeholder-images";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/hooks/use-toast";
 import Link from "next/link";
+import { useUser, useFirestore } from "@/firebase";
+import { addDoc, collection, serverTimestamp } from "firebase/firestore";
+import { errorEmitter } from "@/firebase/error-emitter";
+import { FirestorePermissionError } from "@/firebase/errors";
+import type { OrderItem } from "@/lib/types";
 
 const formSchema = z.object({
   name: z.string().min(2, "Name is too short"),
@@ -36,6 +41,8 @@ const formSchema = z.object({
 
 export default function CheckoutPage() {
   const { cartItems, cartTotal, clearCart } = useCart();
+  const { user } = useUser();
+  const firestore = useFirestore();
   const router = useRouter();
   const { toast } = useToast();
 
@@ -51,14 +58,54 @@ export default function CheckoutPage() {
     },
   });
 
-  function onSubmit(values: z.infer<typeof formSchema>) {
-    console.log("Order placed:", values);
-    clearCart();
-    toast({
-      title: "Order Placed!",
-      description: "Thank you for your purchase.",
-    });
-    router.push('/order-confirmation');
+  async function onSubmit(values: z.infer<typeof formSchema>) {
+    if (!user || !firestore) {
+      toast({
+        variant: "destructive",
+        title: "Authentication Error",
+        description: "You must be logged in to place an order.",
+      });
+      router.push('/login');
+      return;
+    }
+    
+    const orderItems: OrderItem[] = cartItems.map(item => ({
+      id: item.id,
+      name: item.name,
+      price: item.price,
+      quantity: item.quantity,
+      image: placeHolderImages.find(p => p.id === item.images[0]?.id)?.imageUrl,
+    }));
+
+    const orderData = {
+      userId: user.uid,
+      createdAt: serverTimestamp(),
+      items: orderItems,
+      total: cartTotal,
+      status: 'Processing' as const,
+      shippingAddress: values,
+    };
+    
+    try {
+      const ordersRef = collection(firestore, `users/${user.uid}/orders`);
+      const newOrderRef = await addDoc(ordersRef, orderData);
+      
+      clearCart();
+      toast({
+        title: "Order Placed!",
+        description: "Thank you for your purchase.",
+      });
+      router.push(`/order-confirmation?orderId=${newOrderRef.id}`);
+
+    } catch (error) {
+       console.error("Error placing order:", error);
+       const permissionError = new FirestorePermissionError({
+          path: `users/${user.uid}/orders`,
+          operation: 'create',
+          requestResourceData: orderData,
+        });
+        errorEmitter.emit('permission-error', permissionError);
+    }
   }
 
   if (cartItems.length === 0) {

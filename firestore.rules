@@ -37,6 +37,14 @@ service cloud.firestore {
         // Allow a user to manage their own children's profiles
         allow read, create, update, delete: if isSignedIn() && isOwner(userId);
       }
+      
+      // Rules for orders subcollection
+      match /orders/{orderId} {
+        // Allow a user to create and read their own orders
+        allow create, read: if isSignedIn() && isOwner(userId);
+        // Disallow updates and deletes for now to maintain order integrity
+        allow update, delete: if false;
+      }
     }
   }
 }

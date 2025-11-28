@@ -1,29 +1,18 @@
+'use client';
+
+import { use, Suspense } from 'react';
+import { doc } from 'firebase/firestore';
+import { useDocument } from 'react-firebase-hooks/firestore';
+import { useFirestore, useUser } from '@/firebase';
+import { notFound } from 'next/navigation';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { formatCurrency } from "@/lib/utils";
 import Image from "next/image";
-import { placeHolderImages } from "@/lib/placeholder-images";
-import { products } from "@/lib/data";
-import { PackageCheck, Package, Rocket, House } from "lucide-react";
+import { Package, Rocket, House } from "lucide-react";
 import { cn } from "@/lib/utils";
-
-const mockOrder = {
-  id: "TSE12345",
-  date: "2023-10-27",
-  status: "Shipped",
-  items: [
-    { ...products[0], quantity: 1 },
-    { ...products[2], quantity: 2 },
-  ],
-  total: 315.97,
-  shippingAddress: {
-    name: "Jane Doe",
-    street: "123 Blossom Lane",
-    city: "Springfield",
-    zip: "12345",
-    country: "USA",
-  }
-};
+import type { Order } from '@/lib/types';
+import { Skeleton } from '@/components/ui/skeleton';
 
 const statusSteps = [
   { name: "Processing", icon: Package },
@@ -31,14 +20,40 @@ const statusSteps = [
   { name: "Delivered", icon: House },
 ];
 
-export default function OrderTrackingPage({ params }: { params: { id: string } }) {
-  const order = mockOrder; // In a real app, fetch order by params.id
+function OrderTrackingPage({ params }: { params: { id: string } }) {
+  const { user } = useUser();
+  const firestore = useFirestore();
+  
+  // This hook needs a stable reference, ensure user and firestore are available before using.
+  const orderRef = user ? doc(firestore, `users/${user.uid}/orders`, params.id) : null;
+  const [orderSnapshot, loading, error] = useDocument(orderRef);
+  
+  if (loading) {
+    return <OrderTrackingSkeleton />;
+  }
+
+  if (!orderSnapshot || !orderSnapshot.exists()) {
+    // Wait for loading to finish before showing not found
+    if (!loading) {
+       notFound();
+    }
+    return null;
+  }
+  
+  if (error) {
+    console.error(error);
+    return <p className="text-center text-destructive">Error loading order details.</p>;
+  }
+
+  const order = { id: orderSnapshot.id, ...orderSnapshot.data() } as Order;
   const currentStatusIndex = statusSteps.findIndex(s => s.name === order.status);
 
   return (
     <div className="container mx-auto px-4 py-8">
       <h1 className="text-3xl font-bold mb-2">Order #{order.id}</h1>
-      <p className="text-muted-foreground mb-6">Order placed on {new Date(order.date).toLocaleDateString()}</p>
+      <p className="text-muted-foreground mb-6">
+        Order placed on {new Date(order.createdAt.toDate()).toLocaleDateString()}
+      </p>
 
       <Card className="mb-8">
         <CardHeader>
@@ -71,21 +86,18 @@ export default function OrderTrackingPage({ params }: { params: { id: string } }
               <CardTitle>Items in your order</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
-              {order.items.map(item => {
-                const image = placeHolderImages.find(p => p.id === item.images[0].id);
-                return (
-                  <div key={item.id} className="flex items-center gap-4">
-                    <div className="relative h-16 w-16 rounded-md overflow-hidden">
-                      {image && <Image src={image.imageUrl} alt={item.name} fill className="object-cover" />}
-                    </div>
-                    <div className="flex-1">
-                      <p className="font-medium">{item.name}</p>
-                      <p className="text-sm text-muted-foreground">Qty: {item.quantity}</p>
-                    </div>
-                    <p>{formatCurrency(item.price * item.quantity)}</p>
+              {order.items.map(item => (
+                <div key={item.id} className="flex items-center gap-4">
+                  <div className="relative h-16 w-16 rounded-md overflow-hidden">
+                    {item.image && <Image src={item.image} alt={item.name} fill className="object-cover" />}
                   </div>
-                );
-              })}
+                  <div className="flex-1">
+                    <p className="font-medium">{item.name}</p>
+                    <p className="text-sm text-muted-foreground">Qty: {item.quantity}</p>
+                  </div>
+                  <p>{formatCurrency(item.price * item.quantity)}</p>
+                </div>
+              ))}
             </CardContent>
           </Card>
         </div>
@@ -98,7 +110,7 @@ export default function OrderTrackingPage({ params }: { params: { id: string } }
               <h3 className="font-semibold">Shipping Address</h3>
               <address className="not-italic text-sm text-muted-foreground">
                 {order.shippingAddress.name}<br />
-                {order.shippingAddress.street}<br />
+                {order.shippingAddress.address}<br />
                 {order.shippingAddress.city}, {order.shippingAddress.zip}<br />
                 {order.shippingAddress.country}
               </address>
@@ -122,4 +134,65 @@ export default function OrderTrackingPage({ params }: { params: { id: string } }
       </div>
     </div>
   );
+}
+
+
+function OrderTrackingSkeleton() {
+  return (
+    <div className="container mx-auto px-4 py-8">
+      <Skeleton className="h-10 w-1/3 mb-2" />
+      <Skeleton className="h-4 w-1/4 mb-6" />
+
+      <Card className="mb-8">
+        <CardHeader>
+          <CardTitle><Skeleton className="h-6 w-1/4" /></CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="flex justify-between items-center">
+            <Skeleton className="h-20 w-20 rounded-full" />
+            <Skeleton className="h-20 w-20 rounded-full" />
+            <Skeleton className="h-20 w-20 rounded-full" />
+          </div>
+        </CardContent>
+      </Card>
+
+      <div className="grid md:grid-cols-3 gap-8">
+        <div className="md:col-span-2">
+          <Card>
+            <CardHeader>
+              <CardTitle><Skeleton className="h-6 w-1/3" /></CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="flex items-center gap-4"><Skeleton className="h-16 w-16" /><div className="flex-1 space-y-2"><Skeleton className="h-4 w-3/4" /><Skeleton className="h-4 w-1/4" /></div><Skeleton className="h-6 w-1/4" /></div>
+              <div className="flex items-center gap-4"><Skeleton className="h-16 w-16" /><div className="flex-1 space-y-2"><Skeleton className="h-4 w-3/4" /><Skeleton className="h-4 w-1/4" /></div><Skeleton className="h-6 w-1/4" /></div>
+            </CardContent>
+          </Card>
+        </div>
+        <div>
+          <Card>
+            <CardHeader>
+              <CardTitle><Skeleton className="h-6 w-1/2" /></CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <Skeleton className="h-5 w-1/3 mb-2" />
+              <div className="space-y-1"><Skeleton className="h-4 w-full" /><Skeleton className="h-4 w-full" /><Skeleton className="h-4 w-3/4" /></div>
+              <Separator />
+              <div className="flex justify-between"><Skeleton className="h-4 w-1/4" /><Skeleton className="h-4 w-1/4" /></div>
+              <div className="flex justify-between"><Skeleton className="h-4 w-1/4" /><Skeleton className="h-4 w-1/4" /></div>
+              <Separator />
+              <div className="flex justify-between"><Skeleton className="h-6 w-1/3" /><Skeleton className="h-6 w-1/3" /></div>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+export default function OrderTrackingPageWrapper({ params }: { params: { id: string } }) {
+  return (
+    <Suspense fallback={<OrderTrackingSkeleton />}>
+      <OrderTrackingPage params={params} />
+    </Suspense>
+  )
 }

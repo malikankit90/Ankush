@@ -1,10 +1,17 @@
+
+'use client';
+
+import { Suspense } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { CheckCircle } from "lucide-react";
 import Link from "next/link";
+import { Skeleton } from '@/components/ui/skeleton';
 
-export default function OrderConfirmationPage() {
-  const mockOrderId = "TSE12345";
+function OrderConfirmationContent() {
+  const searchParams = useSearchParams();
+  const orderId = searchParams.get('orderId');
 
   return (
     <div className="container mx-auto px-4 py-12 flex justify-center">
@@ -19,13 +26,21 @@ export default function OrderConfirmationPage() {
           <p className="text-muted-foreground">
             We've received your order and will start processing it right away. An email confirmation has been sent to you.
           </p>
-          <p className="font-semibold">
-            Your Order ID: {mockOrderId}
-          </p>
+          {orderId ? (
+            <p className="font-semibold">
+              Your Order ID: {orderId}
+            </p>
+          ) : (
+             <Skeleton className="h-6 w-48 mx-auto" />
+          )}
           <div className="flex gap-4 justify-center pt-4">
-            <Button asChild>
-              <Link href={`/orders/${mockOrderId}`}>Track Your Order</Link>
-            </Button>
+            {orderId ? (
+              <Button asChild>
+                <Link href={`/orders/${orderId}`}>Track Your Order</Link>
+              </Button>
+            ) : (
+              <Button disabled><Skeleton className="h-4 w-24" /></Button>
+            )}
             <Button variant="outline" asChild>
               <Link href="/products">Continue Shopping</Link>
             </Button>
@@ -34,4 +49,12 @@ export default function OrderConfirmationPage() {
       </Card>
     </div>
   );
+}
+
+export default function OrderConfirmationPage() {
+  return (
+    <Suspense fallback={<div>Loading...</div>}>
+      <OrderConfirmationContent />
+    </Suspense>
+  )
 }
