@@ -1,0 +1,58 @@
+"use client";
+
+import Image from 'next/image';
+import Link from 'next/link';
+import type { Product } from '@/lib/types';
+import { Button } from './ui/button';
+import { Card, CardContent } from './ui/card';
+import { formatCurrency } from '@/lib/utils';
+import { StarsRating } from './stars-rating';
+import { useCart } from '@/hooks/use-cart';
+import { ShoppingCart } from 'lucide-react';
+import { placeHolderImages } from '@/lib/placeholder-images';
+
+interface ProductCardProps {
+  product: Product;
+}
+
+export function ProductCard({ product }: ProductCardProps) {
+  const { addToCart } = useCart();
+  const image = placeHolderImages.find(p => p.id === product.images[0].id);
+
+  return (
+    <Card className="group overflow-hidden transition-all duration-300 hover:shadow-xl hover:-translate-y-1">
+      <CardContent className="p-0">
+        <Link href={`/products/${product.slug}`}>
+          <div className="relative aspect-[4/3] w-full overflow-hidden">
+            {image && (
+              <Image
+                src={image.imageUrl}
+                alt={product.name}
+                fill
+                className="object-cover transition-transform duration-300 group-hover:scale-105"
+                sizes="(max-width: 768px) 50vw, (max-width: 1200px) 33vw, 25vw"
+                data-ai-hint={image.imageHint}
+              />
+            )}
+          </div>
+        </Link>
+        <div className="p-4 space-y-2">
+          <Link href={`/products/${product.slug}`}>
+            <h3 className="font-semibold text-lg leading-tight truncate">{product.name}</h3>
+          </Link>
+          <div className="flex items-center gap-2 text-sm">
+            <StarsRating rating={product.rating} />
+            <span className="text-muted-foreground">({product.reviewCount})</span>
+          </div>
+          <div className="flex items-center justify-between">
+            <p className="font-bold text-xl">{formatCurrency(product.price)}</p>
+            <Button size="icon" onClick={() => addToCart(product)}>
+              <ShoppingCart className="h-5 w-5" />
+              <span className="sr-only">Add to cart</span>
+            </Button>
+          </div>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}

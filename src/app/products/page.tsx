@@ -1,0 +1,157 @@
+"use client";
+
+import { useState, useMemo } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { products, categories, brands, ageGroups } from '@/lib/data';
+import { ProductCard } from '@/components/product-card';
+import { Button } from '@/components/ui/button';
+import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
+import { FilterSidebar } from '@/components/filter-sidebar';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { SlidersHorizontal } from 'lucide-react';
+import type { Product } from '@/lib/types';
+
+const PRODUCTS_PER_PAGE = 8;
+
+export default function ProductsPage() {
+  const searchParams = useSearchParams();
+  const [currentPage, setCurrentPage] = useState(1);
+  const [sortOrder, setSortOrder] = useState('newest');
+
+  const filteredProducts = useMemo(() => {
+    let filtered = [...products];
+
+    const categoryParam = searchParams.get('category');
+    if (categoryParam) {
+      const category = categories.find(c => c.slug === categoryParam);
+      if (category) {
+        filtered = filtered.filter(p => p.category === category.name);
+      }
+    }
+
+    const brandParams = searchParams.getAll('brand');
+    if (brandParams.length > 0) {
+      filtered = filtered.filter(p => brandParams.includes(p.brand));
+    }
+    
+    const ageGroupParams = searchParams.getAll('ageGroup');
+    if (ageGroupParams.length > 0) {
+      filtered = filtered.filter(p => ageGroupParams.includes(p.ageGroup));
+    }
+
+    const minPrice = searchParams.get('minPrice');
+    const maxPrice = searchParams.get('maxPrice');
+    if (minPrice) {
+      filtered = filtered.filter(p => p.price >= Number(minPrice));
+    }
+    if (maxPrice) {
+      filtered = filtered.filter(p => p.price <= Number(maxPrice));
+    }
+
+    return filtered;
+  }, [searchParams]);
+
+  const sortedProducts = useMemo(() => {
+    return [...filteredProducts].sort((a: Product, b: Product) => {
+      switch (sortOrder) {
+        case 'price-asc':
+          return a.price - b.price;
+        case 'price-desc':
+          return b.price - a.price;
+        case 'rating':
+          return b.rating - a.rating;
+        default: // newest
+          return parseInt(b.id) - parseInt(a.id);
+      }
+    });
+  }, [filteredProducts, sortOrder]);
+  
+  const totalPages = Math.ceil(sortedProducts.length / PRODUCTS_PER_PAGE);
+  const paginatedProducts = sortedProducts.slice(
+    (currentPage - 1) * PRODUCTS_PER_PAGE,
+    currentPage * PRODUCTS_PER_PAGE
+  );
+
+  return (
+    <div className="container mx-auto px-4 py-8">
+      <div className="mb-8 text-center">
+        <h1 className="text-4xl font-bold">Our Products</h1>
+        <p className="text-muted-foreground mt-2">Find everything you need for your little ones.</p>
+      </div>
+
+      <div className="flex gap-8">
+        {/* Desktop Filters */}
+        <aside className="hidden lg:block w-1/4 xl:w-1/5">
+          <FilterSidebar />
+        </aside>
+
+        <main className="flex-1">
+          {/* Header */}
+          <div className="flex justify-between items-center mb-6">
+            <p className="text-sm text-muted-foreground">Showing {paginatedProducts.length} of {filteredProducts.length} products</p>
+            <div className="flex items-center gap-4">
+              <div className="lg:hidden">
+                <Sheet>
+                  <SheetTrigger asChild>
+                    <Button variant="outline"><SlidersHorizontal className="mr-2 h-4 w-4" />Filters</Button>
+                  </SheetTrigger>
+                  <SheetContent side="left" className="w-[300px]">
+                    <FilterSidebar />
+                  </SheetContent>
+                </Sheet>
+              </div>
+              <Select value={sortOrder} onValueChange={setSortOrder}>
+                <SelectTrigger className="w-[180px]">
+                  <SelectValue placeholder="Sort by" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="newest">Newest</SelectItem>
+                  <SelectItem value="price-asc">Price: Low to High</SelectItem>
+                  <SelectItem value="price-desc">Price: High to Low</SelectItem>
+                  <SelectItem value="rating">Top Rated</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+          
+          {/* Product Grid */}
+          {paginatedProducts.length > 0 ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6">
+              {paginatedProducts.map(product => (
+                <ProductCard key={product.id} product={product} />
+              ))}
+            </div>
+          ) : (
+            <div className="flex flex-col items-center justify-center text-center h-96">
+              <h3 className="text-2xl font-semibold">No Products Found</h3>
+              <p className="text-muted-foreground mt-2">Try adjusting your filters to find what you're looking for.</p>
+            </div>
+          )}
+
+          {/* Pagination */}
+          {totalPages > 1 && (
+            <div className="flex justify-center mt-12">
+              <div className="flex items-center gap-2">
+                <Button variant="outline" onClick={() => setCurrentPage(p => Math.max(1, p - 1))} disabled={currentPage === 1}>
+                  Previous
+                </Button>
+                <span className="text-sm text-muted-foreground">
+                  Page {currentPage} of {totalPages}
+                </span>
+                <Button variant="outline" onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))} disabled={currentPage === totalPages}>
+                  Next
+                </Button>
+              </div>
+            </div>
+          )}
+        </main>
+      </div>
+    </div>
+  );
+}

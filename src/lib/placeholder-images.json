@@ -1,3 +1,136 @@
 {
-  "placeholderImages": []
+  "placeholderImages": [
+    {
+      "id": "hero-1",
+      "description": "A happy baby playing with toys",
+      "imageUrl": "https://images.unsplash.com/photo-1634845965031-c47a09f22ac2?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw2fHxoYXBweSUyMGJhYnl8ZW58MHx8fHwxNzY0MzU1MjU3fDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "happy baby"
+    },
+    {
+      "id": "support-hero",
+      "description": "Customer support agent helping a mother",
+      "imageUrl": "https://images.unsplash.com/photo-1709715357479-591f9971fb05?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxfHxjdXN0b21lciUyMHN1cHBvcnR8ZW58MHx8fHwxNzY0MzU1MjU3fDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "customer support"
+    },
+    {
+      "id": "stroller-1",
+      "description": "Modern baby stroller",
+      "imageUrl": "https://images.unsplash.com/photo-1670872623744-b37e0474e3d0?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw0fHxiYWJ5JTIwc3Ryb2xsZXJ8ZW58MHx8fHwxNzY0MzU1MjU3fDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "baby stroller"
+    },
+    {
+      "id": "stroller-2",
+      "description": "Side view of a modern baby stroller",
+      "imageUrl": "https://picsum.photos/seed/s2/800/800",
+      "imageHint": "stroller side"
+    },
+    {
+      "id": "onesie-1",
+      "description": "Soft cotton baby onesie",
+      "imageUrl": "https://images.unsplash.com/photo-1544388405-6f0e0c3cdf54?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw4fHxiYWJ5JTIwb25lc2llfGVufDB8fHx8MTc2NDM1NTI1N3ww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "baby onesie"
+    },
+    {
+      "id": "onesie-2",
+      "description": "Folded soft cotton baby onesie",
+      "imageUrl": "https://images.unsplash.com/photo-1691849922933-851848a1200f?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwyfHxmb2xkZWQlMjBvbmVzaWV8ZW58MHx8fHwxNzY0MzU1MjU3fDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "folded onesie"
+    },
+    {
+      "id": "ducky-1",
+      "description": "Classic yellow rubber ducky",
+      "imageUrl": "https://images.unsplash.com/photo-1603736087997-5daec6092347?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw2fHxydWJiZXIlMjBkdWNrfGVufDB8fHx8MTc2NDM1NTI1N3ww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "rubber duck"
+    },
+    {
+      "id": "crib-1",
+      "description": "Wooden baby crib in a nursery",
+      "imageUrl": "https://images.unsplash.com/photo-1586102728466-46b99b3bc411?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwzfHxiYWJ5JTIwY3JpYnxlbnwwfHx8fDE3NjQzNTUyNTd8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "baby crib"
+    },
+    {
+      "id": "maternity-dress-1",
+      "description": "Comfortable maternity dress",
+      "imageUrl": "https://images.unsplash.com/photo-1672936601120-72c0a6971f76?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxfHxtYXRlcm5pdHklMjBkcmVzc3xlbnwwfHx8fDE3NjQzNTUyNTd8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "maternity dress"
+    },
+    {
+      "id": "blocks-1",
+      "description": "Colorful wooden building blocks",
+      "imageUrl": "https://images.unsplash.com/photo-1619261530623-2171166909e8?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwyfHx3b29kZW4lMjBibG9ja3N8ZW58MHx8fHwxNzY0MzU1MjU3fDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "wooden blocks"
+    },
+    {
+      "id": "baby-bottle-1",
+      "description": "Ergonomic baby bottle",
+      "imageUrl": "https://images.unsplash.com/photo-1623707430616-d9f956bcac2b?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxfHxiYWJ5JTIwYm90dGxlfGVufDB8fHx8MTc2NDM1NTI1N3ww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "baby bottle"
+    },
+    {
+      "id": "massaging-cream-1",
+      "description": "massaging cream",
+      "imageUrl": "https://images.unsplash.com/photo-1671824269494-5844fb7f482b?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw5fHxtYXNzYWdpbmclMjBjcmVhbXxlbnwwfHx8fDE3NjQzNTUyNTd8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "massaging cream"
+    },
+    {
+      "id": "kids-sneakers-1",
+      "description": "Stylish sneakers for kids",
+      "imageUrl": "https://images.unsplash.com/photo-1514989940723-e8e51635b782?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxfHxraWRzJTIwc2hvZXN8ZW58MHx8fHwxNzY0MzU1MjU3fDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "kids shoes"
+    },
+    {
+      "id": "picture-book-1",
+      "description": "A colorful children's picture book",
+      "imageUrl": "https://images.unsplash.com/photo-1565843248736-8c41e6db117b?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw0fHxjaGlsZHJlbiUyMGJvb2t8ZW58MHx8fHwxNzY0Mjc5MzM4fDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "children book"
+    },
+    {
+      "id": "car-seat-1",
+      "description": "Safe and secure baby car seat",
+      "imageUrl": "https://images.unsplash.com/photo-1616196334411-1d8d09708ca6?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxfHxjYXIlMjBzZWF0fGVufDB8fHx8MTc2NDMyOTM2NXww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "car seat"
+    },
+    {
+      "id": "high-chair-1",
+      "description": "Modern wooden high chair",
+      "imageUrl": "https://images.unsplash.com/photo-1637183575463-0000b4781bcd?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw0fHxoaWdoJTIwY2hhaXJ8ZW58MHx8fHwxNzY0MzU1MjU3fDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "high chair"
+    },
+    {
+      "id": "cat-newborn",
+      "description": "Newborn essentials category image",
+      "imageUrl": "https://images.unsplash.com/photo-1760727772969-cb5cd59c6f30?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw0fHxuZXdib3JuJTIwZXNzZW50aWFsc3xlbnwwfHx8fDE3NjQzNTUyNTd8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "newborn essentials"
+    },
+    {
+      "id": "cat-baby-clothes",
+      "description": "Baby clothes category image",
+      "imageUrl": "https://images.unsplash.com/photo-1684244160171-97f5dac39204?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw5fHxiYWJ5JTIwY2xvdGhlc3xlbnwwfHx8fDE3NjQzNTUyNTd8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "baby clothes"
+    },
+    {
+      "id": "cat-kids-clothes",
+      "description": "Kids clothes category image",
+      "imageUrl": "https://images.unsplash.com/photo-1632337948797-ba161d29532b?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw2fHxraWRzJTIwY2xvdGhlc3xlbnwwfHx8fDE3NjQzNTUyNTd8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "kids clothes"
+    },
+    {
+      "id": "cat-toys",
+      "description": "Toys and games category image",
+      "imageUrl": "https://images.unsplash.com/photo-1618842676088-c4d48a6a7c9d?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwzfHxjaGlsZHJlbiUyMHRveXN8ZW58MHx8fHwxNzY0MzMzNTUyfDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "children toys"
+    },
+    {
+      "id": "cat-maternity",
+      "description": "Maternity care category image",
+      "imageUrl": "https://images.unsplash.com/photo-1660678744332-d80888b46656?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw0fHxtYXRlcm5pdHklMjB3ZWFyfGVufDB8fHx8MTc2NDM1NTI1N3ww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "maternity wear"
+    },
+    {
+      "id": "cat-gear",
+      "description": "Baby gear category image",
+      "imageUrl": "https://images.unsplash.com/photo-1761891956889-8610f900dc2e?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxfHxiYWJ5JTIwZ2VhcnxlbnwwfHx8fDE3NjQzNTUyNTd8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "baby gear"
+    }
+  ]
 }

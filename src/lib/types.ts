@@ -1,0 +1,65 @@
+import type { placeHolderImages } from "./placeholder-images";
+
+export type Product = {
+  id: string;
+  slug: string;
+  name: string;
+  description: string;
+  features: string[];
+  price: number;
+  category: string;
+  brand: string;
+  ageGroup: string;
+  rating: number;
+  reviewCount: number;
+  images: { id: string; }[];
+  stock: number;
+};
+
+export type Category = {
+  id: string;
+  name: string;
+  slug: string;
+  image: { id: string; };
+};
+
+export type Brand = {
+  id: string;
+  name: string;
+};
+
+export type AgeGroup = {
+  id: string;
+  name: string;
+};
+
+export type Review = {
+  id: string;
+  productId: string;
+  author: string;
+  rating: number;
+  title: string;
+  comment: string;
+  date: string;
+};
+
+export type CartItem = {
+  id: string;
+  quantity: number;
+} & Product;
+
+export type Order = {
+  id: string;
+  date: string;
+  customerName: string;
+  total: number;
+  status: 'Processing' | 'Shipped' | 'Delivered' | 'Cancelled';
+  items: CartItem[];
+  shippingAddress: {
+    street: string;
+    city: string;
+    state: string;
+    zip: string;
+    country: string;
+  };
+};

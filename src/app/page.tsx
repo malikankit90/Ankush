@@ -1,3 +1,92 @@
+import Image from 'next/image';
+import Link from 'next/link';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
+import { ProductCard } from '@/components/product-card';
+import { products, categories } from '@/lib/data';
+import { ArrowRight } from 'lucide-react';
+import { placeHolderImages } from '@/lib/placeholder-images';
+
 export default function Home() {
-  return <></>;
+  const featuredProducts = products.slice(0, 4);
+  const heroImage = placeHolderImages.find(img => img.id === 'hero-1');
+
+  return (
+    <div className="flex flex-col gap-12 md:gap-20">
+      {/* Hero Section */}
+      <section className="relative h-[50vh] md:h-[70vh] w-full">
+        {heroImage && (
+          <Image
+            src={heroImage.imageUrl}
+            alt={heroImage.description}
+            fill
+            className="object-cover"
+            priority
+            data-ai-hint={heroImage.imageHint}
+          />
+        )}
+        <div className="absolute inset-0 bg-black/30" />
+        <div className="relative h-full flex flex-col items-center justify-center text-center text-white p-4">
+          <h1 className="text-4xl md:text-6xl lg:text-7xl font-bold tracking-tight">
+            Nurturing Your Little Sprouts
+          </h1>
+          <p className="mt-4 max-w-2xl text-lg md:text-xl">
+            Discover a world of carefully selected products for every stage, from newborn to maternity.
+          </p>
+          <Button asChild size="lg" className="mt-8">
+            <Link href="/products">Shop All Products <ArrowRight className="ml-2" /></Link>
+          </Button>
+        </div>
+      </section>
+
+      {/* Categories Section */}
+      <section className="container mx-auto px-4">
+        <div className="flex items-center justify-between mb-8">
+          <h2 className="text-2xl md:text-3xl font-bold">Shop by Category</h2>
+          <Button variant="ghost" asChild>
+            <Link href="/products">View All <ArrowRight className="ml-2 h-4 w-4" /></Link>
+          </Button>
+        </div>
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
+          {categories.slice(0, 6).map((category) => {
+            const categoryImage = placeHolderImages.find(p => p.id === category.image.id);
+            return (
+              <Link href={`/products?category=${category.slug}`} key={category.id}>
+                <Card className="overflow-hidden group hover:shadow-lg transition-shadow duration-300">
+                  <CardContent className="p-0">
+                    <div className="relative aspect-square">
+                      {categoryImage && (
+                        <Image
+                          src={categoryImage.imageUrl}
+                          alt={category.name}
+                          fill
+                          className="object-cover group-hover:scale-105 transition-transform duration-300"
+                          data-ai-hint={categoryImage.imageHint}
+                        />
+                      )}
+                    </div>
+                    <div className="p-4">
+                      <h3 className="font-semibold text-center">{category.name}</h3>
+                    </div>
+                  </CardContent>
+                </Card>
+              </Link>
+            )
+          })}
+        </div>
+      </section>
+      
+      {/* Featured Products Section */}
+      <section className="container mx-auto px-4">
+        <h2 className="text-2xl md:text-3xl font-bold text-center mb-8">
+          Our Featured Products
+        </h2>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+          {featuredProducts.map((product) => (
+            <ProductCard key={product.id} product={product} />
+          ))}
+        </div>
+      </section>
+    </div>
+  );
 }
