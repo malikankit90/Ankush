@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Baby, Search, ShoppingBag, User, Menu, LogOut, LogIn } from "lucide-react";
+import { Baby, Search, ShoppingBag, User, Menu, LogOut, LogIn, Heart } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
@@ -19,6 +19,7 @@ import {
 import { useUser } from "@/firebase";
 import { getAuth, signOut } from "firebase/auth";
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
+import { cn } from "@/lib/utils";
 
 const SiteHeader = () => {
   const { itemCount } = useCart();
@@ -113,8 +114,17 @@ const SiteHeader = () => {
               <DropdownMenuContent>
                 {user ? (
                   <>
-                    <DropdownMenuItem>
-                      <Link href="/profile">My Account</Link>
+                    <DropdownMenuItem asChild>
+                      <Link href="/profile" className='flex items-center'>
+                        <User className="mr-2 h-4 w-4" />
+                        <span>My Account</span>
+                      </Link>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem asChild>
+                      <Link href="/wishlist" className='flex items-center'>
+                        <Heart className="mr-2 h-4 w-4" />
+                        <span>My Wishlist</span>
+                      </Link>
                     </DropdownMenuItem>
                     <DropdownMenuSeparator />
                     <DropdownMenuItem onClick={handleSignOut}>

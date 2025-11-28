@@ -6,6 +6,7 @@ import SiteFooter from '@/components/site-footer';
 import './globals.css';
 import { cn } from '@/lib/utils';
 import { FirebaseClientProvider } from '@/firebase';
+import { WishlistProvider } from '@/hooks/use-wishlist';
 
 export const metadata: Metadata = {
   title: 'Tiny Sprouts Emporium',
@@ -27,14 +28,16 @@ export default function RootLayout({
       </head>
       <body className={cn('min-h-screen bg-background font-body antialiased')}>
         <FirebaseClientProvider>
-          <CartProvider>
-            <div className="relative flex min-h-dvh flex-col">
-              <SiteHeader />
-              <main className="flex-1">{children}</main>
-              <SiteFooter />
-            </div>
-            <Toaster />
-          </CartProvider>
+          <WishlistProvider>
+            <CartProvider>
+              <div className="relative flex min-h-dvh flex-col">
+                <SiteHeader />
+                <main className="flex-1">{children}</main>
+                <SiteFooter />
+              </div>
+              <Toaster />
+            </CartProvider>
+          </WishlistProvider>
         </FirebaseClientProvider>
       </body>
     </html>

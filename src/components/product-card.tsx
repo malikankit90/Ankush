@@ -8,8 +8,9 @@ import { Card, CardContent } from './ui/card';
 import { formatCurrency } from '@/lib/utils';
 import { StarsRating } from './stars-rating';
 import { useCart } from '@/hooks/use-cart';
-import { ShoppingCart } from 'lucide-react';
+import { ShoppingCart, Heart } from 'lucide-react';
 import { placeHolderImages } from '@/lib/placeholder-images';
+import { useWishlist } from '@/hooks/use-wishlist';
 
 interface ProductCardProps {
   product: Product;
@@ -17,10 +18,30 @@ interface ProductCardProps {
 
 export function ProductCard({ product }: ProductCardProps) {
   const { addToCart } = useCart();
+  const { wishlist, addToWishlist, removeFromWishlist } = useWishlist();
   const image = placeHolderImages.find(p => p.id === product.images[0].id);
 
+  const isInWishlist = wishlist.some(item => item.productId === product.id);
+
+  const handleWishlistToggle = () => {
+    if (isInWishlist) {
+      removeFromWishlist(product.id);
+    } else {
+      addToWishlist(product.id);
+    }
+  };
+
   return (
-    <Card className="group overflow-hidden transition-all duration-300 hover:shadow-xl hover:-translate-y-1">
+    <Card className="group overflow-hidden transition-all duration-300 hover:shadow-xl hover:-translate-y-1 relative">
+       <Button
+        size="icon"
+        variant="ghost"
+        className="absolute top-2 right-2 z-10 rounded-full h-9 w-9 hover:bg-rose-100 dark:hover:bg-rose-900/50"
+        onClick={handleWishlistToggle}
+      >
+        <Heart className={cn("h-5 w-5", isInWishlist ? "text-primary fill-current" : "text-muted-foreground")} />
+        <span className="sr-only">Add to wishlist</span>
+      </Button>
       <CardContent className="p-0">
         <Link href={`/products/${product.slug}`}>
           <div className="relative aspect-[4/3] w-full overflow-hidden">

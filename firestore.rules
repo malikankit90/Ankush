@@ -25,6 +25,12 @@ service cloud.firestore {
     match /users/{userId} {
       // Allow a user to read and write to their own document
       allow read, write: if isSignedIn() && isOwner(userId);
+
+      // Rules for wishlist subcollection
+      match /wishlist/{wishlistItemId} {
+        // Allow a user to manage their own wishlist
+        allow read, create, delete: if isSignedIn() && isOwner(userId);
+      }
     }
   }
 }

@@ -71,3 +71,9 @@ export type User = {
   photoURL: string | null;
   loyalty_points?: number;
 };
+
+export type WishlistItem = {
+  id: string;
+  productId: string;
+  addedAt: Date;
+};
