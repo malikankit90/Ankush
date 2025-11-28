@@ -96,7 +96,7 @@ export default function OrderTrackingClient({ id, initialOrder }: { id: string, 
       const updatedOrder = {
         id: orderSnapshot.id,
         ...data,
-        createdAt: data.createdAt // This should be a Firestore Timestamp from the hook
+        createdAt: data.createdAt // This will be a Firestore Timestamp from the hook
       } as Order;
       setOrder(updatedOrder);
     }
@@ -112,6 +112,7 @@ export default function OrderTrackingClient({ id, initialOrder }: { id: string, 
     return <p className="text-center text-destructive">Error loading order details.</p>;
   }
 
+  // Handle both ISO string (from server) and Timestamp object (from client hook)
   const createdAtDate = order.createdAt.toDate ? order.createdAt.toDate() : new Date(order.createdAt);
   const currentStatusIndex = statusSteps.findIndex(s => s.name === order.status);
 
