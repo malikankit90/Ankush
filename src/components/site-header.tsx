@@ -4,7 +4,7 @@ import Link from "next/link";
 import { Baby, Search, ShoppingBag, User, Menu, LogOut, LogIn, Heart } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Badge } from "@/components/ui/badge";
 import { useCart } from "@/hooks/use-cart";
 import { CartSheetContent } from "./cart-sheet";
@@ -55,6 +55,9 @@ const SiteHeader = () => {
               </Button>
             </SheetTrigger>
             <SheetContent side="left">
+              <SheetHeader>
+                <SheetTitle className="sr-only">Mobile Menu</SheetTitle>
+              </SheetHeader>
               <nav className="flex flex-col gap-4 mt-6">
                 <Link href="/" className="font-semibold">Home</Link>
                 {categories.map((category) => (
