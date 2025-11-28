@@ -51,7 +51,7 @@
     }
   },
   "auth": {
-    "providers": ["anonymous", "google.com"]
+    "providers": ["password", "google.com"]
   },
   "firestore": {
     "/users/{userId}": {
