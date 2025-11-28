@@ -1,7 +1,8 @@
 
+
 'use client';
 
-import { Suspense, useEffect } from 'react';
+import { Suspense, useEffect, use } from 'react';
 import { doc } from 'firebase/firestore';
 import { useDocument } from 'react-firebase-hooks/firestore';
 import { useFirestore, useUser } from '@/firebase';
@@ -22,11 +23,12 @@ const statusSteps = [
 ];
 
 function OrderTrackingPage({ params }: { params: { id: string } }) {
+  const { id } = use(Promise.resolve(params));
   const { user, loading: userLoading } = useUser();
   const firestore = useFirestore();
   const router = useRouter();
   
-  const orderRef = user && firestore ? doc(firestore, `users/${user.uid}/orders`, params.id) : null;
+  const orderRef = user && firestore ? doc(firestore, `users/${user.uid}/orders`, id) : null;
   const [orderSnapshot, loading, error] = useDocument(orderRef);
   
   useEffect(() => {
@@ -45,7 +47,6 @@ function OrderTrackingPage({ params }: { params: { id: string } }) {
   }
 
   if (!orderSnapshot?.exists()) {
-    // We only call notFound if loading is complete and there's no document.
     if (!loading) {
       notFound();
     }
