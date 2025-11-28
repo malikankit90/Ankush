@@ -5,7 +5,7 @@ import { useEffect } from 'react';
 import { doc } from 'firebase/firestore';
 import { useDocument } from 'react-firebase-hooks/firestore';
 import { useFirestore, useUser } from '@/firebase';
-import { useRouter, notFound } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { formatCurrency } from "@/lib/utils";
@@ -79,30 +79,38 @@ export default function OrderTrackingClient({ id }: { id: string }) {
   const firestore = useFirestore();
   const router = useRouter();
   
+  // Conditionally create the reference ONLY when user and firestore are available.
   const orderRef = user && firestore ? doc(firestore, `users/${user.uid}/orders`, id) : null;
   const [orderSnapshot, loading, error] = useDocument(orderRef);
   
   useEffect(() => {
+    // Redirect if authentication check is complete and there's no user.
     if (!userLoading && !user) {
         router.push('/login');
     }
   }, [user, userLoading, router]);
 
-  if (userLoading || (loading && orderRef)) {
+  // The main loading state depends on both user authentication and the document fetch.
+  const isLoading = userLoading || (loading && orderRef);
+
+  if (isLoading) {
     return <OrderTrackingSkeleton />;
   }
 
+  // Handle document fetching errors.
   if (error) {
     console.error("Error fetching order:", error);
     return <p className="text-center text-destructive py-10">Error loading order details.</p>;
   }
   
-  if (!loading && !orderSnapshot?.exists()) {
-    notFound();
+  // Handle the case where the user is authenticated, loading is finished, but the document doesn't exist.
+  if (!isLoading && !orderSnapshot?.exists()) {
+    return <p className="text-center text-muted-foreground py-10">Order not found.</p>;
   }
   
   const order = orderSnapshot?.exists() ? { id: orderSnapshot.id, ...orderSnapshot.data() } as Order : null;
 
+  // This should not be hit if the above checks are correct, but serves as a final fallback.
   if (!order) {
     return <OrderTrackingSkeleton />;
   }
