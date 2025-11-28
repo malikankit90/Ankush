@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import Link from "next/link";
@@ -29,6 +30,7 @@ import { useState, useEffect } from "react";
 import { collection, onSnapshot } from 'firebase/firestore';
 import type { Child } from "@/lib/types";
 import { useShoppingFor } from "@/hooks/use-shopping-for";
+import { Separator } from "./ui/separator";
 
 const SiteHeader = () => {
   const { itemCount } = useCart();
@@ -69,6 +71,57 @@ const SiteHeader = () => {
       setIsMobileSearchOpen(false);
     }
   };
+  
+  const ShoppingForSelector = ({ isMobile = false }: { isMobile?: boolean }) => {
+    if (!user || children.length === 0) return null;
+
+    if (isMobile) {
+      return (
+        <div className="pt-4">
+          <Separator />
+          <div className="py-4">
+            <p className="font-semibold px-2 mb-2">Shopping for?</p>
+             <DropdownMenuRadioGroup value={selectedChildId || 'everyone'} onValueChange={(val) => setSelectedChildId(val === 'everyone' ? null : val)}>
+                <SheetClose asChild>
+                  <div className="relative flex cursor-default select-none items-center rounded-sm py-1.5 pl-8 pr-2 text-sm outline-none transition-colors focus:bg-accent focus:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50">
+                    <DropdownMenuRadioItem value="everyone" className="w-full">Everyone</DropdownMenuRadioItem>
+                  </div>
+                </SheetClose>
+              {children.map(child => (
+                <SheetClose asChild key={child.id}>
+                   <div className="relative flex cursor-default select-none items-center rounded-sm py-1.5 pl-8 pr-2 text-sm outline-none transition-colors focus:bg-accent focus:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50">
+                    <DropdownMenuRadioItem value={child.id} className="w-full">{child.name}</DropdownMenuRadioItem>
+                  </div>
+                </SheetClose>
+              ))}
+            </DropdownMenuRadioGroup>
+          </div>
+        </div>
+      );
+    }
+
+    return (
+       <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button variant="outline">
+            <span>Shopping for: {selectedChild ? selectedChild.name : 'Everyone'}</span>
+            <ChevronsUpDown className="ml-2 h-4 w-4 opacity-50" />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent>
+          <DropdownMenuLabel>Who are you shopping for?</DropdownMenuLabel>
+          <DropdownMenuSeparator />
+          <DropdownMenuRadioGroup value={selectedChildId || 'everyone'} onValueChange={(val) => setSelectedChildId(val === 'everyone' ? null : val)}>
+            <DropdownMenuRadioItem value="everyone">Everyone</DropdownMenuRadioItem>
+            {children.map(child => (
+              <DropdownMenuRadioItem key={child.id} value={child.id}>{child.name}</DropdownMenuRadioItem>
+            ))}
+          </DropdownMenuRadioGroup>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    );
+  };
+
 
   return (
     <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
@@ -98,6 +151,7 @@ const SiteHeader = () => {
                   <Link href="/support" className="text-muted-foreground hover:text-foreground">Support</Link>
                  </SheetClose>
               </nav>
+              <ShoppingForSelector isMobile />
             </SheetContent>
           </Sheet>
         </div>
@@ -178,26 +232,9 @@ const SiteHeader = () => {
               </Sheet>
             </div>
 
-            {user && children.length > 0 && (
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button variant="outline" className="hidden md:flex">
-                    <span>Shopping for: {selectedChild ? selectedChild.name : 'Everyone'}</span>
-                    <ChevronsUpDown className="ml-2 h-4 w-4 opacity-50" />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent>
-                  <DropdownMenuLabel>Who are you shopping for?</DropdownMenuLabel>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuRadioGroup value={selectedChildId || 'everyone'} onValueChange={(val) => setSelectedChildId(val === 'everyone' ? null : val)}>
-                    <DropdownMenuRadioItem value="everyone">Everyone</DropdownMenuRadioItem>
-                    {children.map(child => (
-                      <DropdownMenuRadioItem key={child.id} value={child.id}>{child.name}</DropdownMenuRadioItem>
-                    ))}
-                  </DropdownMenuRadioGroup>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            )}
+             <div className="hidden md:flex">
+              <ShoppingForSelector />
+            </div>
 
              <DropdownMenu>
               <DropdownMenuTrigger asChild>
