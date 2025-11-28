@@ -5,7 +5,7 @@ import Link from 'next/link';
 import type { Product } from '@/lib/types';
 import { Button } from './ui/button';
 import { Card, CardContent } from './ui/card';
-import { formatCurrency } from '@/lib/utils';
+import { formatCurrency, cn } from '@/lib/utils';
 import { StarsRating } from './stars-rating';
 import { useCart } from '@/hooks/use-cart';
 import { ShoppingCart, Heart } from 'lucide-react';
