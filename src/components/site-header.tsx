@@ -19,10 +19,12 @@ import {
 import { useUser } from "@/firebase";
 import { getAuth, signOut } from "firebase/auth";
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
+import { useWishlist } from "@/hooks/use-wishlist";
 import { cn } from "@/lib/utils";
 
 const SiteHeader = () => {
   const { itemCount } = useCart();
+  const { wishlist } = useWishlist();
   const { user, loading } = useUser();
   const auth = getAuth();
 
@@ -120,12 +122,6 @@ const SiteHeader = () => {
                         <span>My Account</span>
                       </Link>
                     </DropdownMenuItem>
-                    <DropdownMenuItem asChild>
-                      <Link href="/wishlist" className='flex items-center'>
-                        <Heart className="mr-2 h-4 w-4" />
-                        <span>My Wishlist</span>
-                      </Link>
-                    </DropdownMenuItem>
                     <DropdownMenuSeparator />
                     <DropdownMenuItem onClick={handleSignOut}>
                       <LogOut className="mr-2 h-4 w-4" />
@@ -142,6 +138,19 @@ const SiteHeader = () => {
                 )}
               </DropdownMenuContent>
             </DropdownMenu>
+
+            <Button asChild variant="outline" size="icon" className="relative">
+              <Link href="/wishlist">
+                <Heart />
+                {wishlist.length > 0 && (
+                  <Badge variant="destructive" className="absolute -right-2 -top-2 h-6 w-6 rounded-full p-0 flex items-center justify-center">
+                    {wishlist.length}
+                  </Badge>
+                )}
+                <span className="sr-only">Wishlist</span>
+              </Link>
+            </Button>
+
             <Sheet>
               <SheetTrigger asChild>
                 <Button variant="outline" size="icon" className="relative">
