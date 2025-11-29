@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useWishlist } from "@/hooks/use-wishlist";
@@ -23,8 +24,11 @@ export default function WishlistPage() {
     const fetchProducts = async () => {
       if (wishlist.length > 0 && firestore) {
         setLoading(true);
-        const productPromises = wishlist.map(item => {
-          const productRef = doc(firestore, "products", item.productId);
+        // Ensure product IDs are unique to prevent key errors
+        const uniqueProductIds = [...new Set(wishlist.map(item => item.productId))];
+        
+        const productPromises = uniqueProductIds.map(productId => {
+          const productRef = doc(firestore, "products", productId);
           return getDoc(productRef);
         });
         const productDocs = await Promise.all(productPromises);
