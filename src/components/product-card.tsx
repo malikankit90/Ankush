@@ -28,6 +28,10 @@ const colorMap: { [key: string]: string } = {
   'Black': 'bg-black',
   'Beige': 'bg-beige',
   'Navy Blue': 'bg-navy-blue',
+  'Yellow': 'bg-yellow-400',
+  'Pink': 'bg-pink-400',
+  'Purple': 'bg-purple-500',
+  'Orange': 'bg-orange-500',
 };
 
 
@@ -124,7 +128,7 @@ export function ProductCard({ product }: ProductCardProps) {
               <div className="flex items-center gap-2 h-5">
                 <span className="text-xs font-medium text-muted-foreground w-12">Colors</span>
                 {availableColors.slice(0, 5).map(color => (
-                  <span key={color} title={color} className={cn("h-4 w-4 rounded-full", colorMap[color!] || 'bg-gray-200')} />
+                  <span key={color} title={color} className={cn("h-4 w-4 rounded-full", colorMap[color!] || 'bg-gray-200 border')} />
                 ))}
                 {availableColors.length > 5 && (
                   <span className="text-xs text-muted-foreground">+{availableColors.length - 5}</span>
