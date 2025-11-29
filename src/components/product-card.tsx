@@ -39,7 +39,9 @@ export function ProductCard({ product }: ProductCardProps) {
   const isInWishlist = wishlist.some(item => item.productId === product.id);
   const isInCart = cartItems.some(item => item.id === product.id);
   
-  const totalStock = product.variants.reduce((total, v) => total + v.stock, 0);
+  const totalStock = useMemo(() => {
+    return product.variants.reduce((total, v) => total + v.stock, 0);
+  }, [product.variants]);
 
   const getPrice = () => {
     if (product.variants.length === 0) return 0;
@@ -73,6 +75,11 @@ export function ProductCard({ product }: ProductCardProps) {
     const colors = product.variants.map(v => v.color).filter(Boolean);
     return Array.from(new Set(colors));
   }, [product.variants]);
+  
+  const availableAgeGroups = useMemo(() => {
+    const ageGroups = product.variants.map(v => v.ageGroup).filter(Boolean);
+    return Array.from(new Set(ageGroups));
+  }, [product.variants]);
 
   return (
     <Card className="group overflow-hidden transition-all duration-300 hover:shadow-xl hover:-translate-y-1 relative">
@@ -85,9 +92,14 @@ export function ProductCard({ product }: ProductCardProps) {
         <Heart className={cn("h-5 w-5", isInWishlist ? "text-primary fill-current" : "text-muted-foreground")} />
         <span className="sr-only">Add to wishlist</span>
       </Button>
-      {totalStock <= 0 && (
-         <Badge variant="destructive" className="absolute top-3 left-3 z-10">Out of Stock</Badge>
-      )}
+      
+      <Badge 
+        variant={totalStock > 10 ? 'secondary' : totalStock > 0 ? 'default' : 'destructive'} 
+        className="absolute top-3 left-3 z-10"
+      >
+        {totalStock > 0 ? `${totalStock} in stock` : 'Out of Stock'}
+      </Badge>
+
       <CardContent className="p-0">
         <Link href={`/products/${product.slug}`}>
           <div className="relative aspect-[4/3] w-full overflow-hidden bg-muted">
@@ -102,24 +114,43 @@ export function ProductCard({ product }: ProductCardProps) {
             )}
           </div>
         </Link>
-        <div className="p-4 space-y-2">
+        <div className="p-4 space-y-3">
           <Link href={`/products/${product.slug}`}>
             <h3 className="font-semibold text-lg leading-tight truncate">{product.name}</h3>
           </Link>
-           {availableColors.length > 0 && (
-            <div className="flex items-center gap-2 h-5">
-              {availableColors.slice(0, 5).map(color => (
-                <span key={color} title={color} className={cn("h-4 w-4 rounded-full", colorMap[color!] || 'bg-gray-200')} />
-              ))}
-              {availableColors.length > 5 && (
-                <span className="text-xs text-muted-foreground">+{availableColors.length - 5}</span>
-              )}
-            </div>
-          )}
-          <div className="flex items-center gap-2 text-sm">
+
+          <div className="space-y-2">
+            {availableColors.length > 0 && (
+              <div className="flex items-center gap-2 h-5">
+                <span className="text-xs font-medium text-muted-foreground w-12">Colors</span>
+                {availableColors.slice(0, 5).map(color => (
+                  <span key={color} title={color} className={cn("h-4 w-4 rounded-full", colorMap[color!] || 'bg-gray-200')} />
+                ))}
+                {availableColors.length > 5 && (
+                  <span className="text-xs text-muted-foreground">+{availableColors.length - 5}</span>
+                )}
+              </div>
+            )}
+            {availableAgeGroups.length > 0 && (
+                <div className="flex items-center gap-2 h-5">
+                    <span className="text-xs font-medium text-muted-foreground w-12">Ages</span>
+                    <div className="flex flex-wrap gap-1">
+                        {availableAgeGroups.slice(0,2).map(age => (
+                            <Badge key={age} variant="outline" className="text-xs px-1.5 py-0">{age}</Badge>
+                        ))}
+                        {availableAgeGroups.length > 2 && (
+                            <Badge variant="outline" className="text-xs px-1.5 py-0">+{availableAgeGroups.length - 2}</Badge>
+                        )}
+                    </div>
+                </div>
+            )}
+           </div>
+
+          <div className="flex items-center gap-2 text-sm pt-1">
             <StarsRating rating={product.rating} />
             <span className="text-muted-foreground">({product.reviewCount})</span>
           </div>
+
           <div className="flex items-center justify-between">
             <p className="font-bold text-xl">{formatCurrency(getPrice())}</p>
             {totalStock > 0 ? (
