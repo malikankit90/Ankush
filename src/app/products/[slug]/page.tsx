@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import { useState, useEffect, useMemo } from 'react';
@@ -49,19 +50,6 @@ export default function ProductDetailPage() {
   const [selectedColor, setSelectedColor] = useState<string | undefined>(undefined);
   const [selectedAgeGroup, setSelectedAgeGroup] = useState<string | undefined>(undefined);
 
-  useEffect(() => {
-    if (productData) {
-      if (!activeImage && productData.images.length > 0) {
-        setActiveImage(productData.images[0]);
-      }
-      if (!selectedColor && productData.variants.length > 0) {
-        const defaultVariant = productData.variants[0];
-        setSelectedColor(defaultVariant.color);
-        setSelectedAgeGroup(defaultVariant.ageGroup);
-      }
-    }
-  }, [productData, activeImage, selectedColor]);
-
   const uniqueColors = useMemo(() => {
     if (!productData) return [];
     return Array.from(new Set(productData.variants.map(v => v.color).filter(Boolean)));
@@ -69,21 +57,51 @@ export default function ProductDetailPage() {
 
   const availableAgeGroupsForColor = useMemo(() => {
     if (!productData) return [];
+    if (uniqueColors.length > 0 && !selectedColor) return [];
+
     const ageGroups = productData.variants
       .filter(v => v.color === selectedColor && v.ageGroup)
       .map(v => v.ageGroup!);
     return Array.from(new Set(ageGroups));
-  }, [productData, selectedColor]);
-
+  }, [productData, selectedColor, uniqueColors.length]);
+  
   const selectedVariant = useMemo(() => {
     if (!productData) return undefined;
+    
+    // If no options need to be selected, find the first available variant.
+    if (uniqueColors.length === 0 && availableAgeGroupsForColor.length === 0) {
+      return productData.variants[0];
+    }
+    
     return productData.variants.find(v => {
-      const colorMatch = !uniqueColors.length || v.color === selectedColor;
-      const ageGroupMatch = !availableAgeGroupsForColor.length || v.ageGroup === selectedAgeGroup;
+      const colorMatch = uniqueColors.length === 0 || v.color === selectedColor;
+      const ageGroupMatch = availableAgeGroupsForColor.length === 0 || v.ageGroup === selectedAgeGroup;
       return colorMatch && ageGroupMatch;
     });
   }, [productData, selectedColor, selectedAgeGroup, uniqueColors.length, availableAgeGroupsForColor.length]);
 
+  // Set initial selections and active image
+  useEffect(() => {
+    if (productData) {
+      if (!activeImage && productData.images.length > 0) {
+        setActiveImage(productData.images[0]);
+      }
+      if (uniqueColors.length > 0 && !selectedColor) {
+        setSelectedColor(uniqueColors[0]);
+      }
+    }
+  }, [productData, activeImage, uniqueColors, selectedColor]);
+  
+  // Update age group when color changes or on initial load
+  useEffect(() => {
+     if (availableAgeGroupsForColor.length > 0 && !selectedAgeGroup) {
+        setSelectedAgeGroup(availableAgeGroupsForColor[0]);
+     } else if (availableAgeGroupsForColor.length > 0 && !availableAgeGroupsForColor.includes(selectedAgeGroup!)) {
+        setSelectedAgeGroup(availableAgeGroupsForColor[0]);
+     } else if (availableAgeGroupsForColor.length === 0) {
+        setSelectedAgeGroup(undefined);
+     }
+  }, [availableAgeGroupsForColor, selectedAgeGroup]);
 
   const productReviews = useMemo(() => allReviews.filter(r => r.productId === productData?.id), [productData]);
 
@@ -128,10 +146,6 @@ export default function ProductDetailPage() {
   
   const handleColorChange = (color: string) => {
     setSelectedColor(color);
-    const firstVariantOfColor = productData.variants.find(v => v.color === color);
-    if(firstVariantOfColor) {
-      setSelectedAgeGroup(firstVariantOfColor.ageGroup);
-    }
   };
   
   const handleAgeGroupChange = (ageGroup: string) => {
@@ -259,10 +273,6 @@ export default function ProductDetailPage() {
               <Truck className="h-5 w-5 text-muted-foreground" />
               <span>Ships within 2-3 business days</span>
             </div>
-            <div className="flex items-center gap-2">
-              <Shield className="h-5 w-5 text-muted-foreground" />
-              <span>2-year warranty included</span>
-            </div>
           </div>
           
           <Accordion type="single" collapsible className="w-full mt-6">
@@ -313,3 +323,5 @@ export default function ProductDetailPage() {
     </div>
   );
 }
+
+    
