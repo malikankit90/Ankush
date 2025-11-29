@@ -2,7 +2,7 @@
 
 import { useState, useMemo, useEffect } from 'react';
 import type { Product, ProductVariant } from '@/lib/types';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { useCart } from '@/hooks/use-cart';
@@ -10,6 +10,7 @@ import { formatCurrency } from '@/lib/utils';
 import Image from 'next/image';
 import { cn } from '@/lib/utils';
 import { Check, XCircle } from 'lucide-react';
+import { Separator } from './ui/separator';
 
 interface VariantSelectorProps {
   product: Product;
@@ -26,12 +27,12 @@ export function VariantSelector({ product, isOpen, onOpenChange }: VariantSelect
   const uniqueColors = useMemo(() => Array.from(new Set(product.variants.map(v => v.color).filter(Boolean))), [product.variants]);
   
   const availableSizes = useMemo(() => {
-    if (!selectedColor) return [];
+    if (!selectedColor && uniqueColors.length > 0) return [];
     const sizes = product.variants
       .filter(v => v.color === selectedColor && v.size)
       .map(v => v.size!);
     return Array.from(new Set(sizes));
-  }, [product.variants, selectedColor]);
+  }, [product.variants, selectedColor, uniqueColors]);
 
   useEffect(() => {
     // Pre-select first color if available
@@ -81,53 +82,57 @@ export function VariantSelector({ product, isOpen, onOpenChange }: VariantSelect
 
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[425px]">
-        <DialogHeader>
+      <DialogContent className="sm:max-w-md p-0">
+        <DialogHeader className="p-6 pb-0">
           <DialogTitle>{product.name}</DialogTitle>
         </DialogHeader>
-        <div className="space-y-4">
+        <div className="grid gap-4 max-h-[80vh] overflow-y-auto px-6">
           <div className="relative aspect-square w-full rounded-lg overflow-hidden bg-muted">
             {mainImage?.url && (
               <Image src={mainImage.url} alt={product.name} fill className="object-cover" />
             )}
           </div>
           
-          {uniqueColors.length > 0 && (
-            <div>
-              <h4 className="font-semibold mb-2">Color: <span className="text-muted-foreground">{selectedColor}</span></h4>
-              <div className="flex flex-wrap gap-2">
-                {uniqueColors.map(color => (
-                  <Button
-                    key={color}
-                    variant={selectedColor === color ? 'default' : 'outline'}
-                    onClick={() => setSelectedColor(color)}
-                  >
-                    {color}
-                  </Button>
-                ))}
+          <div className="space-y-4">
+            {uniqueColors.length > 0 && (
+              <div>
+                <h4 className="font-semibold mb-2">Color: <span className="text-muted-foreground">{selectedColor}</span></h4>
+                <div className="flex flex-wrap gap-2">
+                  {uniqueColors.map(color => (
+                    <Button
+                      key={color}
+                      variant={selectedColor === color ? 'default' : 'outline'}
+                      onClick={() => setSelectedColor(color)}
+                    >
+                      {color}
+                    </Button>
+                  ))}
+                </div>
               </div>
-            </div>
-          )}
+            )}
 
-          {availableSizes.length > 0 && (
-             <div>
-              <h4 className="font-semibold mb-2">Size: <span className="text-muted-foreground">{selectedSize}</span></h4>
-              <div className="flex flex-wrap gap-2">
-                {availableSizes.map(size => (
-                  <Button
-                    key={size}
-                    variant={selectedSize === size ? 'default' : 'outline'}
-                    onClick={() => setSelectedSize(size)}
-                  >
-                    {size}
-                  </Button>
-                ))}
+            {availableSizes.length > 0 && (
+              <div>
+                <h4 className="font-semibold mb-2">Size: <span className="text-muted-foreground">{selectedSize}</span></h4>
+                <div className="flex flex-wrap gap-2">
+                  {availableSizes.map(size => (
+                    <Button
+                      key={size}
+                      variant={selectedSize === size ? 'default' : 'outline'}
+                      onClick={() => setSelectedSize(size)}
+                    >
+                      {size}
+                    </Button>
+                  ))}
+                </div>
               </div>
-            </div>
-          )}
+            )}
+          </div>
+        </div>
 
-          <div className="pt-4 space-y-3">
-              {selectedVariant ? (
+        <DialogFooter className="p-6 border-t mt-auto">
+          <div className="w-full space-y-4">
+             {selectedVariant ? (
                 <>
                     <div className="flex justify-between items-center text-lg font-bold">
                         <span>Price:</span>
@@ -142,19 +147,19 @@ export function VariantSelector({ product, isOpen, onOpenChange }: VariantSelect
                     </div>
                 </>
               ) : (
-                <div className="text-center text-muted-foreground">Select options to see price and availability.</div>
+                <div className="text-center text-muted-foreground h-12 flex items-center justify-center">Select options to see price and availability.</div>
               )}
-          </div>
 
-          <Button 
-            className="w-full" 
-            size="lg"
-            onClick={handleAddToCart}
-            disabled={!selectedVariant || selectedVariant.stock === 0}
-          >
-            Add to Cart
-          </Button>
-        </div>
+            <Button 
+              className="w-full" 
+              size="lg"
+              onClick={handleAddToCart}
+              disabled={!selectedVariant || selectedVariant.stock === 0}
+            >
+              Add to Cart
+            </Button>
+          </div>
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   );
