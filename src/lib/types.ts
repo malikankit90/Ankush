@@ -22,6 +22,7 @@ export type Product = {
   reviewCount: number;
   images: Image[];
   stock: number;
+  isFeatured?: boolean;
 };
 
 export type Category = {

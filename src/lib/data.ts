@@ -51,6 +51,7 @@ export const products: Product[] = [
     reviewCount: 150,
     images: [getImage('stroller-1'), getImage('stroller-2')],
     stock: 15,
+    isFeatured: true,
   },
   {
     id: '2',
@@ -66,6 +67,7 @@ export const products: Product[] = [
     reviewCount: 320,
     images: [getImage('onesie-1'), getImage('onesie-2')],
     stock: 50,
+    isFeatured: true,
   },
   {
     id: '3',
@@ -96,6 +98,7 @@ export const products: Product[] = [
     reviewCount: 98,
     images: [getImage('crib-1')],
     stock: 10,
+    isFeatured: true,
   },
   {
     id: '5',
@@ -111,6 +114,7 @@ export const products: Product[] = [
     reviewCount: 75,
     images: [getImage('maternity-dress-1')],
     stock: 30,
+    isFeatured: true,
   },
   {
     id: '6',

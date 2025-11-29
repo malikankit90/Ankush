@@ -85,7 +85,11 @@
           },
           "required": ["url"]
         } },
-        "stock": { "type": "number" }
+        "stock": { "type": "number" },
+        "isFeatured": {
+          "type": "boolean",
+          "description": "Whether the product is featured on the homepage."
+        }
       },
       "required": ["slug", "name", "price", "category", "brand", "stock", "images"]
     },

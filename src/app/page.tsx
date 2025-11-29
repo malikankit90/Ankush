@@ -10,7 +10,7 @@ import { getProducts } from '@/lib/data';
 import { ArrowRight } from 'lucide-react';
 import { placeHolderImages } from '@/lib/placeholder-images';
 import { useCollection } from 'react-firebase-hooks/firestore';
-import { collection } from 'firebase/firestore';
+import { collection, query, where } from 'firebase/firestore';
 import { useFirestore } from '@/firebase';
 import { Product, Category } from '@/lib/types';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -27,7 +27,7 @@ export default function Home() {
 
   const products = productsCollection?.docs.map(doc => ({ id: doc.id, ...doc.data() } as Product)) || getProducts();
 
-  const featuredProducts = products.slice(0, 4);
+  const featuredProducts = products.filter(p => p.isFeatured);
   const heroImage = placeHolderImages.find(img => img.id === 'hero-1');
 
   return (

@@ -34,6 +34,7 @@ import { Trash2, GripVertical, UploadCloud } from 'lucide-react';
 import { Label } from '@/components/ui/label';
 import { Progress } from '@/components/ui/progress';
 import { useState } from 'react';
+import { Switch } from '@/components/ui/switch';
 
 const formSchema = z.object({
   name: z.string().min(2, 'Name must be at least 2 characters.'),
@@ -50,6 +51,7 @@ const formSchema = z.object({
     url: z.string().url(),
     path: z.string().optional(),
   })).min(1, 'At least one image is required.'),
+  isFeatured: z.boolean().optional(),
 });
 
 type ProductFormValues = z.infer<typeof formSchema>;
@@ -83,6 +85,7 @@ export function ProductForm({ product }: ProductFormProps) {
           ...product,
           features: product.features || [],
           images: product.images || [],
+          isFeatured: product.isFeatured || false,
         }
       : {
           name: '',
@@ -95,6 +98,7 @@ export function ProductForm({ product }: ProductFormProps) {
           ageGroup: '',
           features: [],
           images: [],
+          isFeatured: false,
         },
   });
 
@@ -376,6 +380,26 @@ export function ProductForm({ product }: ProductFormProps) {
                             </FormItem>
                         )}
                     />
+                     <FormField
+                        control={form.control}
+                        name="isFeatured"
+                        render={({ field }) => (
+                          <FormItem className="flex flex-row items-center justify-between rounded-lg border p-3 shadow-sm">
+                            <div className="space-y-0.5">
+                              <FormLabel>Featured Product</FormLabel>
+                              <FormDescription>
+                                Show this product on the homepage.
+                              </FormDescription>
+                            </div>
+                            <FormControl>
+                              <Switch
+                                checked={field.value}
+                                onCheckedChange={field.onChange}
+                              />
+                            </FormControl>
+                          </FormItem>
+                        )}
+                      />
                 </CardContent>
             </Card>
             <Card>

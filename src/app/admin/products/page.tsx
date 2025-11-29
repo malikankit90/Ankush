@@ -15,7 +15,8 @@ import { formatCurrency } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import Link from 'next/link';
-import { PlusCircle } from 'lucide-react';
+import { PlusCircle, Star } from 'lucide-react';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 
 function ProductTableSkeleton() {
     return (
@@ -121,7 +122,21 @@ export default function AdminProductsPage() {
                                                     {image && image.url && <Image src={image.url} alt={product.name} fill className="object-cover" />}
                                                 </div>
                                             </TableCell>
-                                            <TableCell className="font-medium">{product.name}</TableCell>
+                                            <TableCell className="font-medium flex items-center gap-2">
+                                                {product.isFeatured && (
+                                                    <TooltipProvider>
+                                                        <Tooltip>
+                                                            <TooltipTrigger>
+                                                                <Star className="h-4 w-4 text-amber-500 fill-amber-500" />
+                                                            </TooltipTrigger>
+                                                            <TooltipContent>
+                                                                <p>Featured Product</p>
+                                                            </TooltipContent>
+                                                        </Tooltip>
+                                                    </TooltipProvider>
+                                                )}
+                                                {product.name}
+                                            </TableCell>
                                             <TableCell>
                                                 <Badge variant="outline">{product.category}</Badge>
                                             </TableCell>
