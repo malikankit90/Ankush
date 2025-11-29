@@ -1,6 +1,7 @@
+
 'use server';
 
-import { getFirestore, runTransaction, doc, increment, serverTimestamp } from 'firebase/firestore';
+import { getFirestore, runTransaction, doc, increment } from 'firebase-admin/firestore';
 import { initializeFirebase as initializeAdmin } from '@/firebase/server';
 
 type Adjustment = {
@@ -19,25 +20,24 @@ export async function adjustStock(adjustments: Adjustment[]): Promise<void> {
   try {
     await runTransaction(firestore, async (transaction) => {
       const productRefs = adjustments.map(adj => doc(firestore, 'products', adj.productId));
-      const productSnapshots = await Promise.all(productRefs.map(ref => transaction.get(ref)));
+      const productSnapshots = await transaction.getAll(...productRefs);
 
-      for (let i = 0; i < adjustments.length; i++) {
-        const productRef = productRefs[i];
+      for (let i = 0; i < productSnapshots.length; i++) {
         const productSnapshot = productSnapshots[i];
         const { quantity, productId } = adjustments[i];
 
-        if (!productSnapshot.exists()) {
+        if (!productSnapshot.exists) {
           throw new Error(`Product with ID ${productId} not found.`);
         }
 
-        const currentStock = productSnapshot.data().stock;
+        const currentStock = productSnapshot.data()?.stock || 0;
         
         // If we are decrementing stock, check if there is enough
         if (quantity < 0 && currentStock + quantity < 0) {
-          throw new Error(`Not enough stock for product ${productSnapshot.data().name}. Only ${currentStock} available.`);
+          throw new Error(`Not enough stock for product ${productSnapshot.data()?.name}. Only ${currentStock} available.`);
         }
         
-        transaction.update(productRef, {
+        transaction.update(productSnapshot.ref, {
           stock: increment(quantity)
         });
       }
