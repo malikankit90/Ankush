@@ -2,7 +2,7 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useForm } from 'react-hook-form';
+import { useFieldArray, useForm } from 'react-hook-form';
 import * as z from 'zod';
 import { Button } from '@/components/ui/button';
 import {
@@ -20,12 +20,18 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
 import { useFirestore } from '@/firebase';
-import { doc, updateDoc, collection, addDoc } from 'firebase/firestore';
+import { doc, updateDoc, collection, addDoc, deleteDoc } from 'firebase/firestore';
 import type { Product } from '@/lib/types';
 import { categories, brands, ageGroups } from '@/lib/data';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
+import { Separator } from '@/components/ui/separator';
+import Image from 'next/image';
+import { placeHolderImages } from '@/lib/placeholder-images';
+import { Trash2, GripVertical } from 'lucide-react';
+import { ScrollArea } from '@/components/ui/scroll-area';
 
 const formSchema = z.object({
   name: z.string().min(2, 'Name must be at least 2 characters.'),
@@ -37,6 +43,7 @@ const formSchema = z.object({
   brand: z.string().min(1, 'Brand is required.'),
   ageGroup: z.string().min(1, 'Age group is required.'),
   features: z.array(z.string()).min(1, 'At least one feature is required.'),
+  images: z.array(z.object({ id: z.string() })).min(1, 'At least one image is required.'),
 });
 
 type ProductFormValues = z.infer<typeof formSchema>;
@@ -57,6 +64,7 @@ export function ProductForm({ product }: ProductFormProps) {
       ? {
           ...product,
           features: product.features || [],
+          images: product.images || [],
         }
       : {
           name: '',
@@ -68,7 +76,13 @@ export function ProductForm({ product }: ProductFormProps) {
           brand: '',
           ageGroup: '',
           features: [],
+          images: [],
         },
+  });
+
+  const { fields, append, remove } = useFieldArray({
+    control: form.control,
+    name: "images"
   });
 
   const onSubmit = async (values: ProductFormValues) => {
@@ -80,6 +94,7 @@ export function ProductForm({ product }: ProductFormProps) {
         await updateDoc(productRef, values);
         toast({ title: 'Product Updated', description: `${values.name} has been updated.` });
         router.push('/admin/products');
+        router.refresh(); // Refresh to show changes
       } else {
         // Create mode - not implemented in this form, but here for future use
         const productsRef = collection(firestore, 'products');
@@ -99,177 +114,272 @@ export function ProductForm({ product }: ProductFormProps) {
     }
   };
 
+  const handleDeleteProduct = async () => {
+    if (!firestore || !product) return;
+
+    try {
+      await deleteDoc(doc(firestore, 'products', product.id));
+      toast({ title: 'Product Deleted', description: `${product.name} has been permanently deleted.` });
+      router.push('/admin/products');
+    } catch (error) {
+      console.error('Failed to delete product', error);
+      const permissionError = new FirestorePermissionError({
+        path: `products/${product.id}`,
+        operation: 'delete',
+      });
+      errorEmitter.emit('permission-error', permissionError);
+    }
+  }
+
+  const selectedImageIds = form.watch('images').map(img => img.id);
+
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)}>
-        <Card>
-          <CardHeader>
-            <CardTitle>{isEditMode ? 'Edit Product Details' : 'Create New Product'}</CardTitle>
-            <CardDescription>
-              {isEditMode ? 'Make changes to the existing product.' : 'Fill out the form to add a new product.'}
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-6">
-            <FormField
-              control={form.control}
-              name="name"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Product Name</FormLabel>
-                  <FormControl>
-                    <Input {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-             <FormField
-              control={form.control}
-              name="slug"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Slug</FormLabel>
-                  <FormControl>
-                    <Input {...field} />
-                  </FormControl>
-                   <FormDescription>This is the URL-friendly version of the name.</FormDescription>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="description"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Description</FormLabel>
-                  <FormControl>
-                    <Textarea rows={5} {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <div className="grid md:grid-cols-2 gap-6">
-              <FormField
-                control={form.control}
-                name="price"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Price</FormLabel>
-                    <FormControl>
-                      <Input type="number" step="0.01" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="stock"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Stock Quantity</FormLabel>
-                    <FormControl>
-                      <Input type="number" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
-            <div className="grid md:grid-cols-3 gap-6">
-                 <FormField
-                    control={form.control}
-                    name="category"
-                    render={({ field }) => (
-                        <FormItem>
-                        <FormLabel>Category</FormLabel>
-                        <Select onValueChange={field.onChange} defaultValue={field.value}>
-                            <FormControl>
-                            <SelectTrigger>
-                                <SelectValue placeholder="Select a category" />
-                            </SelectTrigger>
-                            </FormControl>
-                            <SelectContent>
-                            {categories.map(c => <SelectItem key={c.id} value={c.name}>{c.name}</SelectItem>)}
-                            </SelectContent>
-                        </Select>
-                        <FormMessage />
-                        </FormItem>
-                    )}
+        <div className="grid lg:grid-cols-3 gap-6">
+          <div className="lg:col-span-2">
+            <Card>
+              <CardHeader>
+                <CardTitle>{isEditMode ? 'Edit Product Details' : 'Create New Product'}</CardTitle>
+                <CardDescription>
+                  {isEditMode ? 'Make changes to the existing product.' : 'Fill out the form to add a new product.'}
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-6">
+                <FormField
+                  control={form.control}
+                  name="name"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Product Name</FormLabel>
+                      <FormControl>
+                        <Input {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
                 />
                  <FormField
-                    control={form.control}
-                    name="brand"
-                    render={({ field }) => (
-                        <FormItem>
-                        <FormLabel>Brand</FormLabel>
-                        <Select onValueChange={field.onChange} defaultValue={field.value}>
-                            <FormControl>
-                            <SelectTrigger>
-                                <SelectValue placeholder="Select a brand" />
-                            </SelectTrigger>
-                            </FormControl>
-                            <SelectContent>
-                            {brands.map(b => <SelectItem key={b.id} value={b.name}>{b.name}</SelectItem>)}
-                            </SelectContent>
-                        </Select>
-                        <FormMessage />
-                        </FormItem>
-                    )}
+                  control={form.control}
+                  name="slug"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Slug</FormLabel>
+                      <FormControl>
+                        <Input {...field} />
+                      </FormControl>
+                       <FormDescription>This is the URL-friendly version of the name.</FormDescription>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="description"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Description</FormLabel>
+                      <FormControl>
+                        <Textarea rows={5} {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
                 />
                  <FormField
-                    control={form.control}
-                    name="ageGroup"
-                    render={({ field }) => (
-                        <FormItem>
-                        <FormLabel>Age Group</FormLabel>
-                        <Select onValueChange={field.onChange} defaultValue={field.value}>
-                            <FormControl>
-                            <SelectTrigger>
-                                <SelectValue placeholder="Select an age group" />
-                            </SelectTrigger>
-                            </FormControl>
-                            <SelectContent>
-                            {ageGroups.map(ag => <SelectItem key={ag.id} value={ag.name}>{ag.name}</SelectItem>)}
-                            </SelectContent>
-                        </Select>
-                        <FormMessage />
-                        </FormItem>
-                    )}
+                  control={form.control}
+                  name="features"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Features</FormLabel>
+                      <FormControl>
+                        <Textarea 
+                          rows={4} 
+                          placeholder="Enter one feature per line"
+                          value={Array.isArray(field.value) ? field.value.join('\n') : ''}
+                          onChange={(e) => field.onChange(e.target.value.split('\n'))}
+                        />
+                      </FormControl>
+                      <FormDescription>Enter each feature on a new line.</FormDescription>
+                      <FormMessage />
+                    </FormItem>
+                  )}
                 />
-            </div>
-            {/* Simple features editor for now, could be improved later */}
-            <FormField
-              control={form.control}
-              name="features"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Features</FormLabel>
-                  <FormControl>
-                    <Textarea 
-                      rows={4} 
-                      placeholder="Enter one feature per line"
-                      value={field.value.join('\n')}
-                      onChange={(e) => field.onChange(e.target.value.split('\n'))}
+              </CardContent>
+            </Card>
+          </div>
+          <div className="space-y-6">
+             <Card>
+                <CardHeader>
+                    <CardTitle>Organization</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-6">
+                    <div className="grid grid-cols-2 gap-6">
+                        <FormField
+                            control={form.control}
+                            name="price"
+                            render={({ field }) => (
+                            <FormItem>
+                                <FormLabel>Price</FormLabel>
+                                <FormControl>
+                                <Input type="number" step="0.01" {...field} />
+                                </FormControl>
+                                <FormMessage />
+                            </FormItem>
+                            )}
+                        />
+                        <FormField
+                            control={form.control}
+                            name="stock"
+                            render={({ field }) => (
+                            <FormItem>
+                                <FormLabel>Stock</FormLabel>
+                                <FormControl>
+                                <Input type="number" {...field} />
+                                </FormControl>
+                                <FormMessage />
+                            </FormItem>
+                            )}
+                        />
+                    </div>
+                     <FormField
+                        control={form.control}
+                        name="category"
+                        render={({ field }) => (
+                            <FormItem>
+                            <FormLabel>Category</FormLabel>
+                            <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                <FormControl>
+                                <SelectTrigger>
+                                    <SelectValue placeholder="Select a category" />
+                                </SelectTrigger>
+                                </FormControl>
+                                <SelectContent>
+                                {categories.map(c => <SelectItem key={c.id} value={c.name}>{c.name}</SelectItem>)}
+                                </SelectContent>
+                            </Select>
+                            <FormMessage />
+                            </FormItem>
+                        )}
                     />
-                  </FormControl>
-                  <FormDescription>Enter each feature on a new line.</FormDescription>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            <div className="flex justify-end gap-2">
-                <Button type="button" variant="outline" onClick={() => router.back()}>Cancel</Button>
-                <Button type="submit" disabled={form.formState.isSubmitting}>
-                    {form.formState.isSubmitting ? 'Saving...' : 'Save Changes'}
-                </Button>
-            </div>
-          </CardContent>
-        </Card>
+                     <FormField
+                        control={form.control}
+                        name="brand"
+                        render={({ field }) => (
+                            <FormItem>
+                            <FormLabel>Brand</FormLabel>
+                            <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                <FormControl>
+                                <SelectTrigger>
+                                    <SelectValue placeholder="Select a brand" />
+                                </SelectTrigger>
+                                </FormControl>
+                                <SelectContent>
+                                {brands.map(b => <SelectItem key={b.id} value={b.name}>{b.name}</SelectItem>)}
+                                </SelectContent>
+                            </Select>
+                            <FormMessage />
+                            </FormItem>
+                        )}
+                    />
+                     <FormField
+                        control={form.control}
+                        name="ageGroup"
+                        render={({ field }) => (
+                            <FormItem>
+                            <FormLabel>Age Group</FormLabel>
+                            <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                <FormControl>
+                                <SelectTrigger>
+                                    <SelectValue placeholder="Select an age group" />
+                                </SelectTrigger>
+                                </FormControl>
+                                <SelectContent>
+                                {ageGroups.map(ag => <SelectItem key={ag.id} value={ag.name}>{ag.name}</SelectItem>)}
+                                </SelectContent>
+                            </Select>
+                            <FormMessage />
+                            </FormItem>
+                        )}
+                    />
+                </CardContent>
+            </Card>
+            <Card>
+                <CardHeader>
+                    <CardTitle>Images</CardTitle>
+                    <FormMessage>{form.formState.errors.images?.root?.message}</FormMessage>
+                </CardHeader>
+                <CardContent>
+                    <div className="space-y-4">
+                        <div className="space-y-2">
+                            <Label>Selected Images</Label>
+                             <div className="space-y-2">
+                                {fields.map((field, index) => {
+                                    const image = placeHolderImages.find(p => p.id === field.id);
+                                    return (
+                                    <div key={field.id} className="flex items-center gap-2 p-2 border rounded-md">
+                                        <GripVertical className="h-5 w-5 text-muted-foreground" />
+                                        <div className="relative h-10 w-10 rounded-md overflow-hidden">
+                                        {image && <Image src={image.imageUrl} alt={image.description} fill className="object-cover" />}
+                                        </div>
+                                        <p className="text-sm flex-1 truncate">{image?.description}</p>
+                                        <Button variant="ghost" size="icon" onClick={() => remove(index)}>
+                                            <Trash2 className="h-4 w-4 text-destructive" />
+                                        </Button>
+                                    </div>
+                                    )
+                                })}
+                            </div>
+                        </div>
+                        <Separator/>
+                        <div>
+                            <Label>Available Images</Label>
+                            <ScrollArea className="h-48 mt-2">
+                                <div className="grid grid-cols-4 gap-2">
+                                    {placeHolderImages.map(image => (
+                                        !selectedImageIds.includes(image.id) && (
+                                            <button key={image.id} type="button" onClick={() => append({ id: image.id })} className="relative aspect-square rounded-md overflow-hidden ring-offset-background focus:outline-none focus:ring-2 focus:ring-ring">
+                                                <Image src={image.imageUrl} alt={image.description} fill className="object-cover" />
+                                            </button>
+                                        )
+                                    ))}
+                                </div>
+                            </ScrollArea>
+                        </div>
+                    </div>
+                </CardContent>
+            </Card>
+          </div>
+        </div>
+        <div className="flex justify-end gap-2 lg:col-span-3">
+          {isEditMode && (
+             <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button type="button" variant="destructive">Delete Product</Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    This action cannot be undone. This will permanently delete the product from the database.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Cancel</AlertDialogCancel>
+                  <AlertDialogAction onClick={handleDeleteProduct}>Delete</AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+          )}
+          <div className="flex-grow"></div>
+          <Button type="button" variant="outline" onClick={() => router.back()}>Cancel</Button>
+          <Button type="submit" disabled={form.formState.isSubmitting}>
+              {form.formState.isSubmitting ? 'Saving...' : 'Save Changes'}
+          </Button>
+        </div>
       </form>
     </Form>
   );
 }
+
+    
