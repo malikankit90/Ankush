@@ -24,48 +24,50 @@ function AdminMobileSidebar() {
                 </Button>
             </SheetTrigger>
             <SheetContent side="left" className="w-[300px] p-0">
-                <Sidebar>
-                    <SidebarHeader>
-                        <div className="flex items-center gap-2 p-2">
-                             <Button variant="ghost" size="icon" className="flex-shrink-0" asChild>
-                                <Link href="/">
-                                    <Baby className="text-primary" />
-                                </Link>
-                            </Button>
-                            <div className="flex-1 overflow-hidden">
-                                <h2 className="font-bold text-xl truncate">Admin Panel</h2>
+                <SidebarProvider>
+                    <Sidebar>
+                        <SidebarHeader>
+                            <div className="flex items-center gap-2 p-2">
+                                <Button variant="ghost" size="icon" className="flex-shrink-0" asChild>
+                                    <Link href="/">
+                                        <Baby className="text-primary" />
+                                    </Link>
+                                </Button>
+                                <div className="flex-1 overflow-hidden">
+                                    <h2 className="font-bold text-xl truncate">Admin Panel</h2>
+                                </div>
                             </div>
-                        </div>
-                    </SidebarHeader>
-                    <SidebarContent>
-                        <SidebarMenu>
-                             <SidebarMenuItem>
-                                <SidebarMenuButton asChild isActive={pathname === '/admin'}>
-                                    <Link href="/admin">
-                                        <LayoutDashboard />
-                                        <span>Dashboard</span>
-                                    </Link>
-                                </SidebarMenuButton>
-                            </SidebarMenuItem>
-                            <SidebarMenuItem>
-                                <SidebarMenuButton asChild isActive={pathname.startsWith('/admin/products')}>
-                                    <Link href="/admin/products">
-                                        <Package />
-                                        <span>Products</span>
-                                    </Link>
-                                </SidebarMenuButton>
-                            </SidebarMenuItem>
-                            <SidebarMenuItem>
-                                <SidebarMenuButton asChild isActive={pathname === '/admin/attributes'}>
-                                    <Link href="/admin/attributes">
-                                        <Tags />
-                                        <span>Attributes</span>
-                                    </Link>
-                                </SidebarMenuButton>
-                            </SidebarMenuItem>
-                        </SidebarMenu>
-                    </SidebarContent>
-                </Sidebar>
+                        </SidebarHeader>
+                        <SidebarContent>
+                            <SidebarMenu>
+                                <SidebarMenuItem>
+                                    <SidebarMenuButton asChild isActive={pathname === '/admin'}>
+                                        <Link href="/admin">
+                                            <LayoutDashboard />
+                                            <span>Dashboard</span>
+                                        </Link>
+                                    </SidebarMenuButton>
+                                </SidebarMenuItem>
+                                <SidebarMenuItem>
+                                    <SidebarMenuButton asChild isActive={pathname.startsWith('/admin/products')}>
+                                        <Link href="/admin/products">
+                                            <Package />
+                                            <span>Products</span>
+                                        </Link>
+                                    </SidebarMenuButton>
+                                </SidebarMenuItem>
+                                <SidebarMenuItem>
+                                    <SidebarMenuButton asChild isActive={pathname === '/admin/attributes'}>
+                                        <Link href="/admin/attributes">
+                                            <Tags />
+                                            <span>Attributes</span>
+                                        </Link>
+                                    </SidebarMenuButton>
+                                </SidebarMenuItem>
+                            </SidebarMenu>
+                        </SidebarContent>
+                    </Sidebar>
+                </SidebarProvider>
             </SheetContent>
         </Sheet>
     )
@@ -160,7 +162,7 @@ export default function AdminLayout({
         <div className="flex flex-col flex-1">
             <header className="md:hidden sticky top-0 z-10 flex h-14 items-center gap-4 border-b bg-background px-4 sm:static sm:h-auto sm:border-0 sm:bg-transparent sm:px-6">
                  <AdminMobileSidebar />
-                 <h1 className="font-semibold text-lg">{pathname.split('/').pop()?.replace('-', ' ')}</h1>
+                 <h1 className="font-semibold text-lg capitalize">{pathname.split('/').pop()?.replace('-', ' ') || 'Dashboard'}</h1>
             </header>
             <main className="flex-1 p-6">{children}</main>
         </div>
