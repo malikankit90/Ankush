@@ -67,6 +67,8 @@ service cloud.firestore {
         // Allow a user to manage their own cart
         allow read, write: if isSignedIn() && isOwner(userId);
       }
+      // Allow a user to list items in their own cart
+      allow list: if isSignedIn() && isOwner(userId);
 
       // Rules for wishlist subcollection
       match /wishlist/{wishlistItemId} {
