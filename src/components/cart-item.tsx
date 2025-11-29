@@ -8,7 +8,7 @@ import { formatCurrency } from "@/lib/utils";
 import { placeHolderImages } from "@/lib/placeholder-images";
 import { QuantitySelector } from "./quantity-selector";
 import { Button } from "./ui/button";
-import { X, Heart } from "lucide-react";
+import { X, Heart, Trash2 } from "lucide-react";
 import { useWishlist } from "@/hooks/use-wishlist";
 import { useToast } from "@/hooks/use-toast";
 
@@ -48,24 +48,24 @@ export function CartItem({ item }: CartItemProps) {
         )}
       </div>
       <div className="flex-1 flex flex-col justify-between h-24">
-        <div className="flex justify-between items-start">
-          <div>
-            <h3 className="font-semibold text-base leading-tight">{item.name}</h3>
-            <p className="text-sm text-muted-foreground">{formatCurrency(item.price)}</p>
-          </div>
+        <div>
+          <h3 className="font-semibold text-base leading-tight">{item.name}</h3>
+          <p className="text-sm text-muted-foreground">{formatCurrency(item.price)}</p>
+        </div>
+        <div className="flex items-center justify-between">
+          <QuantitySelector productId={item.id} />
+        </div>
+      </div>
+       <div className="flex flex-col justify-between h-24 items-end">
           <Button variant="ghost" size="icon" className="h-8 w-8 flex-shrink-0" onClick={() => removeFromCart(item.id)}>
             <X className="h-4 w-4" />
             <span className="sr-only">Remove item</span>
           </Button>
-        </div>
-        <div className="flex flex-col sm:flex-row items-start sm:items-center sm:justify-between gap-2">
-          <QuantitySelector productId={item.id} />
           <Button variant="ghost" size="sm" onClick={handleMoveToWishlist} className="text-xs">
             <Heart className="mr-2 h-4 w-4" />
             Move to Wishlist
           </Button>
         </div>
-      </div>
     </div>
   );
 }
