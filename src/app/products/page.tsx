@@ -84,8 +84,8 @@ export default function ProductsPage() {
 
   const sortedProducts = useMemo(() => {
     return [...filteredProducts].sort((a: Product, b: Product) => {
-      const aPrice = a.variants[0]?.price || 0;
-      const bPrice = b.variants[0]?.price || 0;
+      const aPrice = (a.variants && a.variants[0]?.price) || 0;
+      const bPrice = (b.variants && b.variants[0]?.price) || 0;
       switch (sortOrder) {
         case 'price-asc':
           return aPrice - bPrice;
