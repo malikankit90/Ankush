@@ -43,9 +43,9 @@ function ProductEditSkeleton() {
     );
 }
 
-export default function EditProductPage({ params }: { params: { id: string } }) {
+export default function EditProductPage({ params: { id } }: { params: { id: string } }) {
     const firestore = useFirestore();
-    const productRef = doc(firestore, 'products', params.id);
+    const productRef = doc(firestore, 'products', id);
     const [productDoc, loading, error] = useDocument(productRef);
 
     if (loading) {
