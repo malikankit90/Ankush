@@ -15,7 +15,7 @@ import { useFirestore } from '@/firebase';
 import { writeBatch, doc, setDoc } from 'firebase/firestore';
 import { products as localProducts } from '@/lib/data';
 import { useToast } from '@/hooks/use-toast';
-import type { User } from '@/lib/types';
+import type { User, Address } from '@/lib/types';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
 import { ChildProfileManager } from '@/components/child-profile-manager';
@@ -28,6 +28,8 @@ export default function ProfilePage() {
   const firestore = useFirestore();
   const { toast } = useToast();
 
+  // For simplicity, we'll just manage the first address on this page.
+  // A real app might have a more complex address management UI.
   const [displayName, setDisplayName] = useState('');
   const [phoneNumber, setPhoneNumber] = useState('');
   const [street, setStreet] = useState('');
@@ -42,10 +44,13 @@ export default function ProfilePage() {
     if (user) {
       setDisplayName(user.displayName || '');
       setPhoneNumber(user.phoneNumber || '');
-      setStreet(user.address?.street || '');
-      setCity(user.address?.city || '');
-      setZip(user.address?.zip || '');
-      setCountry(user.address?.country || '');
+      const primaryAddress = user.shippingAddresses?.find(a => a.isDefault) || user.shippingAddresses?.[0];
+      if (primaryAddress) {
+        setStreet(primaryAddress.street || '');
+        setCity(primaryAddress.city || '');
+        setZip(primaryAddress.zip || '');
+        setCountry(primaryAddress.country || '');
+      }
     }
   }, [user, loading, router]);
   
@@ -53,15 +58,25 @@ export default function ProfilePage() {
     if (!user || !firestore) return;
 
     const userRef = doc(firestore, 'users', user.uid);
+    
+    // This is a simplified update. It updates the first address or creates one if none exist.
+    const newAddresses: Address[] = user.shippingAddresses ? [...user.shippingAddresses] : [];
+    let primaryAddress = newAddresses.find(a => a.isDefault) || newAddresses[0];
+
+    if (primaryAddress) {
+        primaryAddress.street = street;
+        primaryAddress.city = city;
+        primaryAddress.zip = zip;
+        primaryAddress.country = country;
+    } else {
+        primaryAddress = { id: Date.now().toString(), name: displayName, street, city, zip, country, isDefault: true };
+        newAddresses.push(primaryAddress);
+    }
+    
     const updatedData: Partial<User> = {
       displayName,
       phoneNumber,
-      address: {
-        street,
-        city,
-        zip,
-        country
-      }
+      shippingAddresses: newAddresses,
     };
     
     setDoc(userRef, updatedData, { merge: true })
@@ -179,7 +194,8 @@ export default function ProfilePage() {
               </div>
 
               <div className="space-y-4 border-t pt-6">
-                <h3 className="text-lg font-medium">Shipping Address</h3>
+                <h3 className="text-lg font-medium">Default Shipping Address</h3>
+                 <p className="text-sm text-muted-foreground">To manage all addresses, please use the checkout page.</p>
                 <div className="space-y-2">
                   <Label htmlFor="street">Street</Label>
                   <Input id="street" value={street} onChange={(e) => setStreet(e.target.value)} />

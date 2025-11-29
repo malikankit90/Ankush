@@ -1,3 +1,4 @@
+
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -23,52 +24,100 @@ import { useRouter } from "next/navigation";
 import { useToast } from "@/hooks/use-toast";
 import Link from "next/link";
 import { useUser, useFirestore } from "@/firebase";
-import { addDoc, collection, serverTimestamp } from "firebase/firestore";
+import { addDoc, collection, doc, serverTimestamp, setDoc, updateDoc } from "firebase/firestore";
 import { errorEmitter } from "@/firebase/error-emitter";
 import { FirestorePermissionError } from "@/firebase/errors";
-import type { OrderItem } from "@/lib/types";
+import type { OrderItem, Address } from "@/lib/types";
+import { useEffect, useState } from "react";
+import { PlusCircle } from "lucide-react";
+import { Separator } from "@/components/ui/separator";
 
-const formSchema = z.object({
+const addressFormSchema = z.object({
   name: z.string().min(2, "Name is too short"),
-  address: z.string().min(5, "Address is too short"),
+  street: z.string().min(5, "Address is too short"),
   city: z.string().min(2, "City is too short"),
   zip: z.string().min(5, "ZIP code is invalid"),
   country: z.string().min(2, "Country is too short"),
+});
+
+const checkoutFormSchema = z.object({
   paymentMethod: z.enum(["card", "paypal", "cod"], {
     required_error: "You need to select a payment method.",
   }),
 });
 
+type AddressFormValues = z.infer<typeof addressFormSchema>;
+
 export default function CheckoutPage() {
   const { cartItems, cartTotal, clearCart } = useCart();
-  const { user } = useUser();
+  const { user, loading: userLoading } = useUser();
   const firestore = useFirestore();
   const router = useRouter();
   const { toast } = useToast();
 
-  const form = useForm<z.infer<typeof formSchema>>({
-    resolver: zodResolver(formSchema),
-    defaultValues: {
-      name: "",
-      address: "",
-      city: "",
-      zip: "",
-      country: "",
-      paymentMethod: "card",
-    },
+  const [selectedAddress, setSelectedAddress] = useState<Address | null>(null);
+  const [showNewAddressForm, setShowNewAddressForm] = useState(false);
+
+  useEffect(() => {
+    if (user?.shippingAddresses) {
+      const defaultAddress = user.shippingAddresses.find(a => a.isDefault) || user.shippingAddresses[0];
+      setSelectedAddress(defaultAddress || null);
+    }
+     if (!userLoading && user && (!user.shippingAddresses || user.shippingAddresses.length === 0)) {
+      setShowNewAddressForm(true);
+    }
+  }, [user, userLoading]);
+
+  const addressForm = useForm<AddressFormValues>({
+    resolver: zodResolver(addressFormSchema),
+    defaultValues: { name: "", street: "", city: "", zip: "", country: "" },
   });
 
-  async function onSubmit(values: z.infer<typeof formSchema>) {
-    if (!user || !firestore) {
+  const checkoutForm = useForm<z.infer<typeof checkoutFormSchema>>({
+    resolver: zodResolver(checkoutFormSchema),
+    defaultValues: { paymentMethod: "card" },
+  });
+  
+  async function handleNewAddressSubmit(values: AddressFormValues) {
+    if (!user || !firestore) return;
+
+    const newAddress: Address = {
+      id: Date.now().toString(),
+      ...values,
+      // If it's the first address, make it default
+      isDefault: !user.shippingAddresses || user.shippingAddresses.length === 0
+    };
+
+    const userRef = doc(firestore, "users", user.uid);
+    const updatedAddresses = [...(user.shippingAddresses || []), newAddress];
+
+    updateDoc(userRef, { shippingAddresses: updatedAddresses })
+      .then(() => {
+        toast({ title: "Address saved!" });
+        setSelectedAddress(newAddress);
+        setShowNewAddressForm(false);
+        addressForm.reset();
+      })
+      .catch((error) => {
+        const permissionError = new FirestorePermissionError({
+            path: userRef.path,
+            operation: 'update',
+            requestResourceData: { shippingAddresses: updatedAddresses },
+        });
+        errorEmitter.emit('permission-error', permissionError);
+      });
+  }
+
+  async function placeOrder({ paymentMethod }: z.infer<typeof checkoutFormSchema>) {
+    if (!user || !firestore || !selectedAddress) {
       toast({
         variant: "destructive",
-        title: "Authentication Error",
-        description: "You must be logged in to place an order.",
+        title: "Error",
+        description: "Please log in and select a shipping address.",
       });
-      router.push('/login');
       return;
     }
-    
+
     const orderItems: OrderItem[] = cartItems.map(item => ({
       id: item.id,
       name: item.name,
@@ -76,8 +125,9 @@ export default function CheckoutPage() {
       quantity: item.quantity,
       image: placeHolderImages.find(p => p.id === item.images[0]?.id)?.imageUrl,
     }));
-
-    const { paymentMethod, ...shippingAddress } = values;
+    
+    // The address in the order should not have `id` or `isDefault`
+    const { id, isDefault, ...shippingAddressForOrder } = selectedAddress;
 
     const orderData = {
       userId: user.uid,
@@ -85,7 +135,10 @@ export default function CheckoutPage() {
       items: orderItems,
       total: cartTotal,
       status: 'Processing' as const,
-      shippingAddress: shippingAddress,
+      shippingAddress: {
+        ...shippingAddressForOrder,
+        address: shippingAddressForOrder.street, // Map `street` to `address` for order schema
+      },
       paymentMethod: paymentMethod
     };
     
@@ -128,84 +181,102 @@ export default function CheckoutPage() {
       <h1 className="text-3xl font-bold mb-6 text-center">Checkout</h1>
       <div className="grid lg:grid-cols-2 gap-12">
         <div>
-          <Form {...form}>
-            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
-              <Card>
-                <CardHeader>
-                  <CardTitle>Shipping Address</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <FormField control={form.control} name="name" render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Full Name</FormLabel>
-                      <FormControl><Input {...field} /></FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}/>
-                  <FormField control={form.control} name="address" render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Address</FormLabel>
-                      <FormControl><Input {...field} /></FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}/>
-                  <div className="grid grid-cols-2 gap-4">
-                    <FormField control={form.control} name="city" render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>City</FormLabel>
-                        <FormControl><Input {...field} /></FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}/>
-                    <FormField control={form.control} name="zip" render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>ZIP Code</FormLabel>
-                        <FormControl><Input {...field} /></FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}/>
-                  </div>
-                   <FormField control={form.control} name="country" render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Country</FormLabel>
-                        <FormControl><Input {...field} /></FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}/>
-                </CardContent>
-              </Card>
+          <div className="space-y-8">
+            <Card>
+              <CardHeader>
+                <CardTitle>Shipping Address</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <RadioGroup value={selectedAddress?.id} onValueChange={(id) => {
+                  const newSelectedAddress = user?.shippingAddresses?.find(a => a.id === id);
+                  if (newSelectedAddress) setSelectedAddress(newSelectedAddress);
+                  setShowNewAddressForm(false);
+                }}>
+                  {user?.shippingAddresses?.map(address => (
+                    <Label key={address.id} htmlFor={address.id} className={`flex items-start gap-4 p-4 border rounded-md cursor-pointer ${selectedAddress?.id === address.id ? 'border-primary bg-primary/5' : ''}`}>
+                      <RadioGroupItem value={address.id} id={address.id} className="mt-1"/>
+                      <div className="text-sm">
+                        <p className="font-semibold">{address.name} {address.isDefault && <span className="text-xs font-normal text-muted-foreground">(Default)</span>}</p>
+                        <p>{address.street}</p>
+                        <p>{address.city}, {address.zip}</p>
+                        <p>{address.country}</p>
+                      </div>
+                    </Label>
+                  ))}
+                </RadioGroup>
+                
+                <Button variant="outline" onClick={() => {
+                  setShowNewAddressForm(true);
+                  setSelectedAddress(null);
+                }} className="w-full mt-4">
+                  <PlusCircle className="mr-2 h-4 w-4"/> Add New Address
+                </Button>
 
-              <Card>
-                <CardHeader>
-                  <CardTitle>Payment Method</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <FormField control={form.control} name="paymentMethod" render={({ field }) => (
-                    <FormItem className="space-y-3">
-                      <FormControl>
-                        <RadioGroup onValueChange={field.onChange} defaultValue={field.value} className="flex flex-col space-y-1">
-                          <FormItem className="flex items-center space-x-3 space-y-0">
-                            <FormControl><RadioGroupItem value="card" /></FormControl>
-                            <FormLabel className="font-normal">Credit Card</FormLabel>
-                          </FormItem>
-                          <FormItem className="flex items-center space-x-3 space-y-0">
-                            <FormControl><RadioGroupItem value="paypal" /></FormControl>
-                            <FormLabel className="font-normal">PayPal</FormLabel>
-                          </FormItem>
-                          <FormItem className="flex items-center space-x-3 space-y-0">
-                            <FormControl><RadioGroupItem value="cod" /></FormControl>
-                            <FormLabel className="font-normal">Cash on Delivery</FormLabel>
-                          </FormItem>
-                        </RadioGroup>
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}/>
-                </CardContent>
-              </Card>
-              <Button type="submit" className="w-full" size="lg">Place Order</Button>
-            </form>
-          </Form>
+                {showNewAddressForm && (
+                  <>
+                    <Separator className="my-4" />
+                    <h3 className="text-lg font-medium">Add a New Address</h3>
+                    <Form {...addressForm}>
+                      <form onSubmit={addressForm.handleSubmit(handleNewAddressSubmit)} className="space-y-4">
+                        <FormField control={addressForm.control} name="name" render={({ field }) => (
+                            <FormItem><FormLabel>Full Name</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                        )}/>
+                        <FormField control={addressForm.control} name="street" render={({ field }) => (
+                            <FormItem><FormLabel>Street Address</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                        )}/>
+                        <div className="grid grid-cols-2 gap-4">
+                            <FormField control={addressForm.control} name="city" render={({ field }) => (
+                                <FormItem><FormLabel>City</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                            )}/>
+                            <FormField control={addressForm.control} name="zip" render={({ field }) => (
+                                <FormItem><FormLabel>ZIP Code</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                            )}/>
+                        </div>
+                        <FormField control={addressForm.control} name="country" render={({ field }) => (
+                            <FormItem><FormLabel>Country</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                        )}/>
+                        <Button type="submit" disabled={addressForm.formState.isSubmitting}>Save Address</Button>
+                      </form>
+                    </Form>
+                  </>
+                )}
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle>Payment Method</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <Form {...checkoutForm}>
+                  <form onSubmit={checkoutForm.handleSubmit(placeOrder)} id="checkout-form" className="space-y-4">
+                    <FormField control={checkoutForm.control} name="paymentMethod" render={({ field }) => (
+                      <FormItem className="space-y-3">
+                        <FormControl>
+                          <RadioGroup onValueChange={field.onChange} defaultValue={field.value} className="flex flex-col space-y-1">
+                            <FormItem className="flex items-center space-x-3 space-y-0">
+                              <FormControl><RadioGroupItem value="card" /></FormControl>
+                              <FormLabel className="font-normal">Credit Card</FormLabel>
+                            </FormItem>
+                            <FormItem className="flex items-center space-x-3 space-y-0">
+                              <FormControl><RadioGroupItem value="paypal" /></FormControl>
+                              <FormLabel className="font-normal">PayPal</FormLabel>
+                            </FormItem>
+                            <FormItem className="flex items-center space-x-3 space-y-0">
+                              <FormControl><RadioGroupItem value="cod" /></FormControl>
+                              <FormLabel className="font-normal">Cash on Delivery</FormLabel>
+                            </FormItem>
+                          </RadioGroup>
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}/>
+                  </form>
+                </Form>
+              </CardContent>
+            </Card>
+            <Button type="submit" form="checkout-form" className="w-full" size="lg" disabled={!selectedAddress || checkoutForm.formState.isSubmitting}>Place Order</Button>
+          </div>
         </div>
 
         <div className="space-y-6">

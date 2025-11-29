@@ -73,6 +73,16 @@ export type Order = {
   paymentMethod: 'card' | 'paypal' | 'cod';
 };
 
+export type Address = {
+  id: string;
+  name: string;
+  street: string;
+  city: string;
+  zip: string;
+  country: string;
+  isDefault?: boolean;
+};
+
 export type User = {
   uid: string;
   email: string | null;
@@ -80,12 +90,7 @@ export type User = {
   photoURL: string | null;
   loyalty_points?: number;
   phoneNumber?: string;
-  address?: {
-    street?: string;
-    city?: string;
-    zip?: string;
-    country?: string;
-  };
+  shippingAddresses?: Address[];
   children?: Child[];
 };
 

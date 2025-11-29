@@ -30,18 +30,30 @@
           "type": "string",
           "description": "The user's phone number"
         },
-        "address": {
-          "type": "object",
-          "description": "The user's shipping address",
-          "properties": {
-            "street": { "type": "string" },
-            "city": { "type": "string" },
-            "zip": { "type": "string" },
-            "country": { "type": "string" }
+        "shippingAddresses": {
+          "type": "array",
+          "description": "A list of the user's shipping addresses.",
+          "items": {
+            "$ref": "#/entities/address"
           }
         }
       },
       "required": ["uid", "email"]
+    },
+    "address": {
+      "title": "Address",
+      "description": "A shipping address.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "street": { "type": "string" },
+        "city": { "type": "string" },
+        "zip": { "type": "string" },
+        "country": { "type": "string" },
+        "isDefault": { "type": "boolean" }
+      },
+      "required": ["id", "name", "street", "city", "zip", "country"]
     },
     "product": {
       "title": "Product",
