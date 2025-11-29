@@ -8,6 +8,7 @@ import type { Product } from "@/lib/types";
 import { ProductForm } from "@/components/admin/product-form";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { useParams } from "next/navigation";
 
 function ProductEditSkeleton() {
     return (
@@ -43,7 +44,9 @@ function ProductEditSkeleton() {
     );
 }
 
-export default function EditProductPage({ params: { id } }: { params: { id: string } }) {
+export default function EditProductPage() {
+    const params = useParams();
+    const id = params.id as string;
     const firestore = useFirestore();
     const productRef = doc(firestore, 'products', id);
     const [productDoc, loading, error] = useDocument(productRef);
