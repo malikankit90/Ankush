@@ -104,16 +104,16 @@ export default function ProductDetailPage() {
   }
   
   const uniqueColors = Array.from(new Set(product.variants.map(v => v.color).filter(Boolean)));
-  const uniqueSizes = Array.from(new Set(product.variants.map(v => v.size).filter(Boolean)));
+  const uniqueAgeGroups = Array.from(new Set(product.variants.map(v => v.ageGroup).filter(Boolean)));
 
   const handleColorChange = (color: string) => {
     const firstVariantOfColor = product.variants.find(v => v.color === color);
     if(firstVariantOfColor) setSelectedVariant(firstVariantOfColor);
   };
   
-  const handleSizeChange = (size: string) => {
-    const variantOfSize = product.variants.find(v => v.size === size && v.color === selectedVariant?.color);
-    if(variantOfSize) setSelectedVariant(variantOfSize);
+  const handleAgeGroupChange = (ageGroup: string) => {
+    const variantOfAgeGroup = product.variants.find(v => v.ageGroup === ageGroup && v.color === selectedVariant?.color);
+    if(variantOfAgeGroup) setSelectedVariant(variantOfAgeGroup);
   };
 
   return (
@@ -182,12 +182,12 @@ export default function ProductDetailPage() {
             </div>
           )}
           
-          {uniqueSizes.length > 0 && (
+          {uniqueAgeGroups.length > 0 && (
             <div className="flex items-center gap-4 mb-6">
-              <span className="font-semibold">Size:</span>
-              {uniqueSizes.map(size => (
-                <Button key={size} variant={selectedVariant?.size === size ? 'default' : 'outline'} onClick={() => handleSizeChange(size!)}>
-                  {size}
+              <span className="font-semibold">Age Group:</span>
+              {uniqueAgeGroups.map(ageGroup => (
+                <Button key={ageGroup} variant={selectedVariant?.ageGroup === ageGroup ? 'default' : 'outline'} onClick={() => handleAgeGroupChange(ageGroup!)}>
+                  {ageGroup}
                 </Button>
               ))}
             </div>

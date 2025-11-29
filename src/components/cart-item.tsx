@@ -35,7 +35,7 @@ export function CartItem({ item, isSheet = false }: CartItemProps) {
     });
   }
   
-  const variantDetails = [item.color, item.size].filter(Boolean).join(' / ');
+  const variantDetails = [item.color, item.ageGroup].filter(Boolean).join(' / ');
 
 
   if (isSheet) {

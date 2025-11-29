@@ -42,7 +42,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
         image: product.images?.[0],
         sku: variant.sku,
         color: variant.color,
-        size: variant.size,
+        ageGroup: variant.ageGroup,
       };
       return [...prevItems, newItem];
     });

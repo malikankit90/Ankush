@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useMemo, useEffect } from 'react';
@@ -19,17 +20,17 @@ interface VariantSelectorProps {
 export function VariantSelector({ product, isOpen, onOpenChange }: VariantSelectorProps) {
   const { addToCart } = useCart();
   const [selectedColor, setSelectedColor] = useState<string | undefined>(undefined);
-  const [selectedSize, setSelectedSize] = useState<string | undefined>(undefined);
+  const [selectedAgeGroup, setSelectedAgeGroup] = useState<string | undefined>(undefined);
   const [selectedVariant, setSelectedVariant] = useState<ProductVariant | undefined>(undefined);
 
   const uniqueColors = useMemo(() => Array.from(new Set(product.variants.map(v => v.color).filter(Boolean))), [product.variants]);
   
-  const availableSizes = useMemo(() => {
+  const availableAgeGroups = useMemo(() => {
     if (!selectedColor && uniqueColors.length > 0) return [];
-    const sizes = product.variants
-      .filter(v => v.color === selectedColor && v.size)
-      .map(v => v.size!);
-    return Array.from(new Set(sizes));
+    const ageGroups = product.variants
+      .filter(v => v.color === selectedColor && v.ageGroup)
+      .map(v => v.ageGroup!);
+    return Array.from(new Set(ageGroups));
   }, [product.variants, selectedColor, uniqueColors]);
 
   useEffect(() => {
@@ -39,28 +40,28 @@ export function VariantSelector({ product, isOpen, onOpenChange }: VariantSelect
   }, [isOpen, uniqueColors, selectedColor]);
 
   useEffect(() => {
-    if (isOpen && availableSizes.length > 0 && !selectedSize) {
-      setSelectedSize(availableSizes[0]);
-    } else if (isOpen && availableSizes.length > 0 && !availableSizes.includes(selectedSize!)) {
-      setSelectedSize(availableSizes[0]);
-    } else if (availableSizes.length === 0) {
-      setSelectedSize(undefined);
+    if (isOpen && availableAgeGroups.length > 0 && !selectedAgeGroup) {
+      setSelectedAgeGroup(availableAgeGroups[0]);
+    } else if (isOpen && availableAgeGroups.length > 0 && !availableAgeGroups.includes(selectedAgeGroup!)) {
+      setSelectedAgeGroup(availableAgeGroups[0]);
+    } else if (availableAgeGroups.length === 0) {
+      setSelectedAgeGroup(undefined);
     }
-  }, [isOpen, availableSizes, selectedSize]);
+  }, [isOpen, availableAgeGroups, selectedAgeGroup]);
 
   useEffect(() => {
     const variant = product.variants.find(v => {
       const colorMatch = !uniqueColors.length || v.color === selectedColor;
-      const sizeMatch = !availableSizes.length || v.size === selectedSize;
-      return colorMatch && sizeMatch;
+      const ageGroupMatch = !availableAgeGroups.length || v.ageGroup === selectedAgeGroup;
+      return colorMatch && ageGroupMatch;
     });
     setSelectedVariant(variant);
-  }, [selectedColor, selectedSize, product.variants, uniqueColors.length, availableSizes.length]);
+  }, [selectedColor, selectedAgeGroup, product.variants, uniqueColors.length, availableAgeGroups.length]);
   
   useEffect(() => {
     if (!isOpen) {
       setSelectedColor(undefined);
-      setSelectedSize(undefined);
+      setSelectedAgeGroup(undefined);
       setSelectedVariant(undefined);
     }
   }, [isOpen])
@@ -107,17 +108,17 @@ export function VariantSelector({ product, isOpen, onOpenChange }: VariantSelect
                 </div>
               )}
 
-              {availableSizes.length > 0 && (
+              {availableAgeGroups.length > 0 && (
                 <div>
-                  <h4 className="font-semibold mb-2">Size: <span className="text-muted-foreground">{selectedSize}</span></h4>
+                  <h4 className="font-semibold mb-2">Age Group: <span className="text-muted-foreground">{selectedAgeGroup}</span></h4>
                   <div className="flex flex-wrap gap-2">
-                    {availableSizes.map(size => (
+                    {availableAgeGroups.map(ageGroup => (
                       <Button
-                        key={size}
-                        variant={selectedSize === size ? 'default' : 'outline'}
-                        onClick={() => setSelectedSize(size)}
+                        key={ageGroup}
+                        variant={selectedAgeGroup === ageGroup ? 'default' : 'outline'}
+                        onClick={() => setSelectedAgeGroup(ageGroup)}
                       >
-                        {size}
+                        {ageGroup}
                       </Button>
                     ))}
                   </div>

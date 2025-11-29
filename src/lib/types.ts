@@ -11,7 +11,6 @@ export type Image = {
 export type ProductVariant = {
   sku: string;
   color?: string;
-  size?: string;
   price: number;
   stock: number;
   ageGroup: string;
@@ -70,7 +69,7 @@ export type CartItem = {
     // Add variant details to the cart item
     sku: string;
     color?: string;
-    size?: string;
+    ageGroup: string;
 };
 
 export type OrderItem = {
