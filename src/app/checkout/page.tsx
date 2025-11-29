@@ -153,7 +153,7 @@ export default function CheckoutPage() {
       name: item.name,
       price: item.price,
       quantity: item.quantity,
-      image: item.images?.[0]?.url,
+      image: item.image?.url,
     }));
 
     // The address in the order should not have `id` or `isDefault`
@@ -176,12 +176,12 @@ export default function CheckoutPage() {
       // Step 1: Adjust stock using the server-side function
       const stockAdjustments = cartItems.map(item => {
         // Assuming the first variant is chosen if not specified
-        const variantSku = item.variants[0]?.sku; 
+        const variantSku = item.sku; 
         if (!variantSku) {
           throw new Error(`Product ${item.name} has no variants.`);
         }
         return {
-          productId: item.id,
+          productId: item.productId,
           variantSku: variantSku,
           quantity: -item.quantity, // Decrement stock
         };
@@ -401,7 +401,7 @@ export default function CheckoutPage() {
           <Card>
             <CardContent className="p-4 space-y-4">
               {cartItems.map((item) => {
-                const image = item.images?.[0];
+                const image = item.image;
                 return (
                   <div key={item.id} className="flex items-center gap-4">
                     <div className="relative h-16 w-16 rounded-md overflow-hidden bg-muted">
@@ -420,7 +420,7 @@ export default function CheckoutPage() {
                     <div className="flex-1">
                       <p className="font-medium">{item.name}</p>
                     </div>
-                    <p>{formatCurrency(item.variants[0].price * item.quantity)}</p>
+                    <p>{formatCurrency(item.price * item.quantity)}</p>
                   </div>
                 );
               })}
