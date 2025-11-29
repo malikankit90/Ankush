@@ -2,12 +2,11 @@
 'use client';
 
 import { useUser } from '@/firebase';
-import { ShieldAlert, LoaderCircle } from 'lucide-react';
+import { ShieldAlert, LoaderCircle, Baby, LayoutDashboard, Package, Tags, Menu } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { SidebarProvider, Sidebar, SidebarContent, SidebarHeader, SidebarMenu, SidebarMenuItem, SidebarMenuButton } from '@/components/ui/sidebar';
 import { Button } from '@/components/ui/button';
-import { Baby, LayoutDashboard, Package, Tags, Menu } from 'lucide-react';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 
 
