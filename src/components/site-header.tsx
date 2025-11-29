@@ -250,12 +250,14 @@ const SiteHeader = () => {
              <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="ghost" size="icon" className="rounded-full">
-                  <Avatar className="h-8 w-8">
-                    <AvatarImage src={user?.photoURL ?? undefined} />
-                    <AvatarFallback>
-                      {user ? user.email?.charAt(0).toUpperCase() : <User />}
-                    </AvatarFallback>
-                  </Avatar>
+                  {user ? (
+                    <Avatar className="h-8 w-8">
+                      <AvatarImage src={user?.photoURL ?? undefined} />
+                      <AvatarFallback>{user.email?.charAt(0).toUpperCase()}</AvatarFallback>
+                    </Avatar>
+                  ) : (
+                    <User className="h-5 w-5" />
+                  )}
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent>
