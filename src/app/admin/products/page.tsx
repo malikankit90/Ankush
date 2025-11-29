@@ -15,6 +15,7 @@ import { placeHolderImages } from '@/lib/placeholder-images';
 import { formatCurrency } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
+import Link from 'next/link';
 
 function ProductTableSkeleton() {
     return (
@@ -123,7 +124,9 @@ export default function AdminProductsPage() {
                                                 </Badge>
                                             </TableCell>
                                             <TableCell className="text-right">
-                                                <Button variant="ghost" size="sm" disabled>Edit</Button>
+                                                <Button asChild variant="ghost" size="sm">
+                                                    <Link href={`/admin/products/${product.id}/edit`}>Edit</Link>
+                                                </Button>
                                             </TableCell>
                                         </TableRow>
                                     )
