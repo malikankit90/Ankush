@@ -43,6 +43,7 @@ export function useUser() {
           email: authUser.email,
           displayName: authUser.displayName,
           photoURL: authUser.photoURL,
+          role: 'customer', // Assign default role
         };
         setDoc(userRef, userData, { merge: true })
           .then(() => setUser(userData))

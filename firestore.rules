@@ -13,18 +13,36 @@ service cloud.firestore {
       return request.auth.uid == userId;
     }
 
+    function getUserData(userId) {
+      return get(/databases/$(database)/documents/users/$(userId)).data;
+    }
+
+    function isAdmin(userId) {
+      return getUserData(userId).role == 'admin';
+    }
+
     // Rules for products collection
     match /products/{productId} {
       // Allow anyone to read products
       allow read: if true;
-      // Allow any signed-in user to create/update products for now
-      allow write: if isSignedIn();
+      // Only allow admins to write products
+      allow write: if isSignedIn() && isAdmin(request.auth.uid);
     }
 
     // Rules for users collection
     match /users/{userId} {
-      // Allow a user to read and write to their own document
-      allow read, write: if isSignedIn() && isOwner(userId);
+      // Allow a user to read their own document
+      allow read: if isSignedIn() && isOwner(userId);
+      // Allow admins to read any user document
+      allow read: if isSignedIn() && isAdmin(request.auth.uid);
+      
+      // Users can create their own document
+      allow create: if isSignedIn() && isOwner(userId);
+      
+      // Users can update their own document, but cannot change their role
+      allow update: if isSignedIn() && isOwner(userId) && request.resource.data.role == resource.data.role;
+      // Admins can update any user document (including roles)
+      allow update: if isSignedIn() && isAdmin(request.auth.uid);
 
       // Rules for wishlist subcollection
       match /wishlist/{wishlistItemId} {
@@ -42,6 +60,8 @@ service cloud.firestore {
       match /orders/{orderId} {
         // Allow a user to create and read their own orders
         allow create, read: if isSignedIn() && isOwner(userId);
+        // Allow admins to read any order
+        allow read: if isSignedIn() && isAdmin(request.auth.uid);
         // Disallow updates and deletes for now to maintain order integrity
         allow update, delete: if false;
       }

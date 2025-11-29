@@ -92,6 +92,7 @@ export type User = {
   phoneNumber?: string;
   shippingAddresses?: Address[];
   children?: Child[];
+  role?: 'admin' | 'customer';
 };
 
 export type WishlistItem = {

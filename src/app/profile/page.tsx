@@ -12,14 +12,12 @@ import { getAuth, signOut } from 'firebase/auth';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { useFirestore } from '@/firebase';
-import { writeBatch, doc, setDoc } from 'firebase/firestore';
-import { products as localProducts } from '@/lib/data';
+import { doc, setDoc } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import type { User, Address } from '@/lib/types';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
 import { ChildProfileManager } from '@/components/child-profile-manager';
-import { Separator } from '@/components/ui/separator';
 
 export default function ProfilePage() {
   const { user, loading } = useUser();
@@ -28,8 +26,6 @@ export default function ProfilePage() {
   const firestore = useFirestore();
   const { toast } = useToast();
 
-  // For simplicity, we'll just manage the first address on this page.
-  // A real app might have a more complex address management UI.
   const [displayName, setDisplayName] = useState('');
   const [phoneNumber, setPhoneNumber] = useState('');
   const [street, setStreet] = useState('');
@@ -95,33 +91,6 @@ export default function ProfilePage() {
         });
         errorEmitter.emit('permission-error', permissionError);
       });
-  };
-
-
-  const handleUploadProducts = async () => {
-    if (!firestore) return;
-
-    const batch = writeBatch(firestore);
-
-    localProducts.forEach((product) => {
-      const productRef = doc(firestore, 'products', product.id);
-      batch.set(productRef, product);
-    });
-
-    try {
-      await batch.commit();
-      toast({
-        title: 'Success!',
-        description: 'Products have been uploaded to Firestore.',
-      });
-    } catch (error: any) {
-      toast({
-        variant: 'destructive',
-        title: 'Upload failed',
-        description: error.message,
-      });
-      console.error(error);
-    }
   };
 
   const handleSignOut = () => {
@@ -226,18 +195,6 @@ export default function ProfilePage() {
 
         <div className="space-y-8">
           <ChildProfileManager />
-          
-          <Card>
-            <CardHeader>
-              <CardTitle>Admin Actions</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <p className="text-sm text-muted-foreground mb-4">
-                This only needs to be done once to populate the products.
-              </p>
-              <Button onClick={handleUploadProducts}>Upload Products to Firestore</Button>
-            </CardContent>
-          </Card>
         </div>
       </div>
     </div>

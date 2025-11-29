@@ -3,7 +3,7 @@
 "use client";
 
 import Link from "next/link";
-import { Baby, Search, ShoppingBag, User, Menu, LogOut, LogIn, Heart, ChevronsUpDown, ShoppingBasket } from "lucide-react";
+import { Baby, Search, ShoppingBag, User, Menu, LogOut, LogIn, Heart, ChevronsUpDown, ShoppingBasket, Shield } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger, SheetClose } from "@/components/ui/sheet";
@@ -250,11 +250,7 @@ const SiteHeader = () => {
 
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                 <Button
-                  variant="ghost"
-                  size="icon"
-                  className="relative h-8 w-8 rounded-full"
-                >
+                <Button variant="ghost" size="icon" className="h-8 w-8 rounded-full">
                   {loading ? (
                     <Skeleton className="h-8 w-8 rounded-full" />
                   ) : user ? (
@@ -288,6 +284,14 @@ const SiteHeader = () => {
                         <span>My Wishlist</span>
                       </Link>
                     </DropdownMenuItem>
+                    {user.role === 'admin' && (
+                       <DropdownMenuItem asChild>
+                        <Link href="/admin">
+                          <Shield className="mr-2 h-4 w-4" />
+                          <span>Admin</span>
+                        </Link>
+                      </DropdownMenuItem>
+                    )}
                     <DropdownMenuSeparator />
                     <DropdownMenuItem onClick={handleSignOut}>
                       <LogOut className="mr-2 h-4 w-4" />

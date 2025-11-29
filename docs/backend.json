@@ -36,6 +36,11 @@
           "items": {
             "$ref": "#/entities/address"
           }
+        },
+        "role": {
+          "type": "string",
+          "description": "The user's role.",
+          "enum": ["admin", "customer"]
         }
       },
       "required": ["uid", "email"]
