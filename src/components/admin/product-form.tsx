@@ -381,7 +381,7 @@ export function ProductForm({ product }: ProductFormProps) {
                           <div key={field.id} className="flex items-center gap-2 p-2 border rounded-md bg-muted/50">
                               <GripVertical className="h-5 w-5 text-muted-foreground cursor-grab" />
                               <div className="relative h-12 w-12 rounded-md overflow-hidden">
-                                <Image src={field.url} alt={`Product image ${index + 1}`} fill className="object-cover" />
+                                {field.url && <Image src={field.url} alt={`Product image ${index + 1}`} fill className="object-cover" />}
                               </div>
                               <p className="text-sm flex-1 truncate">{field.path ? field.path.split('/').pop() : 'Placeholder Image'}</p>
                               <Button variant="ghost" size="icon" onClick={() => removeImage(index)}>
