@@ -9,8 +9,9 @@ import { Card, CardContent } from './ui/card';
 import { formatCurrency, cn } from '@/lib/utils';
 import { StarsRating } from './stars-rating';
 import { useCart } from '@/hooks/use-cart';
-import { ShoppingCart, Heart, Minus } from 'lucide-react';
+import { ShoppingCart, Heart, Minus, XCircle } from 'lucide-react';
 import { useWishlist } from '@/hooks/use-wishlist';
+import { Badge } from './ui/badge';
 
 interface ProductCardProps {
   product: Product;
@@ -33,6 +34,7 @@ export function ProductCard({ product }: ProductCardProps) {
   };
 
   const handleCartToggle = () => {
+    if (product.stock <= 0) return;
     if (isInCart) {
       removeFromCart(product.id);
     } else {
@@ -54,6 +56,9 @@ export function ProductCard({ product }: ProductCardProps) {
         <Heart className={cn("h-5 w-5", isInWishlist ? "text-primary fill-current" : "text-muted-foreground")} />
         <span className="sr-only">Add to wishlist</span>
       </Button>
+      {product.stock <= 0 && (
+         <Badge variant="destructive" className="absolute top-3 left-3 z-10">Out of Stock</Badge>
+      )}
       <CardContent className="p-0">
         <Link href={`/products/${product.slug}`}>
           <div className="relative aspect-[4/3] w-full overflow-hidden bg-muted">
@@ -62,7 +67,7 @@ export function ProductCard({ product }: ProductCardProps) {
                 src={image.url}
                 alt={product.name}
                 fill
-                className="object-cover transition-transform duration-300 group-hover:scale-105"
+                className={cn("object-cover transition-transform duration-300 group-hover:scale-105", product.stock <= 0 && "grayscale")}
                 sizes="(max-width: 768px) 50vw, (max-width: 1200px) 33vw, 25vw"
               />
             )}
@@ -78,10 +83,17 @@ export function ProductCard({ product }: ProductCardProps) {
           </div>
           <div className="flex items-center justify-between">
             <p className="font-bold text-xl">{formatCurrency(product.price)}</p>
-            <Button size="icon" onClick={handleCartToggle} variant={isInCart ? 'destructive' : 'default'}>
-              {isInCart ? <Minus className="h-5 w-5" /> : <ShoppingCart className="h-5 w-5" />}
-              <span className="sr-only">{isInCart ? 'Remove from cart' : 'Add to cart'}</span>
-            </Button>
+            {product.stock > 0 ? (
+                <Button size="icon" onClick={handleCartToggle} variant={isInCart ? 'destructive' : 'default'}>
+                  {isInCart ? <Minus className="h-5 w-5" /> : <ShoppingCart className="h-5 w-5" />}
+                  <span className="sr-only">{isInCart ? 'Remove from cart' : 'Add to cart'}</span>
+                </Button>
+            ) : (
+                <Button size="icon" disabled variant="outline">
+                    <XCircle className="h-5 w-5" />
+                    <span className="sr-only">Out of stock</span>
+                </Button>
+            )}
           </div>
         </div>
       </CardContent>

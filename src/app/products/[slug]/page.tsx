@@ -10,7 +10,7 @@ import { Separator } from '@/components/ui/separator';
 import { StarsRating } from '@/components/stars-rating';
 import { formatCurrency } from '@/lib/utils';
 import { useCart } from '@/hooks/use-cart';
-import { Check, Shield, Truck } from 'lucide-react';
+import { Check, Shield, Truck, XCircle } from 'lucide-react';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { ProductCard } from '@/components/product-card';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
@@ -20,6 +20,7 @@ import { doc, collection } from 'firebase/firestore';
 import { useFirestore } from '@/firebase';
 import type { Product, Image as ProductImage } from '@/lib/types';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Badge } from '@/components/ui/badge';
 
 export default function ProductDetailPage() {
   const params = useParams();
@@ -132,17 +133,30 @@ export default function ProductDetailPage() {
           
           <Separator className="my-6" />
 
-          <div className="flex items-center gap-4">
-            <Button size="lg" onClick={() => addToCart(product, quantity)}>
-              Add to Cart
-            </Button>
-          </div>
+          {product.stock > 0 ? (
+            <div className="flex items-center gap-4">
+              <Button size="lg" onClick={() => addToCart(product, quantity)}>
+                Add to Cart
+              </Button>
+            </div>
+          ) : (
+             <Button size="lg" disabled>
+                Out of Stock
+              </Button>
+          )}
           
           <div className="mt-6 space-y-3 text-sm">
-            <div className="flex items-center gap-2">
-              <Check className="h-5 w-5 text-green-500" />
-              <span>In Stock ({product.stock} available)</span>
-            </div>
+            {product.stock > 0 ? (
+               <div className="flex items-center gap-2">
+                <Check className="h-5 w-5 text-green-500" />
+                <span>In Stock ({product.stock} available)</span>
+              </div>
+            ) : (
+               <div className="flex items-center gap-2">
+                <XCircle className="h-5 w-5 text-destructive" />
+                <span className="text-destructive">Out of Stock</span>
+              </div>
+            )}
             <div className="flex items-center gap-2">
               <Truck className="h-5 w-5 text-muted-foreground" />
               <span>Ships within 2-3 business days</span>
