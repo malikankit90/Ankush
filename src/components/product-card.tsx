@@ -1,3 +1,4 @@
+
 "use client";
 
 import Image from 'next/image';
@@ -37,6 +38,10 @@ export function ProductCard({ product }: ProductCardProps) {
       removeFromCart(product.id);
     } else {
       addToCart(product);
+      // If the item is in the wishlist, remove it when adding to cart.
+      if (isInWishlist) {
+        removeFromWishlist(product.id);
+      }
     }
   };
 
