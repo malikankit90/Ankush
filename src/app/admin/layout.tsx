@@ -9,7 +9,7 @@ import { SidebarProvider, Sidebar, SidebarTrigger, SidebarContent, SidebarHeader
 import { Button } from '@/components/ui/button';
 import { Baby, LayoutDashboard, Package, Tags } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { Menu } from 'lucide-react';
 
 
@@ -23,9 +23,12 @@ function AdminMobileSidebar() {
                     <span className="sr-only">Toggle Menu</span>
                 </Button>
             </SheetTrigger>
-            <SheetContent side="left" className="w-[300px] p-0">
+            <SheetContent side="left" className="w-[300px] p-0 flex flex-col">
+                <SheetHeader className="p-4 border-b">
+                    <SheetTitle>Admin Menu</SheetTitle>
+                </SheetHeader>
                 <SidebarProvider>
-                    <Sidebar>
+                    <Sidebar className='flex flex-col h-full'>
                         <SidebarHeader>
                             <div className="flex items-center gap-2 p-2">
                                 <Button variant="ghost" size="icon" className="flex-shrink-0" asChild>
