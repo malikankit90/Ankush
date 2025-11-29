@@ -250,9 +250,11 @@ const SiteHeader = () => {
              <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="ghost" size="icon" className="rounded-full">
-                  {user ? (
+                  {loading ? (
+                    <div className="h-8 w-8 rounded-full bg-muted animate-pulse" />
+                  ) : user ? (
                     <Avatar className="h-8 w-8">
-                      <AvatarImage src={user?.photoURL ?? undefined} />
+                      <AvatarImage src={user?.photoURL ?? undefined} alt={user.displayName ?? "User"}/>
                       <AvatarFallback>{user.email?.charAt(0).toUpperCase()}</AvatarFallback>
                     </Avatar>
                   ) : (
@@ -264,19 +266,19 @@ const SiteHeader = () => {
                 {user ? (
                   <>
                     <DropdownMenuItem asChild>
-                      <Link href="/profile" className='flex items-center'>
+                      <Link href="/profile">
                         <User className="mr-2 h-4 w-4" />
                         <span>My Account</span>
                       </Link>
                     </DropdownMenuItem>
                      <DropdownMenuItem asChild>
-                      <Link href="/orders" className='flex items-center'>
+                      <Link href="/orders">
                         <ShoppingBasket className="mr-2 h-4 w-4" />
                         <span>My Orders</span>
                       </Link>
                     </DropdownMenuItem>
                     <DropdownMenuItem asChild>
-                      <Link href="/wishlist" className='flex items-center'>
+                      <Link href="/wishlist">
                         <Heart className="mr-2 h-4 w-4" />
                         <span>My Wishlist</span>
                       </Link>
@@ -288,10 +290,10 @@ const SiteHeader = () => {
                     </DropdownMenuItem>
                   </>
                 ) : (
-                  <DropdownMenuItem>
-                    <Link href="/login" className='flex items-center'>
-                      <LogIn className="mr-2 h-4 w-4" />
-                      <span>Log in</span>
+                  <DropdownMenuItem asChild>
+                    <Link href="/login">
+                        <LogIn className="mr-2 h-4 w-4" />
+                        <span>Log in</span>
                     </Link>
                   </DropdownMenuItem>
                 )}
