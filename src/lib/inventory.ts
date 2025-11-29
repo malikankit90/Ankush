@@ -1,7 +1,7 @@
 
 'use server';
 
-import { getFirestore, runTransaction, doc, increment } from 'firebase-admin/firestore';
+import { FieldValue } from 'firebase-admin/firestore';
 import { initializeFirebase as initializeAdmin } from '@/firebase/server';
 
 type Adjustment = {
@@ -18,8 +18,8 @@ export async function adjustStock(adjustments: Adjustment[]): Promise<void> {
   const { firestore } = initializeAdmin();
 
   try {
-    await runTransaction(firestore, async (transaction) => {
-      const productRefs = adjustments.map(adj => doc(firestore, 'products', adj.productId));
+    await firestore.runTransaction(async (transaction) => {
+      const productRefs = adjustments.map(adj => firestore.doc(`products/${adj.productId}`));
       const productSnapshots = await transaction.getAll(...productRefs);
 
       for (let i = 0; i < productSnapshots.length; i++) {
@@ -38,7 +38,7 @@ export async function adjustStock(adjustments: Adjustment[]): Promise<void> {
         }
         
         transaction.update(productSnapshot.ref, {
-          stock: increment(quantity)
+          stock: FieldValue.increment(quantity)
         });
       }
     });
