@@ -77,14 +77,14 @@ export function VariantSelector({ product, isOpen, onOpenChange }: VariantSelect
 
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md p-0 grid grid-rows-[auto,1fr,auto] max-h-[90vh]">
-        <DialogHeader className="p-6 pb-2 border-b">
+      <DialogContent className="sm:max-w-md p-0 flex flex-col max-h-[90vh]">
+        <DialogHeader className="p-6 pb-4 border-b">
           <DialogTitle>{product.name}</DialogTitle>
         </DialogHeader>
 
-        <ScrollArea className="px-6 py-4">
+        <div className="p-6 flex-1 overflow-y-auto">
           <div className="grid gap-4">
-            <div className="relative aspect-square w-full rounded-lg overflow-hidden bg-muted">
+            <div className="relative aspect-square w-48 mx-auto rounded-lg overflow-hidden bg-muted">
               {mainImage?.url && (
                 <Image src={mainImage.url} alt={product.name} fill className="object-cover" />
               )}
@@ -126,9 +126,9 @@ export function VariantSelector({ product, isOpen, onOpenChange }: VariantSelect
               )}
             </div>
           </div>
-        </ScrollArea>
+        </div>
 
-        <DialogFooter className="p-6 border-t flex-col items-stretch w-full">
+        <DialogFooter className="p-6 border-t mt-auto">
           <div className="w-full space-y-4">
              {selectedVariant ? (
                 <>
