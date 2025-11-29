@@ -1,3 +1,4 @@
+
 'use client';
 
 import Image from 'next/image';
@@ -79,7 +80,7 @@ export default function Home() {
                         />
                       )}
                     </div>
-                    <div className="p-4">
+                    <div className="p-4 h-24 flex items-center justify-center">
                       <h3 className="font-semibold text-center">{category.name}</h3>
                     </div>
                   </CardContent>
@@ -117,3 +118,4 @@ export default function Home() {
     </div>
   );
 }
+
