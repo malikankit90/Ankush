@@ -1,3 +1,4 @@
+
 "use client";
 
 import Image from "next/image";
@@ -46,10 +47,10 @@ export function CartItem({ item }: CartItemProps) {
           />
         )}
       </div>
-      <div className="flex-1">
+      <div className="flex-1 flex flex-col justify-between h-24">
         <div className="flex justify-between items-start">
           <div>
-            <h3 className="font-semibold text-base">{item.name}</h3>
+            <h3 className="font-semibold text-base leading-tight">{item.name}</h3>
             <p className="text-sm text-muted-foreground">{formatCurrency(item.price)}</p>
           </div>
           <Button variant="ghost" size="icon" className="h-8 w-8 flex-shrink-0" onClick={() => removeFromCart(item.id)}>
@@ -57,9 +58,9 @@ export function CartItem({ item }: CartItemProps) {
             <span className="sr-only">Remove item</span>
           </Button>
         </div>
-        <div className="mt-2 flex items-center justify-between">
+        <div className="flex flex-col sm:flex-row items-start sm:items-center sm:justify-between gap-2">
           <QuantitySelector productId={item.id} />
-          <Button variant="ghost" size="sm" onClick={handleMoveToWishlist}>
+          <Button variant="ghost" size="sm" onClick={handleMoveToWishlist} className="text-xs">
             <Heart className="mr-2 h-4 w-4" />
             Move to Wishlist
           </Button>
