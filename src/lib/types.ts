@@ -1,4 +1,5 @@
 
+
 import type { placeHolderImages } from "./placeholder-images";
 
 export type Image = {
@@ -27,7 +28,7 @@ export type Category = {
   id: string;
   name: string;
   slug: string;
-  image?: { id: string; };
+  image?: Image;
 };
 
 export type Brand = {

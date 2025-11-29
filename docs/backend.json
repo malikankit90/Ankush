@@ -181,7 +181,15 @@
       "type": "object",
       "properties": {
         "name": { "type": "string" },
-        "slug": { "type": "string" }
+        "slug": { "type": "string" },
+        "image": {
+            "type": "object",
+            "properties": {
+              "id": { "type": "string" },
+              "url": { "type": "string" },
+              "path": { "type": "string" }
+            }
+        }
       },
       "required": ["name", "slug"]
     },

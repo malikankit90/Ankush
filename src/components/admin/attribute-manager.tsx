@@ -4,7 +4,8 @@
 import { useState, useEffect } from 'react';
 import { useCollection } from 'react-firebase-hooks/firestore';
 import { collection, addDoc, updateDoc, deleteDoc, doc } from 'firebase/firestore';
-import { useFirestore } from '@/firebase';
+import { useFirestore, useStorage } from '@/firebase';
+import { ref as storageRef, uploadBytesResumable, getDownloadURL, deleteObject } from "firebase/storage";
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -20,15 +21,17 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { useToast } from '@/hooks/use-toast';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
+import type { Category } from '@/lib/types';
+import Image from 'next/image';
+import { Progress } from '../ui/progress';
+import { Label } from '../ui/label';
 
-interface Attribute {
-  id: string;
-  name: string;
+interface Attribute extends Category {
   slug?: string;
 }
 
 interface AttributeManagerProps {
-  collectionName: string;
+  collectionName: 'categories' | 'brands' | 'ageGroups';
   attributeName: string;
   attributeNamePlural: string;
 }
@@ -43,24 +46,22 @@ type FormValues = z.infer<typeof formSchema>;
 
 function AttributeForm({
   collectionName,
-  attributeName,
   editingAttribute,
   onSave,
   isSubmitting,
 }: {
   collectionName: string;
-  attributeName: string;
   editingAttribute: Attribute | null;
   onSave: (values: FormValues) => Promise<void>;
   isSubmitting: boolean;
 }) {
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
-    defaultValues: {
-      name: '',
-      slug: '',
-    },
   });
+
+  const [uploadProgress, setUploadProgress] = useState<number | null>(null);
+  const { toast } = useToast();
+  const storage = useStorage();
 
   useEffect(() => {
     if (editingAttribute) {
@@ -75,6 +76,37 @@ function AttributeForm({
       });
     }
   }, [editingAttribute, form]);
+
+  const handleImageUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file || !editingAttribute || !storage) return;
+
+    const filePath = `categories/${editingAttribute.id}/${Date.now()}_${file.name}`;
+    const fileRef = storageRef(storage, filePath);
+    const uploadTask = uploadBytesResumable(fileRef, file);
+
+    uploadTask.on('state_changed',
+      (snapshot) => {
+        const progress = (snapshot.bytesTransferred / snapshot.totalBytes) * 100;
+        setUploadProgress(progress);
+      },
+      (error) => {
+        console.error("Upload failed:", error);
+        toast({ variant: 'destructive', title: 'Upload failed', description: error.message });
+        setUploadProgress(null);
+      },
+      () => {
+        getDownloadURL(uploadTask.snapshot.ref).then((downloadURL) => {
+          const firestore = form.control.getFieldState('').formState.context?.firestore;
+          const categoryRef = doc(firestore, 'categories', editingAttribute.id);
+          updateDoc(categoryRef, { image: { url: downloadURL, path: filePath } });
+          toast({ title: 'Image uploaded!' });
+          setUploadProgress(null);
+          // Manually trigger re-render or update state if needed to show new image
+        });
+      }
+    );
+  };
 
   return (
     <Form {...form}>
@@ -107,7 +139,35 @@ function AttributeForm({
             )}
           />
         )}
-        <Button type="submit" disabled={isSubmitting}>
+
+        {collectionName === 'categories' && editingAttribute && (
+          <FormItem>
+            <FormLabel>Image</FormLabel>
+            <div className="flex items-center gap-4">
+              <div className="relative h-20 w-20 rounded-md overflow-hidden bg-muted">
+                {editingAttribute.image?.url && <Image src={editingAttribute.image.url} alt={editingAttribute.name} fill className="object-cover" />}
+              </div>
+              <div className="flex-1">
+                 <Input 
+                  id="image-upload" 
+                  type="file" 
+                  accept="image/*" 
+                  onChange={handleImageUpload} 
+                  className="text-sm"
+                  disabled={uploadProgress !== null}
+                />
+              </div>
+            </div>
+            {uploadProgress !== null && (
+              <div className="mt-2 space-y-1">
+                <p className="text-sm">Uploading...</p>
+                <Progress value={uploadProgress} />
+              </div>
+            )}
+          </FormItem>
+        )}
+
+        <Button type="submit" disabled={isSubmitting || uploadProgress !== null}>
             {isSubmitting ? 'Saving...' : 'Save'}
         </Button>
       </form>
@@ -199,7 +259,6 @@ export function AttributeManager({ collectionName, attributeName, attributeNameP
             </DialogHeader>
             <AttributeForm
                 collectionName={collectionName}
-                attributeName={attributeName}
                 editingAttribute={editingAttribute}
                 onSave={onSubmit}
                 isSubmitting={isSubmitting}
@@ -211,6 +270,7 @@ export function AttributeManager({ collectionName, attributeName, attributeNameP
         <Table>
           <TableHeader>
             <TableRow>
+              {collectionName === 'categories' && <TableHead className="w-[64px]">Image</TableHead>}
               <TableHead>Name</TableHead>
               {collectionName === 'categories' && <TableHead>Slug</TableHead>}
               <TableHead className="text-right">Actions</TableHead>
@@ -220,13 +280,20 @@ export function AttributeManager({ collectionName, attributeName, attributeNameP
             {loading ? (
               Array.from({ length: 3 }).map((_, i) => (
                 <TableRow key={i}>
-                  <TableCell colSpan={collectionName === 'categories' ? 3 : 2}>
-                    <Skeleton className="h-6 w-full" />
+                  <TableCell colSpan={collectionName === 'categories' ? 4 : 2}>
+                    <Skeleton className="h-10 w-full" />
                   </TableCell>
                 </TableRow>
               ))
             ) : attributes.map((attr) => (
               <TableRow key={attr.id}>
+                {collectionName === 'categories' && (
+                  <TableCell>
+                    <div className="relative h-10 w-10 rounded-md overflow-hidden bg-muted">
+                        {attr.image?.url && <Image src={attr.image.url} alt={attr.name} fill className="object-cover" />}
+                    </div>
+                  </TableCell>
+                )}
                 <TableCell className="font-medium">{attr.name}</TableCell>
                 {collectionName === 'categories' && <TableCell>{attr.slug}</TableCell>}
                 <TableCell className="text-right">

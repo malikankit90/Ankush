@@ -23,7 +23,7 @@ export default function Home() {
   );
 
   const [categoriesCollection] = useCollection(collection(firestore, 'categories'));
-  const categories = useMemo(() => categoriesCollection?.docs.map(doc => ({ id: doc.id, ...doc.data() as Category })) || [], [categoriesCollection]);
+  const categories = useMemo(() => categoriesCollection?.docs.map(doc => ({ id: doc.id, ...doc.data() as Omit<Category, 'id'> })) || [], [categoriesCollection]);
 
   const products = productsCollection?.docs.map(doc => ({ id: doc.id, ...doc.data() } as Product)) || getProducts();
 
@@ -68,21 +68,20 @@ export default function Home() {
         </div>
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
           {categories.slice(0, 6).map((category) => {
-            // This is a placeholder since we removed the direct image link from the category type.
-            // A more robust solution might involve adding image references back to the category documents.
-            const categoryImage = placeHolderImages.find(p => p.id.startsWith('cat-')); 
+            const categoryImage = category.image?.url || placeHolderImages.find(p => p.id.startsWith('cat-'))?.imageUrl;
+            const imageHint = category.image?.id ? placeHolderImages.find(p => p.id === category.image?.id)?.imageHint : 'category';
             return (
               <Link href={`/products?category=${category.slug}`} key={category.id}>
                 <Card className="overflow-hidden group hover:shadow-lg transition-shadow duration-300">
                   <CardContent className="p-0">
-                    <div className="relative aspect-square">
+                    <div className="relative aspect-square bg-muted">
                       {categoryImage && (
                         <Image
-                          src={categoryImage.imageUrl}
+                          src={categoryImage}
                           alt={category.name}
                           fill
                           className="object-cover group-hover:scale-105 transition-transform duration-300"
-                          data-ai-hint={categoryImage.imageHint}
+                          data-ai-hint={imageHint}
                         />
                       )}
                     </div>
