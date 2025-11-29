@@ -56,8 +56,8 @@ export function ProductCard({ product }: ProductCardProps) {
       </Button>
       <CardContent className="p-0">
         <Link href={`/products/${product.slug}`}>
-          <div className="relative aspect-[4/3] w-full overflow-hidden">
-            {image && (
+          <div className="relative aspect-[4/3] w-full overflow-hidden bg-muted">
+            {image?.url && (
               <Image
                 src={image.url}
                 alt={product.name}

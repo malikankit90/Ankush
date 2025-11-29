@@ -86,8 +86,8 @@ export default function ProductDetailPage() {
         <div className="flex flex-col gap-4">
           <Dialog>
             <DialogTrigger asChild>
-              <div className="relative aspect-square w-full rounded-lg overflow-hidden cursor-zoom-in">
-                {activeImage && (
+              <div className="relative aspect-square w-full rounded-lg overflow-hidden cursor-zoom-in bg-muted">
+                {activeImage?.url && (
                   <Image
                     src={activeImage.url}
                     alt={product.name}
@@ -99,7 +99,7 @@ export default function ProductDetailPage() {
               </div>
             </DialogTrigger>
             <DialogContent className="max-w-3xl h-auto p-0">
-               {activeImage && <Image src={activeImage.url} alt={product.name} width={1200} height={1200} className="object-contain rounded-lg" />}
+               {activeImage?.url && <Image src={activeImage.url} alt={product.name} width={1200} height={1200} className="object-contain rounded-lg" />}
             </DialogContent>
           </Dialog>
           <div className="grid grid-cols-4 gap-2">
@@ -109,12 +109,12 @@ export default function ProductDetailPage() {
                 onClick={() => setActiveImage(img)}
                 className={`relative aspect-square rounded-md overflow-hidden ring-offset-background focus:outline-none focus:ring-2 focus:ring-ring ${activeImage?.url === img.url ? 'ring-2 ring-primary' : ''}`}
               >
-                <Image
+                {img.url && <Image
                   src={img.url}
                   alt={`${product.name} thumbnail ${index + 1}`}
                   fill
                   className="object-cover"
-                />
+                />}
               </button>
             ))}
           </div>
