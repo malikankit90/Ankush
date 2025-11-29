@@ -35,19 +35,21 @@ export function VariantSelector({ product, isOpen, onOpenChange }: VariantSelect
 
   useEffect(() => {
     // Pre-select first color if available
-    if (uniqueColors.length > 0 && !selectedColor) {
+    if (isOpen && uniqueColors.length > 0 && !selectedColor) {
       setSelectedColor(uniqueColors[0]);
     }
-  }, [uniqueColors, selectedColor]);
+  }, [isOpen, uniqueColors, selectedColor]);
 
   useEffect(() => {
     // Pre-select first size if available for the selected color
-    if (availableSizes.length > 0 && !selectedSize) {
+    if (isOpen && availableSizes.length > 0 && !selectedSize) {
+      setSelectedSize(availableSizes[0]);
+    } else if (isOpen && availableSizes.length > 0 && !availableSizes.includes(selectedSize!)) {
       setSelectedSize(availableSizes[0]);
     } else if (availableSizes.length === 0) {
       setSelectedSize(undefined);
     }
-  }, [availableSizes, selectedSize]);
+  }, [isOpen, availableSizes, selectedSize]);
 
   useEffect(() => {
     // Determine the selected variant based on color and size
@@ -58,6 +60,15 @@ export function VariantSelector({ product, isOpen, onOpenChange }: VariantSelect
     });
     setSelectedVariant(variant);
   }, [selectedColor, selectedSize, product.variants, uniqueColors.length, availableSizes.length]);
+  
+  // Reset state when dialog is closed
+  useEffect(() => {
+    if (!isOpen) {
+      setSelectedColor(undefined);
+      setSelectedSize(undefined);
+      setSelectedVariant(undefined);
+    }
+  }, [isOpen])
 
   const handleAddToCart = () => {
     if (selectedVariant) {
