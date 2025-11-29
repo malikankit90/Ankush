@@ -49,19 +49,26 @@ function AttributeForm({
   editingAttribute,
   onSave,
   isSubmitting,
+  setDialogOpen
 }: {
   collectionName: string;
   editingAttribute: Attribute | null;
   onSave: (values: FormValues) => Promise<void>;
   isSubmitting: boolean;
+  setDialogOpen: (open: boolean) => void;
 }) {
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
+    defaultValues: {
+      name: '',
+      slug: ''
+    }
   });
 
   const [uploadProgress, setUploadProgress] = useState<number | null>(null);
   const { toast } = useToast();
   const storage = useStorage();
+  const firestore = useFirestore();
 
   useEffect(() => {
     if (editingAttribute) {
@@ -79,7 +86,7 @@ function AttributeForm({
 
   const handleImageUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
-    if (!file || !editingAttribute || !storage) return;
+    if (!file || !editingAttribute || !storage || !firestore) return;
 
     const filePath = `categories/${editingAttribute.id}/${Date.now()}_${file.name}`;
     const fileRef = storageRef(storage, filePath);
@@ -97,12 +104,22 @@ function AttributeForm({
       },
       () => {
         getDownloadURL(uploadTask.snapshot.ref).then((downloadURL) => {
-          const firestore = form.control.getFieldState('').formState.context?.firestore;
           const categoryRef = doc(firestore, 'categories', editingAttribute.id);
-          updateDoc(categoryRef, { image: { url: downloadURL, path: filePath } });
-          toast({ title: 'Image uploaded!' });
-          setUploadProgress(null);
-          // Manually trigger re-render or update state if needed to show new image
+          updateDoc(categoryRef, { image: { url: downloadURL, path: filePath } })
+          .then(() => {
+             toast({ title: 'Image uploaded!' });
+             setUploadProgress(null);
+             setDialogOpen(false);
+          })
+          .catch((error) => {
+            const permissionError = new FirestorePermissionError({
+                path: categoryRef.path,
+                operation: 'update',
+                requestResourceData: { image: { url: downloadURL, path: filePath } },
+            });
+            errorEmitter.emit('permission-error', permissionError);
+            setUploadProgress(null);
+          });
         });
       }
     );
@@ -262,6 +279,7 @@ export function AttributeManager({ collectionName, attributeName, attributeNameP
                 editingAttribute={editingAttribute}
                 onSave={onSubmit}
                 isSubmitting={isSubmitting}
+                setDialogOpen={setIsDialogOpen}
             />
           </DialogContent>
         </Dialog>
