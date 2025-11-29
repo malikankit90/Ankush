@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useCollection } from 'react-firebase-hooks/firestore';
 import { collection, addDoc, updateDoc, deleteDoc, doc } from 'firebase/firestore';
 import { useFirestore } from '@/firebase';
@@ -38,6 +38,84 @@ const formSchema = z.object({
   slug: z.string().optional(),
 });
 
+type FormValues = z.infer<typeof formSchema>;
+
+
+function AttributeForm({
+  collectionName,
+  attributeName,
+  editingAttribute,
+  onSave,
+  isSubmitting,
+}: {
+  collectionName: string;
+  attributeName: string;
+  editingAttribute: Attribute | null;
+  onSave: (values: FormValues) => Promise<void>;
+  isSubmitting: boolean;
+}) {
+  const form = useForm<FormValues>({
+    resolver: zodResolver(formSchema),
+    defaultValues: {
+      name: '',
+      slug: '',
+    },
+  });
+
+  useEffect(() => {
+    if (editingAttribute) {
+      form.reset({
+        name: editingAttribute.name,
+        slug: editingAttribute.slug || '',
+      });
+    } else {
+      form.reset({
+        name: '',
+        slug: '',
+      });
+    }
+  }, [editingAttribute, form]);
+
+  return (
+    <Form {...form}>
+      <form onSubmit={form.handleSubmit(onSave)} className="space-y-4">
+        <FormField
+          control={form.control}
+          name="name"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Name</FormLabel>
+              <FormControl>
+                <Input {...field} />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        {collectionName === 'categories' && (
+          <FormField
+            control={form.control}
+            name="slug"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Slug (URL)</FormLabel>
+                <FormControl>
+                  <Input {...field} placeholder="auto-generated-from-name" />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+        )}
+        <Button type="submit" disabled={isSubmitting}>
+            {isSubmitting ? 'Saving...' : 'Save'}
+        </Button>
+      </form>
+    </Form>
+  );
+}
+
+
 export function AttributeManager({ collectionName, attributeName, attributeNamePlural }: AttributeManagerProps) {
   const firestore = useFirestore();
   const { toast } = useToast();
@@ -46,20 +124,16 @@ export function AttributeManager({ collectionName, attributeName, attributeNameP
 
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingAttribute, setEditingAttribute] = useState<Attribute | null>(null);
-
-  const form = useForm<z.infer<typeof formSchema>>({
-    resolver: zodResolver(formSchema),
-    defaultValues: { name: '', slug: '' },
-  });
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handleOpenDialog = (attribute: Attribute | null = null) => {
     setEditingAttribute(attribute);
-    form.reset(attribute ? { name: attribute.name, slug: attribute.slug || '' } : { name: '', slug: '' });
     setIsDialogOpen(true);
   };
 
   const onSubmit = async (values: z.infer<typeof formSchema>) => {
     if (!firestore) return;
+    setIsSubmitting(true);
     const data: any = { name: values.name };
     if (collectionName === 'categories') {
       data.slug = values.slug || values.name.toLowerCase().replace(/\s+/g, '-');
@@ -83,6 +157,8 @@ export function AttributeManager({ collectionName, attributeName, attributeNameP
           requestResourceData: data,
         });
         errorEmitter.emit('permission-error', permissionError);
+    } finally {
+        setIsSubmitting(false);
     }
   };
 
@@ -108,47 +184,26 @@ export function AttributeManager({ collectionName, attributeName, attributeNameP
             <CardTitle>{attributeNamePlural}</CardTitle>
             <CardDescription>Add, edit, or remove {attributeNamePlural.toLowerCase()}.</CardDescription>
         </div>
-        <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+        <Dialog open={isDialogOpen} onOpenChange={(open) => {
+            setIsDialogOpen(open);
+            if (!open) setEditingAttribute(null);
+        }}>
           <DialogTrigger asChild>
             <Button onClick={() => handleOpenDialog()}>
               <PlusCircle className="mr-2 h-4 w-4" /> Add New
             </Button>
           </DialogTrigger>
           <DialogContent>
-            <DialogTitle>{editingAttribute ? 'Edit' : 'Add'} {attributeName}</DialogTitle>
-            <Form {...form}>
-              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-                <FormField
-                  control={form.control}
-                  name="name"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Name</FormLabel>
-                      <FormControl>
-                        <Input {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                {collectionName === 'categories' && (
-                  <FormField
-                    control={form.control}
-                    name="slug"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Slug (URL)</FormLabel>
-                        <FormControl>
-                          <Input {...field} placeholder="auto-generated-from-name" />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                )}
-                <Button type="submit" disabled={form.formState.isSubmitting}>Save</Button>
-              </form>
-            </Form>
+            <DialogHeader>
+                <DialogTitle>{editingAttribute ? 'Edit' : 'Add'} {attributeName}</DialogTitle>
+            </DialogHeader>
+            <AttributeForm
+                collectionName={collectionName}
+                attributeName={attributeName}
+                editingAttribute={editingAttribute}
+                onSave={onSubmit}
+                isSubmitting={isSubmitting}
+            />
           </DialogContent>
         </Dialog>
       </CardHeader>
