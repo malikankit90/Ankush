@@ -1,10 +1,10 @@
 
 "use client";
 
-import { useState, use } from 'react';
+import { useState } from 'react';
 import Image from 'next/image';
-import { reviews as allReviews, getProducts } from '@/lib/data';
-import { notFound } from 'next/navigation';
+import { reviews as allReviews } from '@/lib/data';
+import { notFound, useParams } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { StarsRating } from '@/components/stars-rating';
@@ -12,42 +12,37 @@ import { formatCurrency } from '@/lib/utils';
 import { useCart } from '@/hooks/use-cart';
 import { Check, Shield, Truck } from 'lucide-react';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
-import { placeHolderImages } from '@/lib/placeholder-images';
 import { ProductCard } from '@/components/product-card';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Dialog, DialogContent, DialogTrigger } from '@/components/ui/dialog';
-import { useDocument } from 'react-firebase-hooks/firestore';
-import { doc } from 'firebase/firestore';
+import { useDocument, useCollection } from 'react-firebase-hooks/firestore';
+import { doc, collection } from 'firebase/firestore';
 import { useFirestore } from '@/firebase';
-import type { Product } from '@/lib/types';
+import type { Product, Image as ProductImage } from '@/lib/types';
 import { Skeleton } from '@/components/ui/skeleton';
-import { useCollection } from 'react-firebase-hooks/firestore';
-import { collection } from 'firebase/firestore';
 
-export default function ProductDetailPage({ params }: { params: { slug: string } }) {
-  const { slug } = params;
+export default function ProductDetailPage() {
+  const params = useParams();
+  const slug = params.slug as string;
   const { addToCart } = useCart();
   const [quantity, setQuantity] = useState(1);
   const firestore = useFirestore();
 
-  // This is not efficient, but it's the only way to get a single document by a field other than ID with react-firebase-hooks.
-  // For a real app, you should have a better way to query, or denormalize data.
   const [productsCollection, productsLoading] = useCollection(collection(firestore, 'products'));
   const productDoc = productsCollection?.docs.find(doc => doc.data().slug === slug);
-
   const product = productDoc ? { id: productDoc.id, ...productDoc.data() } as Product : undefined;
 
-  const [activeImage, setActiveImage] = useState(product?.images[0]);
+  const [activeImage, setActiveImage] = useState<ProductImage | undefined>(product?.images[0]);
 
   const productReviews = allReviews.filter(r => r.productId === product?.id);
 
-  const [recommendedProductsCollection, recommendedProductsLoading] = useCollection(collection(firestore, 'products'));
+  const [recommendedProductsCollection] = useCollection(collection(firestore, 'products'));
   const recommendedProducts = recommendedProductsCollection?.docs
     .map(doc => ({ id: doc.id, ...doc.data() } as Product))
     .filter(p => p.category === product?.category && p.id !== product?.id)
     .slice(0, 4) || [];
 
-  if (productsLoading) {
+   if (productsLoading) {
     return (
       <div className="container mx-auto px-4 py-8">
         <div className="grid md:grid-cols-2 gap-8 lg:gap-12">
@@ -74,20 +69,16 @@ export default function ProductDetailPage({ params }: { params: { slug: string }
   }
   
   if (!product) {
-    // Wait for loading to finish before showing not found
     if (!productsLoading) {
       notFound();
     }
-    return null; // or a loading skeleton
+    return null;
   }
 
-  // setActiveImage may be called before product is loaded
   if (product && !activeImage) {
     setActiveImage(product.images[0]);
   }
   
-  const activeImageDetails = activeImage ? placeHolderImages.find(p => p.id === activeImage.id) : null;
-
   return (
     <div className="container mx-auto px-4 py-8">
       <div className="grid md:grid-cols-2 gap-8 lg:gap-12">
@@ -96,41 +87,36 @@ export default function ProductDetailPage({ params }: { params: { slug: string }
           <Dialog>
             <DialogTrigger asChild>
               <div className="relative aspect-square w-full rounded-lg overflow-hidden cursor-zoom-in">
-                {activeImageDetails && (
+                {activeImage && (
                   <Image
-                    src={activeImageDetails.imageUrl}
+                    src={activeImage.url}
                     alt={product.name}
                     fill
                     className="object-cover"
                     sizes="(max-width: 768px) 100vw, 50vw"
-                    data-ai-hint={activeImageDetails.imageHint}
                   />
                 )}
               </div>
             </DialogTrigger>
             <DialogContent className="max-w-3xl h-auto p-0">
-               {activeImageDetails && <Image src={activeImageDetails.imageUrl} alt={product.name} width={1200} height={1200} className="object-contain rounded-lg" />}
+               {activeImage && <Image src={activeImage.url} alt={product.name} width={1200} height={1200} className="object-contain rounded-lg" />}
             </DialogContent>
           </Dialog>
           <div className="grid grid-cols-4 gap-2">
-            {product.images.map((img) => {
-              const imageDetails = placeHolderImages.find(p => p.id === img.id);
-              return imageDetails ? (
-                <button
-                  key={img.id}
-                  onClick={() => setActiveImage(img)}
-                  className={`relative aspect-square rounded-md overflow-hidden ring-offset-background focus:outline-none focus:ring-2 focus:ring-ring ${activeImage?.id === img.id ? 'ring-2 ring-primary' : ''}`}
-                >
-                  <Image
-                    src={imageDetails.imageUrl}
-                    alt={`${product.name} thumbnail`}
-                    fill
-                    className="object-cover"
-                    data-ai-hint={imageDetails.imageHint}
-                  />
-                </button>
-              ) : null;
-            })}
+            {product.images.map((img, index) => (
+              <button
+                key={img.url + index}
+                onClick={() => setActiveImage(img)}
+                className={`relative aspect-square rounded-md overflow-hidden ring-offset-background focus:outline-none focus:ring-2 focus:ring-ring ${activeImage?.url === img.url ? 'ring-2 ring-primary' : ''}`}
+              >
+                <Image
+                  src={img.url}
+                  alt={`${product.name} thumbnail ${index + 1}`}
+                  fill
+                  className="object-cover"
+                />
+              </button>
+            ))}
           </div>
         </div>
 
@@ -207,7 +193,6 @@ export default function ProductDetailPage({ params }: { params: { slug: string }
       <div className="mt-16 lg:mt-24">
         <h2 className="text-2xl font-bold text-center mb-8">You Might Also Like</h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-          {/* This is where AI-powered recommendations would be displayed. */}
           {recommendedProducts.map(recProduct => (
             <ProductCard key={recProduct.id} product={recProduct} />
           ))}

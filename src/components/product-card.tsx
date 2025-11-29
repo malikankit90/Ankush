@@ -10,7 +10,6 @@ import { formatCurrency, cn } from '@/lib/utils';
 import { StarsRating } from './stars-rating';
 import { useCart } from '@/hooks/use-cart';
 import { ShoppingCart, Heart, Minus } from 'lucide-react';
-import { placeHolderImages } from '@/lib/placeholder-images';
 import { useWishlist } from '@/hooks/use-wishlist';
 
 interface ProductCardProps {
@@ -20,7 +19,7 @@ interface ProductCardProps {
 export function ProductCard({ product }: ProductCardProps) {
   const { addToCart, removeFromCart, cartItems } = useCart();
   const { wishlist, addToWishlist, removeFromWishlist } = useWishlist();
-  const image = placeHolderImages.find(p => p.id === product.images[0].id);
+  const image = product.images?.[0];
 
   const isInWishlist = wishlist.some(item => item.productId === product.id);
   const isInCart = cartItems.some(item => item.id === product.id);
@@ -38,7 +37,6 @@ export function ProductCard({ product }: ProductCardProps) {
       removeFromCart(product.id);
     } else {
       addToCart(product);
-      // If the item is in the wishlist, remove it when adding to cart.
       if (isInWishlist) {
         removeFromWishlist(product.id);
       }
@@ -61,12 +59,11 @@ export function ProductCard({ product }: ProductCardProps) {
           <div className="relative aspect-[4/3] w-full overflow-hidden">
             {image && (
               <Image
-                src={image.imageUrl}
+                src={image.url}
                 alt={product.name}
                 fill
                 className="object-cover transition-transform duration-300 group-hover:scale-105"
                 sizes="(max-width: 768px) 50vw, (max-width: 1200px) 33vw, 25vw"
-                data-ai-hint={image.imageHint}
               />
             )}
           </div>

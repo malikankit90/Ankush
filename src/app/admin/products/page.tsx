@@ -11,7 +11,6 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { useToast } from '@/hooks/use-toast';
 import type { Product } from '@/lib/types';
 import Image from 'next/image';
-import { placeHolderImages } from '@/lib/placeholder-images';
 import { formatCurrency } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -71,7 +70,7 @@ export default function AdminProductsPage() {
 
     return (
         <div className="space-y-6">
-            <div className="flex justify-between items-start">
+            <div className="flex flex-col sm:flex-row justify-between items-start gap-4">
                 <div>
                     <h1 className="text-3xl font-bold">Products</h1>
                     <p className="text-muted-foreground">Manage your store's products.</p>
@@ -105,12 +104,12 @@ export default function AdminProductsPage() {
                                 </TableRow>
                             ) : products.length > 0 ? (
                                 products.map(product => {
-                                    const image = placeHolderImages.find(p => p.id === product.images[0]?.id);
+                                    const image = product.images?.[0];
                                     return (
                                         <TableRow key={product.id}>
                                             <TableCell>
                                                 <div className="relative h-12 w-12 rounded-md overflow-hidden bg-muted">
-                                                    {image && <Image src={image.imageUrl} alt={product.name} fill className="object-cover" />}
+                                                    {image && <Image src={image.url} alt={product.name} fill className="object-cover" />}
                                                 </div>
                                             </TableCell>
                                             <TableCell className="font-medium">{product.name}</TableCell>

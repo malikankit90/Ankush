@@ -1,3 +1,4 @@
+
 {
   "entities": {
     "user": {
@@ -75,10 +76,18 @@
         "ageGroup": { "type": "string" },
         "rating": { "type": "number" },
         "reviewCount": { "type": "number" },
-        "images": { "type": "array", "items": { "type": "object", "properties": { "id": { "type": "string" } } } },
+        "images": { "type": "array", "items": {
+          "type": "object",
+          "properties": {
+            "id": { "type": "string" },
+            "url": { "type": "string" },
+            "path": { "type": "string" }
+          },
+          "required": ["url"]
+        } },
         "stock": { "type": "number" }
       },
-      "required": ["slug", "name", "price", "category", "brand", "stock"]
+      "required": ["slug", "name", "price", "category", "brand", "stock", "images"]
     },
     "wishlistItem": {
       "title": "Wishlist Item",

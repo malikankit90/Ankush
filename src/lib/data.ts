@@ -1,4 +1,6 @@
-import type { Product, Category, Brand, AgeGroup, Review } from './types';
+
+import type { Product, Category, Brand, AgeGroup, Review, Image } from './types';
+import { placeHolderImages } from './placeholder-images';
 
 export const categories: Category[] = [
   { id: '1', name: 'Newborn Essentials', slug: 'newborn-essentials', image: { id: 'cat-newborn' } },
@@ -24,6 +26,16 @@ export const ageGroups: AgeGroup[] = [
     { id: '5', name: 'Maternity' },
 ];
 
+const getImage = (id: string): Image => {
+  const placeholder = placeHolderImages.find(p => p.id === id);
+  if (!placeholder) {
+    // Fallback for safety, though this should not happen with correct data.
+    return { id, url: 'https://placehold.co/800x600', path: '' };
+  }
+  return { id, url: placeholder.imageUrl, path: '' };
+};
+
+
 export const products: Product[] = [
   {
     id: '1',
@@ -37,7 +49,7 @@ export const products: Product[] = [
     ageGroup: 'Infant (3-12m)',
     rating: 4.8,
     reviewCount: 150,
-    images: [{ id: 'stroller-1' }, { id: 'stroller-2' }],
+    images: [getImage('stroller-1'), getImage('stroller-2')],
     stock: 15,
   },
   {
@@ -52,7 +64,7 @@ export const products: Product[] = [
     ageGroup: 'Newborn (0-3m)',
     rating: 4.9,
     reviewCount: 320,
-    images: [{ id: 'onesie-1' }, { id: 'onesie-2' }],
+    images: [getImage('onesie-1'), getImage('onesie-2')],
     stock: 50,
   },
   {
@@ -67,7 +79,7 @@ export const products: Product[] = [
     ageGroup: 'Infant (3-12m)',
     rating: 4.7,
     reviewCount: 890,
-    images: [{ id: 'ducky-1' }],
+    images: [getImage('ducky-1')],
     stock: 200,
   },
   {
@@ -82,7 +94,7 @@ export const products: Product[] = [
     ageGroup: 'Newborn (0-3m)',
     rating: 4.9,
     reviewCount: 98,
-    images: [{ id: 'crib-1' }],
+    images: [getImage('crib-1')],
     stock: 10,
   },
   {
@@ -97,7 +109,7 @@ export const products: Product[] = [
     ageGroup: 'Maternity',
     rating: 4.6,
     reviewCount: 75,
-    images: [{ id: 'maternity-dress-1' }],
+    images: [getImage('maternity-dress-1')],
     stock: 30,
   },
   {
@@ -112,7 +124,7 @@ export const products: Product[] = [
     ageGroup: 'Toddler (1-3y)',
     rating: 4.8,
     reviewCount: 250,
-    images: [{ id: 'blocks-1' }],
+    images: [getImage('blocks-1')],
     stock: 80,
   },
   {
@@ -127,7 +139,7 @@ export const products: Product[] = [
     ageGroup: 'Newborn (0-3m)',
     rating: 4.7,
     reviewCount: 540,
-    images: [{ id: 'baby-bottle-1' }],
+    images: [getImage('baby-bottle-1')],
     stock: 120,
   },
   {
@@ -142,7 +154,7 @@ export const products: Product[] = [
     ageGroup: 'Newborn (0-3m)',
     rating: 4.9,
     reviewCount: 1200,
-    images: [{ id: 'massaging-cream-1' }],
+    images: [getImage('massaging-cream-1')],
     stock: 300,
   },
   {
@@ -157,7 +169,7 @@ export const products: Product[] = [
     ageGroup: 'Toddler (1-3y)',
     rating: 4.6,
     reviewCount: 180,
-    images: [{ id: 'kids-sneakers-1' }],
+    images: [getImage('kids-sneakers-1')],
     stock: 60,
   },
   {
@@ -172,7 +184,7 @@ export const products: Product[] = [
     ageGroup: 'Infant (3-12m)',
     rating: 4.9,
     reviewCount: 410,
-    images: [{ id: 'picture-book-1' }],
+    images: [getImage('picture-book-1')],
     stock: 150,
   },
   {
@@ -187,7 +199,7 @@ export const products: Product[] = [
     ageGroup: 'Infant (3-12m)',
     rating: 4.9,
     reviewCount: 210,
-    images: [{ id: 'car-seat-1' }],
+    images: [getImage('car-seat-1')],
     stock: 25,
   },
   {
@@ -202,7 +214,7 @@ export const products: Product[] = [
     ageGroup: 'Infant (3-12m)',
     rating: 4.7,
     reviewCount: 130,
-    images: [{ id: 'high-chair-1' }],
+    images: [getImage('high-chair-1')],
     stock: 20,
   },
 ];

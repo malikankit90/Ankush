@@ -1,4 +1,11 @@
+
 import type { placeHolderImages } from "./placeholder-images";
+
+export type Image = {
+  id?: string; // for placeholder images
+  url: string; // for all images
+  path?: string; // for uploaded images, to delete from storage
+};
 
 export type Product = {
   id: string;
@@ -12,7 +19,7 @@ export type Product = {
   ageGroup: string;
   rating: number;
   reviewCount: number;
-  images: { id: string; }[];
+  images: Image[];
   stock: number;
 };
 
@@ -43,10 +50,9 @@ export type Review = {
   date: string;
 };
 
-export type CartItem = {
-  id: string;
+export type CartItem = Product & {
   quantity: number;
-} & Product;
+};
 
 export type OrderItem = {
   id: string;

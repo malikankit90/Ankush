@@ -19,9 +19,10 @@ import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
-import { useFirestore } from '@/firebase';
+import { useFirestore, useStorage } from '@/firebase';
 import { doc, updateDoc, collection, addDoc, deleteDoc } from 'firebase/firestore';
-import type { Product } from '@/lib/types';
+import { ref as storageRef, uploadBytesResumable, getDownloadURL, deleteObject } from "firebase/storage";
+import type { Product, Image as ProductImage } from '@/lib/types';
 import { categories, brands, ageGroups } from '@/lib/data';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { errorEmitter } from '@/firebase/error-emitter';
@@ -29,10 +30,10 @@ import { FirestorePermissionError } from '@/firebase/errors';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { Separator } from '@/components/ui/separator';
 import Image from 'next/image';
-import { placeHolderImages } from '@/lib/placeholder-images';
-import { Trash2, GripVertical } from 'lucide-react';
-import { ScrollArea } from '@/components/ui/scroll-area';
+import { Trash2, GripVertical, UploadCloud } from 'lucide-react';
 import { Label } from '@/components/ui/label';
+import { Progress } from '@/components/ui/progress';
+import { useState } from 'react';
 
 const formSchema = z.object({
   name: z.string().min(2, 'Name must be at least 2 characters.'),
@@ -44,7 +45,11 @@ const formSchema = z.object({
   brand: z.string().min(1, 'Brand is required.'),
   ageGroup: z.string().min(1, 'Age group is required.'),
   features: z.array(z.string()).min(1, 'At least one feature is required.'),
-  images: z.array(z.object({ id: z.string() })).min(1, 'At least one image is required.'),
+  images: z.array(z.object({
+    id: z.string().optional(),
+    url: z.string().url(),
+    path: z.string().optional(),
+  })).min(1, 'At least one image is required.'),
 });
 
 type ProductFormValues = z.infer<typeof formSchema>;
@@ -57,7 +62,9 @@ export function ProductForm({ product }: ProductFormProps) {
   const { toast } = useToast();
   const router = useRouter();
   const firestore = useFirestore();
+  const storage = useStorage();
   const isEditMode = !!product;
+  const [uploadProgress, setUploadProgress] = useState<number | null>(null);
 
   const form = useForm<ProductFormValues>({
     resolver: zodResolver(formSchema),
@@ -81,10 +88,56 @@ export function ProductForm({ product }: ProductFormProps) {
         },
   });
 
-  const { fields, append, remove } = useFieldArray({
+  const { fields, append, remove, move } = useFieldArray({
     control: form.control,
     name: "images"
   });
+
+  const handleImageUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file || !product || !storage) return;
+
+    const filePath = `products/${product.id}/${Date.now()}_${file.name}`;
+    const fileRef = storageRef(storage, filePath);
+    const uploadTask = uploadBytesResumable(fileRef, file);
+
+    uploadTask.on('state_changed',
+      (snapshot) => {
+        const progress = (snapshot.bytesTransferred / snapshot.totalBytes) * 100;
+        setUploadProgress(progress);
+      },
+      (error) => {
+        console.error("Upload failed:", error);
+        toast({ variant: 'destructive', title: 'Upload failed', description: error.message });
+        setUploadProgress(null);
+      },
+      () => {
+        getDownloadURL(uploadTask.snapshot.ref).then((downloadURL) => {
+          append({ url: downloadURL, path: filePath });
+          toast({ title: 'Image uploaded!' });
+          setUploadProgress(null);
+        });
+      }
+    );
+  };
+  
+  const removeImage = async (index: number) => {
+    const image = fields[index];
+    if (image.path && storage) {
+      try {
+        await deleteObject(storageRef(storage, image.path));
+      } catch (error: any) {
+        // If file doesn't exist, we can ignore the error
+        if (error.code !== 'storage/object-not-found') {
+          console.error("Failed to delete image from storage", error);
+          toast({ variant: 'destructive', title: 'Deletion failed', description: 'Could not remove image from storage.'});
+          return; // Stop if we can't delete from storage
+        }
+      }
+    }
+    remove(index);
+  };
+
 
   const onSubmit = async (values: ProductFormValues) => {
     if (!firestore) return;
@@ -95,9 +148,8 @@ export function ProductForm({ product }: ProductFormProps) {
         await updateDoc(productRef, values);
         toast({ title: 'Product Updated', description: `${values.name} has been updated.` });
         router.push('/admin/products');
-        router.refresh(); // Refresh to show changes
+        router.refresh();
       } else {
-        // Create mode - not implemented in this form, but here for future use
         const productsRef = collection(firestore, 'products');
         await addDoc(productsRef, values);
         toast({ title: 'Product Created', description: `${values.name} has been created.` });
@@ -116,10 +168,23 @@ export function ProductForm({ product }: ProductFormProps) {
   };
 
   const handleDeleteProduct = async () => {
-    if (!firestore || !product) return;
+    if (!firestore || !product || !storage) return;
 
     try {
+      // Delete all images from storage first
+      const deletePromises = product.images.map(image => {
+        if (image.path) {
+          return deleteObject(storageRef(storage, image.path)).catch(err => {
+             if (err.code !== 'storage/object-not-found') throw err;
+          });
+        }
+        return Promise.resolve();
+      });
+      await Promise.all(deletePromises);
+      
+      // Then delete the product document
       await deleteDoc(doc(firestore, 'products', product.id));
+      
       toast({ title: 'Product Deleted', description: `${product.name} has been permanently deleted.` });
       router.push('/admin/products');
     } catch (error) {
@@ -131,8 +196,6 @@ export function ProductForm({ product }: ProductFormProps) {
       errorEmitter.emit('permission-error', permissionError);
     }
   }
-
-  const selectedImageIds = form.watch('images').map(img => img.id);
 
   return (
     <Form {...form}>
@@ -310,44 +373,45 @@ export function ProductForm({ product }: ProductFormProps) {
                     <CardTitle>Images</CardTitle>
                     <FormMessage>{form.formState.errors.images?.root?.message}</FormMessage>
                 </CardHeader>
-                <CardContent>
-                    <div className="space-y-4">
-                        <div className="space-y-2">
-                            <Label>Selected Images</Label>
-                             <div className="space-y-2">
-                                {fields.map((field, index) => {
-                                    const image = placeHolderImages.find(p => p.id === field.id);
-                                    return (
-                                    <div key={field.id} className="flex items-center gap-2 p-2 border rounded-md">
-                                        <GripVertical className="h-5 w-5 text-muted-foreground" />
-                                        <div className="relative h-10 w-10 rounded-md overflow-hidden">
-                                        {image && <Image src={image.imageUrl} alt={image.description} fill className="object-cover" />}
-                                        </div>
-                                        <p className="text-sm flex-1 truncate">{image?.description}</p>
-                                        <Button variant="ghost" size="icon" onClick={() => remove(index)}>
-                                            <Trash2 className="h-4 w-4 text-destructive" />
-                                        </Button>
-                                    </div>
-                                    )
-                                })}
-                            </div>
-                        </div>
-                        <Separator/>
-                        <div>
-                            <Label>Available Images</Label>
-                            <ScrollArea className="h-48 mt-2">
-                                <div className="grid grid-cols-4 gap-2">
-                                    {placeHolderImages.map(image => (
-                                        !selectedImageIds.includes(image.id) && (
-                                            <button key={image.id} type="button" onClick={() => append({ id: image.id })} className="relative aspect-square rounded-md overflow-hidden ring-offset-background focus:outline-none focus:ring-2 focus:ring-ring">
-                                                <Image src={image.imageUrl} alt={image.description} fill className="object-cover" />
-                                            </button>
-                                        )
-                                    ))}
-                                </div>
-                            </ScrollArea>
-                        </div>
+                <CardContent className="space-y-4">
+                  <div>
+                      <Label>Product Images</Label>
+                       <div className="space-y-2 mt-2">
+                          {fields.map((field, index) => (
+                          <div key={field.id} className="flex items-center gap-2 p-2 border rounded-md bg-muted/50">
+                              <GripVertical className="h-5 w-5 text-muted-foreground cursor-grab" />
+                              <div className="relative h-12 w-12 rounded-md overflow-hidden">
+                                <Image src={field.url} alt={`Product image ${index + 1}`} fill className="object-cover" />
+                              </div>
+                              <p className="text-sm flex-1 truncate">{field.path ? field.path.split('/').pop() : 'Placeholder Image'}</p>
+                              <Button variant="ghost" size="icon" onClick={() => removeImage(index)}>
+                                  <Trash2 className="h-4 w-4 text-destructive" />
+                              </Button>
+                          </div>
+                          ))}
+                      </div>
+                  </div>
+                  <Separator />
+                   <div>
+                    <Label htmlFor="image-upload" className={!isEditMode ? 'text-muted-foreground' : ''}>Upload New Image</Label>
+                    <div className="mt-2">
+                        <Input 
+                          id="image-upload" 
+                          type="file" 
+                          accept="image/*" 
+                          onChange={handleImageUpload} 
+                          className="text-sm"
+                          disabled={!isEditMode || uploadProgress !== null}
+                        />
+                        {!isEditMode && <p className="text-xs text-muted-foreground mt-1">Please save the product first to enable image uploads.</p>}
                     </div>
+                    {uploadProgress !== null && (
+                      <div className="mt-2 space-y-1">
+                        <p className="text-sm">Uploading...</p>
+                        <Progress value={uploadProgress} />
+                      </div>
+                    )}
+                   </div>
                 </CardContent>
             </Card>
           </div>
@@ -362,7 +426,7 @@ export function ProductForm({ product }: ProductFormProps) {
                 <AlertDialogHeader>
                   <AlertDialogTitle>Are you sure?</AlertDialogTitle>
                   <AlertDialogDescription>
-                    This action cannot be undone. This will permanently delete the product from the database.
+                    This action cannot be undone. This will permanently delete the product and all its images from storage.
                   </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>

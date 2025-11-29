@@ -19,7 +19,6 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { useCart } from '@/hooks/use-cart';
 import { formatCurrency } from '@/lib/utils';
 import Image from 'next/image';
-import { placeHolderImages } from '@/lib/placeholder-images';
 import { useRouter } from 'next/navigation';
 import { useToast } from '@/hooks/use-toast';
 import Link from 'next/link';
@@ -148,8 +147,7 @@ export default function CheckoutPage() {
       name: item.name,
       price: item.price,
       quantity: item.quantity,
-      image: placeHolderImages.find((p) => p.id === item.images[0]?.id)
-        ?.imageUrl,
+      image: item.images?.[0]?.url,
     }));
 
     // The address in the order should not have `id` or `isDefault`
@@ -365,15 +363,13 @@ export default function CheckoutPage() {
           <Card>
             <CardContent className="p-4 space-y-4">
               {cartItems.map((item) => {
-                const image = placeHolderImages.find(
-                  (p) => p.id === item.images[0].id
-                );
+                const image = item.images?.[0];
                 return (
                   <div key={item.id} className="flex items-center gap-4">
-                    <div className="relative h-16 w-16 rounded-md overflow-hidden">
+                    <div className="relative h-16 w-16 rounded-md overflow-hidden bg-muted">
                       {image && (
                         <Image
-                          src={image.imageUrl}
+                          src={image.url}
                           alt={item.name}
                           fill
                           className="object-cover"

@@ -1,11 +1,14 @@
+
 import {initializeApp, getApp, getApps, type FirebaseApp} from 'firebase/app';
 import {getAuth, type Auth} from 'firebase/auth';
 import {getFirestore, type Firestore} from 'firebase/firestore';
+import { getStorage, type FirebaseStorage } from 'firebase/storage';
 import {firebaseConfig} from './config';
 
 let app: FirebaseApp;
 let auth: Auth;
 let firestore: Firestore;
+let storage: FirebaseStorage;
 
 function initializeFirebase() {
   if (getApps().length === 0) {
@@ -15,7 +18,8 @@ function initializeFirebase() {
   }
   auth = getAuth(app);
   firestore = getFirestore(app);
-  return {app, auth, firestore};
+  storage = getStorage(app);
+  return {app, auth, firestore, storage};
 }
 
 // Export the initialization function

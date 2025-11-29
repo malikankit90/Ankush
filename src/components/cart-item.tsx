@@ -5,7 +5,6 @@ import Image from "next/image";
 import { useCart } from "@/hooks/use-cart";
 import type { CartItem as CartItemType } from "@/lib/types";
 import { formatCurrency } from "@/lib/utils";
-import { placeHolderImages } from "@/lib/placeholder-images";
 import { QuantitySelector } from "./quantity-selector";
 import { Button } from "./ui/button";
 import { X, Heart, Trash2 } from "lucide-react";
@@ -21,7 +20,7 @@ export function CartItem({ item, isSheet = false }: CartItemProps) {
   const { removeFromCart } = useCart();
   const { addToWishlist, wishlist } = useWishlist();
   const { toast } = useToast();
-  const image = placeHolderImages.find(p => p.id === item.images[0].id);
+  const image = item.images?.[0];
 
   const handleMoveToWishlist = () => {
     // Check if already in wishlist to avoid duplicates and unnecessary function calls
@@ -38,14 +37,13 @@ export function CartItem({ item, isSheet = false }: CartItemProps) {
   if (isSheet) {
     return (
        <div className="flex items-start gap-4">
-        <div className="relative h-20 w-20 rounded-md overflow-hidden flex-shrink-0">
+        <div className="relative h-20 w-20 rounded-md overflow-hidden flex-shrink-0 bg-muted">
           {image && (
             <Image
-              src={image.imageUrl}
+              src={image.url}
               alt={item.name}
               fill
               className="object-cover"
-              data-ai-hint={image.imageHint}
             />
           )}
         </div>
@@ -74,14 +72,13 @@ export function CartItem({ item, isSheet = false }: CartItemProps) {
 
   return (
     <div className="flex items-start gap-4">
-      <div className="relative h-24 w-24 rounded-md overflow-hidden flex-shrink-0">
+      <div className="relative h-24 w-24 rounded-md overflow-hidden flex-shrink-0 bg-muted">
         {image && (
           <Image
-            src={image.imageUrl}
+            src={image.url}
             alt={item.name}
             fill
             className="object-cover"
-            data-ai-hint={image.imageHint}
           />
         )}
       </div>
