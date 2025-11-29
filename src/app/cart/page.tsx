@@ -16,16 +16,17 @@ export default function CartPage() {
     <div className="container mx-auto px-4 py-8">
       <h1 className="text-3xl font-bold mb-6">Your Cart</h1>
       {itemCount > 0 ? (
-        <div className="grid md:grid-cols-3 gap-8">
+        <div className="grid md:grid-cols-3 gap-8 items-start">
           <div className="md:col-span-2">
             <Card>
-              <CardContent className="p-6 space-y-6">
+              <CardContent className="p-0">
+                <div className="divide-y">
                 {cartItems.map((item) => (
-                  <div key={item.id}>
+                  <div key={item.id} className="p-6">
                     <CartItem item={item} />
-                    <Separator className="mt-6" />
                   </div>
                 ))}
+                </div>
               </CardContent>
             </Card>
           </div>
