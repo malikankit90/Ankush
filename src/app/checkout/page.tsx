@@ -198,10 +198,9 @@ export default function CheckoutPage() {
       if (error.message.includes('Not enough stock')) {
         toast({
           variant: 'destructive',
-          title: 'Order Failed',
-          description: error.message,
+          title: 'Out of Stock',
+          description: "One of the items in your cart is no longer available. Please review your cart and try again.",
         });
-        // We don't cancel the order here because it was never created if stock check failed
         return;
       }
 
@@ -440,5 +439,3 @@ export default function CheckoutPage() {
     </div>
   );
 }
-
-    
