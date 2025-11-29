@@ -53,8 +53,6 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     const cartRef = collection(firestore, `users/${uid}/cart`);
     const batch = writeBatch(firestore);
     
-    // To prevent duplicates, we can fetch the remote cart first, but for simplicity, we'll overwrite.
-    // A more robust implementation might merge quantities.
     localCart.forEach(item => {
       const docRef = doc(cartRef, item.id);
       batch.set(docRef, item);
@@ -65,41 +63,45 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
       localStorage.removeItem(LOCAL_STORAGE_CART_KEY);
     } catch (e) {
       console.error("Failed to merge local cart to firestore", e);
+       errorEmitter.emit('permission-error', new FirestorePermissionError({
+        path: cartRef.path,
+        operation: 'create',
+        requestResourceData: localCart
+      }));
     }
   }, [firestore]);
 
 
   useEffect(() => {
+    let unsubscribe = () => {};
+
     if (user && firestore) {
       setLoading(true);
-      // User is logged in, sync with Firestore
+      
       mergeAndClearLocalCart(user.uid).then(() => {
         const cartRef = collection(firestore, `users/${user.uid}/cart`);
-        const q = query(cartRef);
-        const unsubscribe = onSnapshot(q, (snapshot) => {
+        unsubscribe = onSnapshot(cartRef, (snapshot) => {
             const items = snapshot.docs.map(doc => doc.data() as CartItem);
             setCartItems(items);
             setLoading(false);
         }, (error) => {
             console.error("Error syncing cart from Firestore:", error);
-            const permissionError = new FirestorePermissionError({
-                path: `users/${user.uid}/cart`,
+            errorEmitter.emit('permission-error', new FirestorePermissionError({
+                path: cartRef.path,
                 operation: 'list',
-            });
-            errorEmitter.emit('permission-error', permissionError);
+            }));
             setLoading(false);
         });
-        return unsubscribe;
       });
     } else {
-      // User is not logged in, use localStorage
       setCartItems(getInitialLocalCart());
       setLoading(false);
     }
+
+    return () => unsubscribe();
   }, [user, firestore, mergeAndClearLocalCart]);
   
   useEffect(() => {
-    // Save to localStorage only if user is not logged in
     if (!user) {
        try {
          localStorage.setItem(LOCAL_STORAGE_CART_KEY, JSON.stringify(cartItems));
@@ -111,46 +113,54 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
 
 
   const addToCart = (product: Product, quantity: number = 1, variant: ProductVariant) => {
-    const cartItemId = `${product.id}-${variant.sku}`;
-    
-    const newItem: CartItem = {
-        id: cartItemId,
-        productId: product.id,
-        name: product.name,
-        quantity,
-        price: variant.price,
-        image: product.images?.[0],
-        sku: variant.sku,
-        color: variant.color,
-        ageGroup: variant.ageGroup,
-    };
+    if (!user && !firestore) {
+        // Handle anonymous user
+        const cartItemId = `${product.id}-${variant.sku}`;
+        const newItem: CartItem = {
+            id: cartItemId,
+            productId: product.id,
+            name: product.name,
+            quantity,
+            price: variant.price,
+            image: product.images?.[0],
+            sku: variant.sku,
+            color: variant.color,
+            ageGroup: variant.ageGroup,
+        };
+        setCartItems(prevItems => {
+            const existingItem = prevItems.find(item => item.id === cartItemId);
+            if (existingItem) {
+                return prevItems.map(item =>
+                    item.id === cartItemId
+                        ? { ...item, quantity: item.quantity + quantity }
+                        : item
+                );
+            }
+            return [...prevItems, newItem];
+        });
+    } else if (user && firestore) {
+        const cartItemId = `${product.id}-${variant.sku}`;
+        const itemRef = doc(firestore, `users/${user.uid}/cart`, cartItemId);
+        const existingItem = cartItems.find(item => item.id === cartItemId);
+        const dataToSet = {
+            id: cartItemId,
+            productId: product.id,
+            name: product.name,
+            quantity: (existingItem?.quantity || 0) + quantity,
+            price: variant.price,
+            image: product.images?.[0],
+            sku: variant.sku,
+            color: variant.color,
+            ageGroup: variant.ageGroup,
+        };
 
-    if (user && firestore) {
-      // Logged in: update Firestore
-      const itemRef = doc(firestore, `users/${user.uid}/cart`, cartItemId);
-      const existingItem = cartItems.find(item => item.id === cartItemId);
-      const dataToSet = { ...newItem, quantity: (existingItem?.quantity || 0) + quantity };
-      setDoc(itemRef, dataToSet).catch(error => {
-          const permissionError = new FirestorePermissionError({
-              path: itemRef.path,
-              operation: existingItem ? 'update' : 'create',
-              requestResourceData: dataToSet
-          });
-          errorEmitter.emit('permission-error', permissionError);
-      });
-    } else {
-      // Anonymous: update local state & localStorage
-      setCartItems(prevItems => {
-        const existingItem = prevItems.find(item => item.id === cartItemId);
-        if (existingItem) {
-          return prevItems.map(item =>
-            item.id === cartItemId
-              ? { ...item, quantity: item.quantity + quantity }
-              : item
-          );
-        }
-        return [...prevItems, newItem];
-      });
+        setDoc(itemRef, dataToSet, { merge: true }).catch(error => {
+            errorEmitter.emit('permission-error', new FirestorePermissionError({
+                path: itemRef.path,
+                operation: existingItem ? 'update' : 'create',
+                requestResourceData: dataToSet
+            }));
+        });
     }
 
     toast({
@@ -162,14 +172,13 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
   const removeFromCart = (productId: string, sku: string) => {
     const cartItemId = `${productId}-${sku}`;
 
-     if (user && firestore) {
+    if (user && firestore) {
       const itemRef = doc(firestore, `users/${user.uid}/cart`, cartItemId);
       deleteDoc(itemRef).catch(error => {
-        const permissionError = new FirestorePermissionError({
+        errorEmitter.emit('permission-error', new FirestorePermissionError({
             path: itemRef.path,
             operation: 'delete',
-        });
-        errorEmitter.emit('permission-error', permissionError);
+        }));
       });
     } else {
        setCartItems(prevItems => prevItems.filter(item => item.id !== cartItemId));
@@ -192,12 +201,11 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
           const itemRef = doc(firestore, `users/${user.uid}/cart`, cartItemId);
           const dataToSet = { quantity };
           setDoc(itemRef, dataToSet, { merge: true }).catch(error => {
-            const permissionError = new FirestorePermissionError({
+            errorEmitter.emit('permission-error', new FirestorePermissionError({
                 path: itemRef.path,
                 operation: 'update',
                 requestResourceData: dataToSet
-            });
-            errorEmitter.emit('permission-error', permissionError);
+            }));
           });
        } else {
           setCartItems(prevItems =>
@@ -219,13 +227,10 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
             });
             return batch.commit();
         }).catch(error => {
-            // This is a complex operation to represent in a single permission error.
-            // A list operation error on the collection is a reasonable approximation.
-             const permissionError = new FirestorePermissionError({
+            errorEmitter.emit('permission-error', new FirestorePermissionError({
                 path: cartRef.path,
-                operation: 'list', // Or 'delete' if we want to be more specific about intent
-            });
-            errorEmitter.emit('permission-error', permissionError);
+                operation: 'list', 
+            }));
         });
     } else {
         setCartItems([]);

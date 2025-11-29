@@ -64,7 +64,7 @@ service cloud.firestore {
       
       // Rules for cart subcollection
       match /cart/{cartItemId} {
-        // Allow a user to manage their own cart
+        // Allow a user to read, create, update, and delete their own cart items.
         allow read, write: if isSignedIn() && isOwner(userId);
       }
       // Allow a user to list items in their own cart
