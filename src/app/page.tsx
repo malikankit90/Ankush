@@ -6,20 +6,24 @@ import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { ProductCard } from '@/components/product-card';
-import { categories, getProducts } from '@/lib/data';
+import { getProducts } from '@/lib/data';
 import { ArrowRight } from 'lucide-react';
 import { placeHolderImages } from '@/lib/placeholder-images';
 import { useCollection } from 'react-firebase-hooks/firestore';
 import { collection } from 'firebase/firestore';
 import { useFirestore } from '@/firebase';
-import { Product } from '@/lib/types';
+import { Product, Category } from '@/lib/types';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useMemo } from 'react';
 
 export default function Home() {
   const firestore = useFirestore();
   const [productsCollection, loading, error] = useCollection(
     collection(firestore, 'products')
   );
+
+  const [categoriesCollection] = useCollection(collection(firestore, 'categories'));
+  const categories = useMemo(() => categoriesCollection?.docs.map(doc => ({ id: doc.id, ...doc.data() as Category })) || [], [categoriesCollection]);
 
   const products = productsCollection?.docs.map(doc => ({ id: doc.id, ...doc.data() } as Product)) || getProducts();
 
@@ -64,7 +68,9 @@ export default function Home() {
         </div>
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
           {categories.slice(0, 6).map((category) => {
-            const categoryImage = placeHolderImages.find(p => p.id === category.image.id);
+            // This is a placeholder since we removed the direct image link from the category type.
+            // A more robust solution might involve adding image references back to the category documents.
+            const categoryImage = placeHolderImages.find(p => p.id.startsWith('cat-')); 
             return (
               <Link href={`/products?category=${category.slug}`} key={category.id}>
                 <Card className="overflow-hidden group hover:shadow-lg transition-shadow duration-300">

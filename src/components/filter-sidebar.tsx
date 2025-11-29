@@ -1,19 +1,33 @@
+
 "use client";
 
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { useCallback } from 'react';
-import { categories, brands, ageGroups } from '@/lib/data';
+import { useCallback, useMemo } from 'react';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { Slider } from '@/components/ui/slider';
 import { Button } from '@/components/ui/button';
 import { formatCurrency } from '@/lib/utils';
+import { useCollection } from 'react-firebase-hooks/firestore';
+import { collection } from 'firebase/firestore';
+import { useFirestore } from '@/firebase';
 
 export function FilterSidebar() {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  const firestore = useFirestore();
+
+  const [categoriesCollection] = useCollection(collection(firestore, 'categories'));
+  const categories = useMemo(() => categoriesCollection?.docs.map(doc => ({ id: doc.id, ...doc.data() as { name: string; slug: string; } })) || [], [categoriesCollection]);
+
+  const [brandsCollection] = useCollection(collection(firestore, 'brands'));
+  const brands = useMemo(() => brandsCollection?.docs.map(doc => ({ id: doc.id, ...doc.data() as { name: string; } })) || [], [brandsCollection]);
+
+  const [ageGroupsCollection] = useCollection(collection(firestore, 'ageGroups'));
+  const ageGroups = useMemo(() => ageGroupsCollection?.docs.map(doc => ({ id: doc.id, ...doc.data() as { name: string; } })) || [], [ageGroupsCollection]);
+
 
   const createQueryString = useCallback(
     (name: string, value: string, isMulti: boolean) => {

@@ -1,8 +1,9 @@
+
 "use client";
 
 import { useState, useMemo } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { categories, brands, ageGroups, getProducts } from '@/lib/data';
+import { getProducts } from '@/lib/data';
 import { ProductCard } from '@/components/product-card';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
@@ -15,7 +16,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { SlidersHorizontal } from 'lucide-react';
-import type { Product } from '@/lib/types';
+import type { Product, Category } from '@/lib/types';
 import { useCollection } from 'react-firebase-hooks/firestore';
 import { collection } from 'firebase/firestore';
 import { useFirestore } from '@/firebase';
@@ -33,6 +34,9 @@ export default function ProductsPage() {
   const [productsCollection, loading, error] = useCollection(
     collection(firestore, 'products')
   );
+  
+  const [categoriesCollection] = useCollection(collection(firestore, 'categories'));
+  const categories = useMemo(() => categoriesCollection?.docs.map(doc => ({ id: doc.id, ...doc.data() as Category })) || [], [categoriesCollection]);
 
   const products = productsCollection?.docs.map(doc => ({ id: doc.id, ...doc.data() } as Product)) || getProducts();
 
@@ -76,7 +80,7 @@ export default function ProductsPage() {
     }
 
     return filtered;
-  }, [searchParams, products]);
+  }, [searchParams, products, categories]);
 
   const sortedProducts = useMemo(() => {
     return [...filteredProducts].sort((a: Product, b: Product) => {

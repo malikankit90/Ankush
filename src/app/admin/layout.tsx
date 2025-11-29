@@ -7,7 +7,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { SidebarProvider, Sidebar, SidebarTrigger, SidebarContent, SidebarHeader, SidebarMenu, SidebarMenuItem, SidebarMenuButton } from '@/components/ui/sidebar';
 import { Button } from '@/components/ui/button';
-import { Baby, LayoutDashboard, Package } from 'lucide-react';
+import { Baby, LayoutDashboard, Package, Tags } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 function AdminSidebar() {
@@ -40,10 +40,18 @@ function AdminSidebar() {
                             </SidebarMenuButton>
                         </SidebarMenuItem>
                         <SidebarMenuItem>
-                            <SidebarMenuButton asChild isActive={pathname === '/admin/products'}>
+                            <SidebarMenuButton asChild isActive={pathname.startsWith('/admin/products')}>
                                 <Link href="/admin/products">
                                     <Package />
                                     <span>Products</span>
+                                </Link>
+                            </SidebarMenuButton>
+                        </SidebarMenuItem>
+                        <SidebarMenuItem>
+                            <SidebarMenuButton asChild isActive={pathname === '/admin/attributes'}>
+                                <Link href="/admin/attributes">
+                                    <Tags />
+                                    <span>Attributes</span>
                                 </Link>
                             </SidebarMenuButton>
                         </SidebarMenuItem>

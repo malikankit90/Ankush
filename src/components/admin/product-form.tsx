@@ -23,7 +23,7 @@ import { useFirestore, useStorage } from '@/firebase';
 import { doc, updateDoc, collection, addDoc, deleteDoc } from 'firebase/firestore';
 import { ref as storageRef, uploadBytesResumable, getDownloadURL, deleteObject } from "firebase/storage";
 import type { Product, Image as ProductImage } from '@/lib/types';
-import { categories, brands, ageGroups } from '@/lib/data';
+import { useCollection } from 'react-firebase-hooks/firestore';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
@@ -65,6 +65,16 @@ export function ProductForm({ product }: ProductFormProps) {
   const storage = useStorage();
   const isEditMode = !!product;
   const [uploadProgress, setUploadProgress] = useState<number | null>(null);
+  
+  const [categoriesCollection] = useCollection(collection(firestore, 'categories'));
+  const categories = categoriesCollection?.docs.map(doc => ({ id: doc.id, ...doc.data() })) || [];
+
+  const [brandsCollection] = useCollection(collection(firestore, 'brands'));
+  const brands = brandsCollection?.docs.map(doc => ({ id: doc.id, ...doc.data() })) || [];
+
+  const [ageGroupsCollection] = useCollection(collection(firestore, 'ageGroups'));
+  const ageGroups = ageGroupsCollection?.docs.map(doc => ({ id: doc.id, ...doc.data() })) || [];
+
 
   const form = useForm<ProductFormValues>({
     resolver: zodResolver(formSchema),
@@ -260,8 +270,8 @@ export function ProductForm({ product }: ProductFormProps) {
                         <Textarea 
                           rows={4} 
                           placeholder="Enter one feature per line"
-                          value={Array.isArray(field.value) ? field.value.join('\n') : ''}
-                          onChange={(e) => field.onChange(e.target.value.split('\n'))}
+                          value={Array.isArray(field.value) ? field.value.join('\\n') : ''}
+                          onChange={(e) => field.onChange(e.target.value.split('\\n'))}
                         />
                       </FormControl>
                       <FormDescription>Enter each feature on a new line.</FormDescription>
@@ -319,7 +329,7 @@ export function ProductForm({ product }: ProductFormProps) {
                                 </SelectTrigger>
                                 </FormControl>
                                 <SelectContent>
-                                {categories.map(c => <SelectItem key={c.id} value={c.name}>{c.name}</SelectItem>)}
+                                {categories.map((c: any) => <SelectItem key={c.id} value={c.name}>{c.name}</SelectItem>)}
                                 </SelectContent>
                             </Select>
                             <FormMessage />
@@ -339,7 +349,7 @@ export function ProductForm({ product }: ProductFormProps) {
                                 </SelectTrigger>
                                 </FormControl>
                                 <SelectContent>
-                                {brands.map(b => <SelectItem key={b.id} value={b.name}>{b.name}</SelectItem>)}
+                                {brands.map((b: any) => <SelectItem key={b.id} value={b.name}>{b.name}</SelectItem>)}
                                 </SelectContent>
                             </Select>
                             <FormMessage />
@@ -359,7 +369,7 @@ export function ProductForm({ product }: ProductFormProps) {
                                 </SelectTrigger>
                                 </FormControl>
                                 <SelectContent>
-                                {ageGroups.map(ag => <SelectItem key={ag.id} value={ag.name}>{ag.name}</SelectItem>)}
+                                {ageGroups.map((ag: any) => <SelectItem key={ag.id} value={ag.name}>{ag.name}</SelectItem>)}
                                 </SelectContent>
                             </Select>
                             <FormMessage />

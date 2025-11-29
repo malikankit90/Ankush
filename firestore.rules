@@ -28,6 +28,21 @@ service cloud.firestore {
       // Only allow admins to write products
       allow write: if isSignedIn() && isAdmin(request.auth.uid);
     }
+    
+    // Rules for attributes collections
+    match /categories/{categoryId} {
+      allow read: if true;
+      allow write: if isSignedIn() && isAdmin(request.auth.uid);
+    }
+    match /brands/{brandId} {
+      allow read: if true;
+      allow write: if isSignedIn() && isAdmin(request.auth.uid);
+    }
+    match /ageGroups/{ageGroupId} {
+      allow read: if true;
+      allow write: if isSignedIn() && isAdmin(request.auth.uid);
+    }
+
 
     // Rules for users collection
     match /users/{userId} {

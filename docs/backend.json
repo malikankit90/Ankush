@@ -174,6 +174,34 @@
         }
       },
       "required": ["userId", "createdAt", "items", "total", "status", "shippingAddress", "paymentMethod"]
+    },
+    "category": {
+      "title": "Category",
+      "description": "A product category.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "slug": { "type": "string" }
+      },
+      "required": ["name", "slug"]
+    },
+    "brand": {
+      "title": "Brand",
+      "description": "A product brand.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" }
+      },
+      "required": ["name"]
+    },
+    "ageGroup": {
+      "title": "Age Group",
+      "description": "An age group for products.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" }
+      },
+      "required": ["name"]
     }
   },
   "auth": {
@@ -209,6 +237,24 @@
         "$ref": "#/entities/order"
       },
       "description": "A user's orders."
+    },
+    "/categories/{categoryId}": {
+        "schema": {
+            "$ref": "#/entities/category"
+        },
+        "description": "Product categories"
+    },
+    "/brands/{brandId}": {
+        "schema": {
+            "$ref": "#/entities/brand"
+        },
+        "description": "Product brands"
+    },
+    "/ageGroups/{ageGroupId}": {
+        "schema": {
+            "$ref": "#/entities/ageGroup"
+        },
+        "description": "Product age groups"
     }
   }
 }

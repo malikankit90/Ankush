@@ -3,14 +3,13 @@
 "use client";
 
 import Link from "next/link";
-import { Baby, Search, ShoppingBag, User, Menu, LogOut, LogIn, Heart, ChevronsUpDown, ShoppingBasket, Shield } from "lucide-react";
+import { Baby, Search, ShoppingBag, User, Menu, LogOut, LogIn, Heart, ChevronsUpDown, ShoppingBasket, Shield, Tags } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger, SheetClose } from "@/components/ui/sheet";
 import { Badge } from "@/components/ui/badge";
 import { useCart } from "@/hooks/use-cart";
 import { CartSheetContent } from "./cart-sheet";
-import { categories } from "@/lib/data";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -26,13 +25,15 @@ import { getAuth, signOut } from "firebase/auth";
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
 import { useWishlist } from "@/hooks/use-wishlist";
 import { useRouter } from "next/navigation";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { collection, onSnapshot } from 'firebase/firestore';
-import type { Child } from "@/lib/types";
+import type { Child, Category } from "@/lib/types";
 import { useShoppingFor } from "@/hooks/use-shopping-for";
 import { Separator } from "./ui/separator";
 import { cn } from "@/lib/utils";
 import { Skeleton } from "./ui/skeleton";
+import { useCollection } from "react-firebase-hooks/firestore";
+
 
 const SiteHeader = () => {
   const { itemCount } = useCart();
@@ -43,6 +44,10 @@ const SiteHeader = () => {
   const firestore = useFirestore();
   const [searchTerm, setSearchTerm] = useState('');
   const [isMobileSearchOpen, setIsMobileSearchOpen] = useState(false);
+  
+  const [categoriesCollection] = useCollection(collection(firestore, 'categories'));
+  const categories = useMemo(() => categoriesCollection?.docs.map(doc => ({ id: doc.id, ...doc.data() as Category })) || [], [categoriesCollection]);
+
 
   const [children, setChildren] = useState<Child[]>([]);
   const { selectedChildId, setSelectedChildId, getSelectedChild } = useShoppingFor();
