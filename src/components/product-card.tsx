@@ -46,18 +46,19 @@ export function ProductCard({ product }: ProductCardProps) {
 
   const isInWishlist = wishlist.some(item => item.productId === product.id);
   
-  const hasMultipleVariants = product.variants.length > 1;
+  const hasMultipleVariants = product.variants && product.variants.length > 1;
 
   // An item is in cart if any of its variants are in the cart
   const cartItem = cartItems.find(item => item.productId === product.id);
   const isInCart = !!cartItem;
   
   const totalStock = useMemo(() => {
+    if (!product.variants) return 0;
     return product.variants.reduce((total, v) => total + v.stock, 0);
   }, [product.variants]);
 
   const getPrice = () => {
-    if (product.variants.length === 0) return 0;
+    if (!product.variants || product.variants.length === 0) return 0;
     const prices = product.variants.map(v => v.price);
     const min = Math.min(...prices);
     if (product.variants.length > 1) {
@@ -75,7 +76,7 @@ export function ProductCard({ product }: ProductCardProps) {
   };
 
   const handleCartClick = () => {
-    if (totalStock <= 0) return;
+    if (totalStock <= 0 || !product.variants) return;
 
     if (hasMultipleVariants) {
         setIsVariantSelectorOpen(true);
@@ -93,11 +94,13 @@ export function ProductCard({ product }: ProductCardProps) {
   };
   
   const availableColors = useMemo(() => {
+    if (!product.variants) return [];
     const colors = product.variants.map(v => v.color).filter(Boolean);
     return Array.from(new Set(colors));
   }, [product.variants]);
   
   const availableAgeGroups = useMemo(() => {
+    if (!product.variants) return [];
     const ageGroups = product.variants.map(v => v.ageGroup).filter(Boolean);
     return Array.from(new Set(ageGroups));
   }, [product.variants]);
@@ -175,7 +178,7 @@ export function ProductCard({ product }: ProductCardProps) {
 
           <div className="flex items-center justify-between">
             <p className="font-bold text-xl">
-                {product.variants.length > 1 && 'From '}
+                {product.variants && product.variants.length > 1 && 'From '}
                 {formatCurrency(getPrice())}
             </p>
             {totalStock > 0 ? (
@@ -193,7 +196,7 @@ export function ProductCard({ product }: ProductCardProps) {
         </div>
       </CardContent>
     </Card>
-    {hasMultipleVariants && <VariantSelector product={product} isOpen={isVariantSelectorOpen} onOpenChange={setIsVariantSelectorOpen} />}
+    {hasMultipleVariants && product.variants && <VariantSelector product={product} isOpen={isVariantSelectorOpen} onOpenChange={setIsVariantSelectorOpen} />}
     </>
   );
 }
