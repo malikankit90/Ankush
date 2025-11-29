@@ -17,21 +17,24 @@ interface CartContextType {
 
 const CartContext = createContext<CartContextType | undefined>(undefined);
 
-export const CartProvider = ({ children }: { children: ReactNode }) => {
-  const [cartItems, setCartItems] = useState<CartItem[]>([]);
-  const { toast } = useToast();
-
-  // Load cart from localStorage on initial render
-  useEffect(() => {
-    try {
-      const storedCart = localStorage.getItem('cartItems');
-      if (storedCart) {
-        setCartItems(JSON.parse(storedCart));
-      }
-    } catch (error) {
-      console.error("Failed to parse cart items from localStorage", error);
+// Helper function to safely get cart from localStorage
+const getInitialCart = () => {
+    if (typeof window !== 'undefined') {
+        try {
+            const storedCart = localStorage.getItem('cartItems');
+            return storedCart ? JSON.parse(storedCart) : [];
+        } catch (error) {
+            console.error("Failed to parse cart items from localStorage", error);
+            return [];
+        }
     }
-  }, []);
+    return [];
+};
+
+
+export const CartProvider = ({ children }: { children: ReactNode }) => {
+  const [cartItems, setCartItems] = useState<CartItem[]>(getInitialCart);
+  const { toast } = useToast();
 
   // Save cart to localStorage whenever it changes
   useEffect(() => {
