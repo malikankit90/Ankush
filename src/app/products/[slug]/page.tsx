@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import Image from 'next/image';
 import { reviews as allReviews } from '@/lib/data';
 import { notFound, useParams } from 'next/navigation';
@@ -15,12 +15,11 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/
 import { ProductCard } from '@/components/product-card';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Dialog, DialogContent, DialogTrigger } from '@/components/ui/dialog';
-import { useDocument, useCollection } from 'react-firebase-hooks/firestore';
-import { doc, collection, query, where } from 'firebase/firestore';
+import { useCollection } from 'react-firebase-hooks/firestore';
+import { collection, query, where } from 'firebase/firestore';
 import { useFirestore } from '@/firebase';
 import type { Product, Image as ProductImage, ProductVariant } from '@/lib/types';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 
 
@@ -46,46 +45,53 @@ export default function ProductDetailPage() {
   const productDoc = productsCollection?.docs[0];
   const productData = productDoc ? { id: productDoc.id, ...productDoc.data() } as Product : undefined;
 
-  const [activeImage, setActiveImage] = useState<ProductImage | undefined>(productData?.images[0]);
-  const [selectedVariant, setSelectedVariant] = useState<ProductVariant | undefined>(productData?.variants[0]);
-  
-  const [selectedColor, setSelectedColor] = useState<string | undefined>(productData?.variants[0]?.color);
-  const [selectedAgeGroup, setSelectedAgeGroup] = useState<string | undefined>(productData?.variants[0]?.ageGroup);
-
+  const [activeImage, setActiveImage] = useState<ProductImage | undefined>(undefined);
+  const [selectedColor, setSelectedColor] = useState<string | undefined>(undefined);
+  const [selectedAgeGroup, setSelectedAgeGroup] = useState<string | undefined>(undefined);
 
   useEffect(() => {
     if (productData) {
-      if (!activeImage) setActiveImage(productData.images[0]);
-      
-      const defaultVariant = productData.variants[0];
-      if (!selectedVariant) setSelectedVariant(defaultVariant);
-      if (!selectedColor) setSelectedColor(defaultVariant?.color);
-      if (!selectedAgeGroup) setSelectedAgeGroup(defaultVariant?.ageGroup);
+      if (!activeImage && productData.images.length > 0) {
+        setActiveImage(productData.images[0]);
+      }
+      if (!selectedColor && productData.variants.length > 0) {
+        const defaultVariant = productData.variants[0];
+        setSelectedColor(defaultVariant.color);
+        setSelectedAgeGroup(defaultVariant.ageGroup);
+      }
     }
-  }, [productData, activeImage, selectedVariant, selectedColor, selectedAgeGroup]);
+  }, [productData, activeImage, selectedColor]);
 
+  const uniqueColors = useMemo(() => {
+    if (!productData) return [];
+    return Array.from(new Set(productData.variants.map(v => v.color).filter(Boolean)));
+  }, [productData]);
 
-  useEffect(() => {
-    if (!productData) return;
+  const availableAgeGroupsForColor = useMemo(() => {
+    if (!productData) return [];
+    const ageGroups = productData.variants
+      .filter(v => v.color === selectedColor && v.ageGroup)
+      .map(v => v.ageGroup!);
+    return Array.from(new Set(ageGroups));
+  }, [productData, selectedColor]);
 
-    const variant = productData.variants.find(v => {
+  const selectedVariant = useMemo(() => {
+    if (!productData) return undefined;
+    return productData.variants.find(v => {
       const colorMatch = !uniqueColors.length || v.color === selectedColor;
       const ageGroupMatch = !availableAgeGroupsForColor.length || v.ageGroup === selectedAgeGroup;
       return colorMatch && ageGroupMatch;
     });
-
-    setSelectedVariant(variant);
-
-  }, [selectedColor, selectedAgeGroup, productData]);
+  }, [productData, selectedColor, selectedAgeGroup, uniqueColors.length, availableAgeGroupsForColor.length]);
 
 
-  const productReviews = allReviews.filter(r => r.productId === productData?.id);
+  const productReviews = useMemo(() => allReviews.filter(r => r.productId === productData?.id), [productData]);
 
   const [recommendedProductsCollection] = useCollection(collection(firestore, 'products'));
-  const recommendedProducts = recommendedProductsCollection?.docs
+  const recommendedProducts = useMemo(() => recommendedProductsCollection?.docs
     .map(doc => ({ id: doc.id, ...doc.data() } as Product))
     .filter(p => p.category === productData?.category && p.id !== productData?.id)
-    .slice(0, 4) || [];
+    .slice(0, 4) || [], [recommendedProductsCollection, productData]);
 
    if (productsLoading) {
     return (
@@ -120,10 +126,6 @@ export default function ProductDetailPage() {
     return null;
   }
   
-  const uniqueColors = Array.from(new Set(productData.variants.map(v => v.color).filter(Boolean)));
-  const availableAgeGroupsForColor = Array.from(new Set(productData.variants.filter(v => v.color === selectedColor && v.ageGroup).map(v => v.ageGroup!)));
-
-
   const handleColorChange = (color: string) => {
     setSelectedColor(color);
     const firstVariantOfColor = productData.variants.find(v => v.color === color);
