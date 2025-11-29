@@ -11,8 +11,8 @@ import { WishlistProvider } from '@/hooks/use-wishlist';
 import { ShoppingForProvider } from '@/hooks/use-shopping-for';
 
 export const metadata: Metadata = {
-  title: 'Tiny Sprouts Emporium',
-  description: 'The finest products for your tiny sprouts. Baby, kids, and maternity essentials.',
+  title: 'LaInfante',
+  description: 'The finest products for your little one. Baby, kids, and maternity essentials.',
 };
 
 export default function RootLayout({

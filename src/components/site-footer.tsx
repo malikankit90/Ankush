@@ -11,7 +11,7 @@ const SiteFooter = () => {
           <div className="flex flex-col gap-4">
             <Link href="/" className="flex items-center gap-2 mb-2">
               <Baby className="h-7 w-7 text-primary" />
-              <span className="font-bold font-headline text-2xl">Tiny Sprouts</span>
+              <span className="font-bold font-headline text-2xl">LaInfante</span>
             </Link>
             <p className="text-sm">Nurturing your little ones with the best products, from birth to beyond.</p>
             <div className="flex gap-4 mt-2">
@@ -53,7 +53,7 @@ const SiteFooter = () => {
         </div>
 
         <div className="mt-12 border-t border-muted pt-8 text-center text-sm text-muted-foreground">
-          <p>&copy; {new Date().getFullYear()} Tiny Sprouts Emporium. All Rights Reserved.</p>
+          <p>&copy; {new Date().getFullYear()} LaInfante. All Rights Reserved.</p>
         </div>
       </div>
     </footer>

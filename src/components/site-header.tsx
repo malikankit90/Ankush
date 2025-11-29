@@ -32,6 +32,7 @@ import type { Child } from "@/lib/types";
 import { useShoppingFor } from "@/hooks/use-shopping-for";
 import { Separator } from "./ui/separator";
 import { cn } from "@/lib/utils";
+import { Skeleton } from "./ui/skeleton";
 
 const SiteHeader = () => {
   const { itemCount } = useCart();
@@ -171,7 +172,7 @@ const SiteHeader = () => {
         <div className="hidden md:flex items-center gap-6">
           <Link href="/" className="flex items-center gap-2">
             <Baby className="h-6 w-6 text-primary" />
-            <span className="font-bold font-headline text-xl">Tiny Sprouts Emporium</span>
+            <span className="font-bold font-headline text-xl">LaInfante</span>
           </Link>
           <nav className="flex items-center gap-4 text-sm">
             <DropdownMenu>
@@ -199,7 +200,7 @@ const SiteHeader = () => {
         <div className="md:hidden flex-1 flex justify-center">
           <Link href="/" className="flex items-center gap-2">
             <Baby className="h-6 w-6 text-primary" />
-            <span className="font-bold font-headline text-lg">Tiny Sprouts</span>
+            <span className="font-bold font-headline text-lg">LaInfante</span>
           </Link>
         </div>
 
@@ -249,9 +250,13 @@ const SiteHeader = () => {
 
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="icon" className="rounded-full">
+                 <Button
+                  variant="ghost"
+                  size="icon"
+                  className="relative h-8 w-8 rounded-full"
+                >
                   {loading ? (
-                    <div className="h-8 w-8 rounded-full bg-muted animate-pulse" />
+                    <Skeleton className="h-8 w-8 rounded-full" />
                   ) : user ? (
                     <Avatar className="h-8 w-8">
                       <AvatarImage src={user.photoURL ?? undefined} alt={user.displayName ?? 'User'} />
@@ -260,10 +265,9 @@ const SiteHeader = () => {
                   ) : (
                     <User className="h-5 w-5" />
                   )}
-                  <span className="sr-only">Toggle user menu</span>
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent>
+              <DropdownMenuContent align="end">
                 {user ? (
                   <>
                     <DropdownMenuItem asChild>
