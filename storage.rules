@@ -1,15 +1,21 @@
 rules_version = '2';
 
 service firebase.storage {
-  match /b/{bucket}/o {
+  // Target the specific bucket for this project
+  match /b/studio-9377800509-bcfad.appspot.com/o {
+
+    // Helper function to check if a user is an admin by reading their Firestore document
+    function isAdmin(userId) {
+      return get(/databases/(default)/documents/users/$(userId)).data.role == 'admin';
+    }
+
     // Rules for product images
     match /products/{productId}/{allPaths=**} {
       // Allow anyone to read product images.
       allow read: if true;
       
       // Only allow authenticated admins to upload, update, or delete images.
-      // The user's role is checked by reading their document in Firestore.
-      allow write: if request.auth != null && get(/databases/(default)/documents/users/$(request.auth.uid)).data.role == 'admin';
+      allow write: if request.auth != null && isAdmin(request.auth.uid);
     }
   }
 }
