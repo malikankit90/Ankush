@@ -16,7 +16,7 @@ import { ProductCard } from '@/components/product-card';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Dialog, DialogContent, DialogTrigger } from '@/components/ui/dialog';
 import { useDocument, useCollection } from 'react-firebase-hooks/firestore';
-import { doc, collection } from 'firebase/firestore';
+import { doc, collection, query, where } from 'firebase/firestore';
 import { useFirestore } from '@/firebase';
 import type { Product, Image as ProductImage, ProductVariant } from '@/lib/types';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -39,35 +39,52 @@ export default function ProductDetailPage() {
   const { addToCart } = useCart();
   const firestore = useFirestore();
 
-  const [productsCollection, productsLoading] = useCollection(collection(firestore, 'products'));
-  const productDoc = productsCollection?.docs.find(doc => doc.data().slug === slug);
-  
-  const initialProduct = productDoc ? { id: productDoc.id, ...productDoc.data() } as Product : undefined;
+  const [productsCollection, productsLoading] = useCollection(
+    query(collection(firestore, 'products'), where('slug', '==', slug))
+  );
 
-  const [product, setProduct] = useState<Product | undefined>(initialProduct);
-  const [activeImage, setActiveImage] = useState<ProductImage | undefined>(undefined);
-  const [selectedVariant, setSelectedVariant] = useState<ProductVariant | undefined>(undefined);
+  const productDoc = productsCollection?.docs[0];
+  const productData = productDoc ? { id: productDoc.id, ...productDoc.data() } as Product : undefined;
+
+  const [activeImage, setActiveImage] = useState<ProductImage | undefined>(productData?.images[0]);
+  const [selectedVariant, setSelectedVariant] = useState<ProductVariant | undefined>(productData?.variants[0]);
+  
+  const [selectedColor, setSelectedColor] = useState<string | undefined>(productData?.variants[0]?.color);
+  const [selectedAgeGroup, setSelectedAgeGroup] = useState<string | undefined>(productData?.variants[0]?.ageGroup);
+
 
   useEffect(() => {
-    if (productDoc) {
-      const productData = { id: productDoc.id, ...productDoc.data() } as Product;
-      setProduct(productData);
-      if (productData.images && productData.images.length > 0) {
-        setActiveImage(productData.images[0]);
-      }
-      if (productData.variants && productData.variants.length > 0) {
-        setSelectedVariant(productData.variants[0]);
-      }
+    if (productData) {
+      if (!activeImage) setActiveImage(productData.images[0]);
+      
+      const defaultVariant = productData.variants[0];
+      if (!selectedVariant) setSelectedVariant(defaultVariant);
+      if (!selectedColor) setSelectedColor(defaultVariant?.color);
+      if (!selectedAgeGroup) setSelectedAgeGroup(defaultVariant?.ageGroup);
     }
-  }, [productDoc]);
+  }, [productData, activeImage, selectedVariant, selectedColor, selectedAgeGroup]);
 
 
-  const productReviews = allReviews.filter(r => r.productId === product?.id);
+  useEffect(() => {
+    if (!productData) return;
+
+    const variant = productData.variants.find(v => {
+      const colorMatch = !uniqueColors.length || v.color === selectedColor;
+      const ageGroupMatch = !availableAgeGroupsForColor.length || v.ageGroup === selectedAgeGroup;
+      return colorMatch && ageGroupMatch;
+    });
+
+    setSelectedVariant(variant);
+
+  }, [selectedColor, selectedAgeGroup, productData]);
+
+
+  const productReviews = allReviews.filter(r => r.productId === productData?.id);
 
   const [recommendedProductsCollection] = useCollection(collection(firestore, 'products'));
   const recommendedProducts = recommendedProductsCollection?.docs
     .map(doc => ({ id: doc.id, ...doc.data() } as Product))
-    .filter(p => p.category === product?.category && p.id !== product?.id)
+    .filter(p => p.category === productData?.category && p.id !== productData?.id)
     .slice(0, 4) || [];
 
    if (productsLoading) {
@@ -96,24 +113,33 @@ export default function ProductDetailPage() {
     )
   }
   
-  if (!product) {
+  if (!productData) {
     if (!productsLoading) {
       notFound();
     }
     return null;
   }
   
-  const uniqueColors = Array.from(new Set(product.variants.map(v => v.color).filter(Boolean)));
-  const uniqueAgeGroups = Array.from(new Set(product.variants.map(v => v.ageGroup).filter(Boolean)));
+  const uniqueColors = Array.from(new Set(productData.variants.map(v => v.color).filter(Boolean)));
+  const availableAgeGroupsForColor = Array.from(new Set(productData.variants.filter(v => v.color === selectedColor && v.ageGroup).map(v => v.ageGroup!)));
+
 
   const handleColorChange = (color: string) => {
-    const firstVariantOfColor = product.variants.find(v => v.color === color);
-    if(firstVariantOfColor) setSelectedVariant(firstVariantOfColor);
+    setSelectedColor(color);
+    const firstVariantOfColor = productData.variants.find(v => v.color === color);
+    if(firstVariantOfColor) {
+      setSelectedAgeGroup(firstVariantOfColor.ageGroup);
+    }
   };
   
   const handleAgeGroupChange = (ageGroup: string) => {
-    const variantOfAgeGroup = product.variants.find(v => v.ageGroup === ageGroup && v.color === selectedVariant?.color);
-    if(variantOfAgeGroup) setSelectedVariant(variantOfAgeGroup);
+    setSelectedAgeGroup(ageGroup);
+  };
+  
+  const handleAddToCart = () => {
+    if (selectedVariant) {
+      addToCart(productData, 1, selectedVariant);
+    }
   };
 
   return (
@@ -127,7 +153,7 @@ export default function ProductDetailPage() {
                 {activeImage?.url && (
                   <Image
                     src={activeImage.url}
-                    alt={product.name}
+                    alt={productData.name}
                     fill
                     className="object-cover"
                     sizes="(max-width: 768px) 100vw, 50vw"
@@ -136,11 +162,11 @@ export default function ProductDetailPage() {
               </div>
             </DialogTrigger>
             <DialogContent className="max-w-3xl h-auto p-0">
-               {activeImage?.url && <Image src={activeImage.url} alt={product.name} width={1200} height={1200} className="object-contain rounded-lg" />}
+               {activeImage?.url && <Image src={activeImage.url} alt={productData.name} width={1200} height={1200} className="object-contain rounded-lg" />}
             </DialogContent>
           </Dialog>
           <div className="grid grid-cols-4 gap-2">
-            {product.images.map((img, index) => (
+            {productData.images.map((img, index) => (
               <button
                 key={img.url + index}
                 onClick={() => setActiveImage(img)}
@@ -148,7 +174,7 @@ export default function ProductDetailPage() {
               >
                 {img.url && <Image
                   src={img.url}
-                  alt={`${product.name} thumbnail ${index + 1}`}
+                  alt={`${productData.name} thumbnail ${index + 1}`}
                   fill
                   className="object-cover"
                 />}
@@ -159,63 +185,73 @@ export default function ProductDetailPage() {
 
         {/* Product Info */}
         <div>
-          <h1 className="text-3xl lg:text-4xl font-bold">{product.name}</h1>
+          <h1 className="text-3xl lg:text-4xl font-bold">{productData.name}</h1>
           <div className="flex items-center gap-2 mt-2">
-            <StarsRating rating={product.rating} />
-            <span className="text-sm text-muted-foreground">{product.rating.toFixed(1)} ({product.reviewCount} reviews)</span>
+            <StarsRating rating={productData.rating} />
+            <span className="text-sm text-muted-foreground">{productData.rating.toFixed(1)} ({productData.reviewCount} reviews)</span>
           </div>
           <p className="text-3xl font-bold mt-4">
-              {selectedVariant ? formatCurrency(selectedVariant.price) : getPriceRange(product.variants)}
+              {selectedVariant ? formatCurrency(selectedVariant.price) : getPriceRange(productData.variants)}
           </p>
-          <p className="text-muted-foreground mt-4">{product.description}</p>
+          <p className="text-muted-foreground mt-4">{productData.description}</p>
           
           <Separator className="my-6" />
 
           {uniqueColors.length > 0 && (
-            <div className="flex items-center gap-4 mb-4">
-              <span className="font-semibold">Color:</span>
+            <div className="space-y-2 mb-4">
+              <span className="font-semibold">Color:</span> <span className="text-muted-foreground">{selectedColor}</span>
+              <div className="flex flex-wrap items-center gap-2">
               {uniqueColors.map(color => (
-                <Button key={color} variant={selectedVariant?.color === color ? 'default' : 'outline'} onClick={() => handleColorChange(color!)}>
+                <Button key={color} variant={selectedColor === color ? 'default' : 'outline'} onClick={() => handleColorChange(color!)}>
                   {color}
                 </Button>
               ))}
+              </div>
             </div>
           )}
           
-          {uniqueAgeGroups.length > 0 && (
-            <div className="flex items-center gap-4 mb-6">
-              <span className="font-semibold">Age Group:</span>
-              {uniqueAgeGroups.map(ageGroup => (
-                <Button key={ageGroup} variant={selectedVariant?.ageGroup === ageGroup ? 'default' : 'outline'} onClick={() => handleAgeGroupChange(ageGroup!)}>
+          {availableAgeGroupsForColor.length > 0 && (
+            <div className="space-y-2 mb-6">
+              <span className="font-semibold">Age Group:</span> <span className="text-muted-foreground">{selectedAgeGroup}</span>
+              <div className="flex flex-wrap items-center gap-2">
+              {availableAgeGroupsForColor.map(ageGroup => (
+                <Button key={ageGroup} variant={selectedAgeGroup === ageGroup ? 'default' : 'outline'} onClick={() => handleAgeGroupChange(ageGroup!)}>
                   {ageGroup}
                 </Button>
               ))}
+              </div>
             </div>
           )}
 
-          {selectedVariant && selectedVariant.stock > 0 ? (
+          {selectedVariant ? (
             <div className="flex items-center gap-4">
-              <Button size="lg" onClick={() => addToCart(product, 1)}>
-                Add to Cart
+              <Button size="lg" onClick={handleAddToCart} disabled={selectedVariant.stock <= 0}>
+                {selectedVariant.stock > 0 ? 'Add to Cart' : 'Out of Stock'}
               </Button>
             </div>
           ) : (
              <Button size="lg" disabled>
-                Out of Stock
+                Unavailable
               </Button>
           )}
           
           <div className="mt-6 space-y-3 text-sm">
-            {selectedVariant && selectedVariant.stock > 0 ? (
-               <div className="flex items-center gap-2">
-                <Check className="h-5 w-5 text-green-500" />
-                <span>In Stock ({selectedVariant.stock} available)</span>
-              </div>
+            {selectedVariant ? (
+               selectedVariant.stock > 0 ? (
+                 <div className="flex items-center gap-2">
+                  <Check className="h-5 w-5 text-green-500" />
+                  <span>In Stock ({selectedVariant.stock} available)</span>
+                </div>
+               ) : (
+                <div className="flex items-center gap-2">
+                  <XCircle className="h-5 w-5 text-destructive" />
+                  <span className="text-destructive">Out of Stock</span>
+                </div>
+               )
             ) : (
-               <div className="flex items-center gap-2">
-                <XCircle className="h-5 w-5 text-destructive" />
-                <span className="text-destructive">Out of Stock</span>
-              </div>
+                <div className="flex items-center gap-2 text-muted-foreground">
+                    Please select options to see availability.
+                </div>
             )}
             <div className="flex items-center gap-2">
               <Truck className="h-5 w-5 text-muted-foreground" />
@@ -232,7 +268,7 @@ export default function ProductDetailPage() {
               <AccordionTrigger>Features</AccordionTrigger>
               <AccordionContent>
                 <ul className="list-disc pl-5 space-y-1 text-muted-foreground">
-                  {product.features.map((feature, i) => <li key={i}>{feature}</li>)}
+                  {productData.features.map((feature, i) => <li key={i}>{feature}</li>)}
                 </ul>
               </AccordionContent>
             </AccordionItem>
