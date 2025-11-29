@@ -31,10 +31,13 @@ service cloud.firestore {
 
     // Rules for users collection
     match /users/{userId} {
-      // Allow any authenticated user to read any user document.
+      // Allow any authenticated user to get any single user document.
       // This is required for Storage security rules to check for admin role.
-      // More specific update rules below prevent unauthorized modification.
-      allow read: if isSignedIn();
+      // It does NOT allow listing all users.
+      allow get: if isSignedIn();
+      
+      // A user can read their own document. Admins can read any document.
+      allow read: if isSignedIn() && (isOwner(userId) || isAdmin(request.auth.uid));
       
       // Users can create their own document
       allow create: if isSignedIn() && isOwner(userId);
