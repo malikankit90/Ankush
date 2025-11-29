@@ -12,10 +12,24 @@ import { useCart } from '@/hooks/use-cart';
 import { ShoppingCart, Heart, Minus, XCircle } from 'lucide-react';
 import { useWishlist } from '@/hooks/use-wishlist';
 import { Badge } from './ui/badge';
+import { useMemo } from 'react';
 
 interface ProductCardProps {
   product: Product;
 }
+
+const colorMap: { [key: string]: string } = {
+  'White': 'bg-white border',
+  'Grey': 'bg-gray-400',
+  'Natural': 'bg-amber-100',
+  'Red': 'bg-red-500',
+  'Blue': 'bg-blue-500',
+  'Green': 'bg-green-500',
+  'Black': 'bg-black',
+  'Beige': 'bg-beige',
+  'Navy Blue': 'bg-navy-blue',
+};
+
 
 export function ProductCard({ product }: ProductCardProps) {
   const { addToCart, removeFromCart, cartItems } = useCart();
@@ -54,6 +68,11 @@ export function ProductCard({ product }: ProductCardProps) {
       }
     }
   };
+  
+  const availableColors = useMemo(() => {
+    const colors = product.variants.map(v => v.color).filter(Boolean);
+    return Array.from(new Set(colors));
+  }, [product.variants]);
 
   return (
     <Card className="group overflow-hidden transition-all duration-300 hover:shadow-xl hover:-translate-y-1 relative">
@@ -87,6 +106,16 @@ export function ProductCard({ product }: ProductCardProps) {
           <Link href={`/products/${product.slug}`}>
             <h3 className="font-semibold text-lg leading-tight truncate">{product.name}</h3>
           </Link>
+           {availableColors.length > 0 && (
+            <div className="flex items-center gap-2 h-5">
+              {availableColors.slice(0, 5).map(color => (
+                <span key={color} title={color} className={cn("h-4 w-4 rounded-full", colorMap[color!] || 'bg-gray-200')} />
+              ))}
+              {availableColors.length > 5 && (
+                <span className="text-xs text-muted-foreground">+{availableColors.length - 5}</span>
+              )}
+            </div>
+          )}
           <div className="flex items-center gap-2 text-sm">
             <StarsRating rating={product.rating} />
             <span className="text-muted-foreground">({product.reviewCount})</span>
