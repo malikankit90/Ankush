@@ -43,6 +43,7 @@ const variantSchema = z.object({
   size: z.string().optional(),
   price: z.coerce.number().positive('Price must be a positive number.'),
   stock: z.coerce.number().int().min(0, 'Stock cannot be negative.'),
+  ageGroup: z.string().min(1, 'Age group is required.'),
 });
 
 const formSchema = z.object({
@@ -51,7 +52,6 @@ const formSchema = z.object({
   description: z.string().min(10, 'Description must be at least 10 characters.'),
   category: z.string().min(1, 'Category is required.'),
   brand: z.string().min(1, 'Brand is required.'),
-  ageGroup: z.string().min(1, 'Age group is required.'),
   features: z.array(z.string()).min(1, 'At least one feature is required.'),
   images: z.array(z.object({
     id: z.string().optional(),
@@ -102,11 +102,10 @@ export function ProductForm({ product }: ProductFormProps) {
           description: '',
           category: '',
           brand: '',
-          ageGroup: '',
           features: [],
           images: [],
           isFeatured: false,
-          variants: [{ sku: '', color: '', size: '', price: 0, stock: 0 }],
+          variants: [{ sku: '', color: '', size: '', price: 0, stock: 0, ageGroup: '' }],
         },
   });
 
@@ -303,14 +302,16 @@ export function ProductForm({ product }: ProductFormProps) {
                 <FormMessage>{form.formState.errors.variants?.root?.message || form.formState.errors.variants?.message}</FormMessage>
               </CardHeader>
               <CardContent>
+                <div className="overflow-x-auto">
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>SKU</TableHead>
-                      <TableHead>Color</TableHead>
-                      <TableHead>Size</TableHead>
-                      <TableHead>Price</TableHead>
-                      <TableHead>Stock</TableHead>
+                      <TableHead className="min-w-[120px]">SKU</TableHead>
+                      <TableHead className="min-w-[120px]">Color</TableHead>
+                      <TableHead className="min-w-[120px]">Size</TableHead>
+                      <TableHead className="min-w-[150px]">Age Group</TableHead>
+                      <TableHead className="min-w-[100px]">Price</TableHead>
+                      <TableHead className="min-w-[100px]">Stock</TableHead>
                       <TableHead className="text-right">Actions</TableHead>
                     </TableRow>
                   </TableHeader>
@@ -327,6 +328,24 @@ export function ProductForm({ product }: ProductFormProps) {
                            <FormField control={form.control} name={`variants.${index}.size`} render={({ field }) => (<Input {...field} placeholder="e.g., Medium" />)} />
                         </TableCell>
                         <TableCell>
+                            <FormField
+                                control={form.control}
+                                name={`variants.${index}.ageGroup`}
+                                render={({ field }) => (
+                                    <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                        <FormControl>
+                                            <SelectTrigger>
+                                                <SelectValue placeholder="Select..." />
+                                            </SelectTrigger>
+                                        </FormControl>
+                                        <SelectContent>
+                                            {ageGroups.map((ag: any) => <SelectItem key={ag.id} value={ag.name}>{ag.name}</SelectItem>)}
+                                        </SelectContent>
+                                    </Select>
+                                )}
+                            />
+                        </TableCell>
+                        <TableCell>
                            <FormField control={form.control} name={`variants.${index}.price`} render={({ field }) => (<Input type="number" step="0.01" {...field} />)} />
                         </TableCell>
                         <TableCell>
@@ -341,7 +360,8 @@ export function ProductForm({ product }: ProductFormProps) {
                     ))}
                   </TableBody>
                 </Table>
-                 <Button type="button" variant="outline" size="sm" className="mt-4" onClick={() => appendVariant({ sku: '', color: '', size: '', price: 0, stock: 0 })}>
+                </div>
+                 <Button type="button" variant="outline" size="sm" className="mt-4" onClick={() => appendVariant({ sku: '', color: '', size: '', price: 0, stock: 0, ageGroup: '' })}>
                     <PlusCircle className="mr-2 h-4 w-4" /> Add Variant
                 </Button>
               </CardContent>
@@ -388,26 +408,6 @@ export function ProductForm({ product }: ProductFormProps) {
                                 </FormControl>
                                 <SelectContent>
                                 {brands.map((b: any) => <SelectItem key={b.id} value={b.name}>{b.name}</SelectItem>)}
-                                </SelectContent>
-                            </Select>
-                            <FormMessage />
-                            </FormItem>
-                        )}
-                    />
-                     <FormField
-                        control={form.control}
-                        name="ageGroup"
-                        render={({ field }) => (
-                            <FormItem>
-                            <FormLabel>Age Group</FormLabel>
-                            <Select onValueChange={field.onChange} defaultValue={field.value}>
-                                <FormControl>
-                                <SelectTrigger>
-                                    <SelectValue placeholder="Select an age group" />
-                                </SelectTrigger>
-                                </FormControl>
-                                <SelectContent>
-                                {ageGroups.map((ag: any) => <SelectItem key={ag.id} value={ag.name}>{ag.name}</SelectItem>)}
                                 </SelectContent>
                             </Select>
                             <FormMessage />

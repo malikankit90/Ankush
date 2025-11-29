@@ -14,6 +14,7 @@ export type ProductVariant = {
   size?: string;
   price: number;
   stock: number;
+  ageGroup: string;
 };
 
 export type Product = {
@@ -24,7 +25,6 @@ export type Product = {
   features: string[];
   category: string;
   brand: string;
-  ageGroup: string;
   rating: number;
   reviewCount: number;
   images: Image[];

@@ -70,9 +70,10 @@
         "color": { "type": "string" },
         "size": { "type": "string" },
         "price": { "type": "number" },
-        "stock": { "type": "number" }
+        "stock": { "type": "number" },
+        "ageGroup": { "type": "string" }
       },
-      "required": ["sku", "price", "stock"]
+      "required": ["sku", "price", "stock", "ageGroup"]
     },
     "product": {
       "title": "Product",
@@ -85,7 +86,6 @@
         "features": { "type": "array", "items": { "type": "string" } },
         "category": { "type": "string" },
         "brand": { "type": "string" },
-        "ageGroup": { "type": "string" },
         "rating": { "type": "number" },
         "reviewCount": { "type": "number" },
         "images": { "type": "array", "items": {

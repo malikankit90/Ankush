@@ -67,16 +67,16 @@ export default function ProductsPage() {
     
     const ageGroupParams = searchParams.getAll('ageGroup');
     if (ageGroupParams.length > 0) {
-      filtered = filtered.filter(p => ageGroupParams.includes(p.ageGroup));
+      filtered = filtered.filter(p => p.variants.some(v => ageGroupParams.includes(v.ageGroup)));
     }
 
     const minPrice = searchParams.get('minPrice');
     const maxPrice = searchParams.get('maxPrice');
     if (minPrice) {
-      filtered = filtered.filter(p => p.price >= Number(minPrice));
+      filtered = filtered.filter(p => p.variants.some(v => v.price >= Number(minPrice)));
     }
     if (maxPrice) {
-      filtered = filtered.filter(p => p.price <= Number(maxPrice));
+      filtered = filtered.filter(p => p.variants.some(v => v.price <= Number(maxPrice)));
     }
 
     return filtered;
@@ -84,11 +84,13 @@ export default function ProductsPage() {
 
   const sortedProducts = useMemo(() => {
     return [...filteredProducts].sort((a: Product, b: Product) => {
+      const aPrice = a.variants[0]?.price || 0;
+      const bPrice = b.variants[0]?.price || 0;
       switch (sortOrder) {
         case 'price-asc':
-          return a.price - b.price;
+          return aPrice - bPrice;
         case 'price-desc':
-          return b.price - a.price;
+          return bPrice - aPrice;
         case 'rating':
           return b.rating - a.rating;
         default: // newest

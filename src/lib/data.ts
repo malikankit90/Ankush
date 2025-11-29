@@ -35,7 +35,7 @@ const getImage = (id: string): Image => {
   return { id, url: placeholder.imageUrl, path: '' };
 };
 
-const defaultVariants: ProductVariant[] = [{ sku: 'DEFAULT-01', price: 29.99, stock: 10, color: 'Default', size: 'One Size' }];
+const defaultVariants: ProductVariant[] = [{ sku: 'DEFAULT-01', price: 29.99, stock: 10, color: 'Default', size: 'One Size', ageGroup: 'Toddler (1-3y)' }];
 
 
 export const products: Omit<Product, 'price' | 'stock'>[] = [
@@ -47,11 +47,10 @@ export const products: Omit<Product, 'price' | 'stock'>[] = [
     features: ['One-hand fold', 'Reclining seat', 'UV protection canopy', 'Large storage basket'],
     category: 'Baby Gear',
     brand: 'Sprout & Co.',
-    ageGroup: 'Infant (3-12m)',
     rating: 4.8,
     reviewCount: 150,
     images: [getImage('stroller-1'), getImage('stroller-2')],
-    variants: [{ sku: 'STR-MOD-01', price: 299.99, stock: 15, color: 'Grey' }],
+    variants: [{ sku: 'STR-MOD-01', price: 299.99, stock: 15, color: 'Grey', ageGroup: 'Infant (3-12m)' }],
     isFeatured: true,
   },
   {
@@ -62,13 +61,12 @@ export const products: Omit<Product, 'price' | 'stock'>[] = [
     features: ['100% GOTS certified organic cotton', 'Snap closures for easy changes', 'Tagless design for comfort'],
     category: 'Baby Clothes',
     brand: 'Tiny Steps',
-    ageGroup: 'Newborn (0-3m)',
     rating: 4.9,
     reviewCount: 320,
     images: [getImage('onesie-1'), getImage('onesie-2')],
     variants: [
-        { sku: 'OC-ONE-NB-WHT', price: 24.99, stock: 20, color: 'White', size: 'Newborn' },
-        { sku: 'OC-ONE-03-WHT', price: 24.99, stock: 30, color: 'White', size: '0-3m' },
+        { sku: 'OC-ONE-NB-WHT', price: 24.99, stock: 20, color: 'White', size: 'Newborn', ageGroup: 'Newborn (0-3m)' },
+        { sku: 'OC-ONE-03-WHT', price: 24.99, stock: 30, color: 'White', size: '0-3m', ageGroup: 'Newborn (0-3m)' },
     ],
     isFeatured: true,
   },
@@ -80,11 +78,10 @@ export const products: Omit<Product, 'price' | 'stock'>[] = [
     features: ['100% natural rubber', 'BPA and Phthalate-free', 'Floats upright', 'Squeaks when squeezed'],
     category: 'Toys & Games',
     brand: 'Sprout & Co.',
-    ageGroup: 'Infant (3-12m)',
     rating: 4.7,
     reviewCount: 890,
     images: [getImage('ducky-1')],
-    variants: [{ sku: 'RD-CLS-YLW', price: 7.99, stock: 200 }],
+    variants: [{ sku: 'RD-CLS-YLW', price: 7.99, stock: 200, ageGroup: 'Infant (3-12m)' }],
   },
   {
     id: '4',
@@ -94,11 +91,10 @@ export const products: Omit<Product, 'price' | 'stock'>[] = [
     features: ['Solid wood construction', 'Converts to toddler bed', 'Adjustable mattress height', 'Non-toxic finish'],
     category: 'Baby Gear',
     brand: 'Dream Weaver',
-    ageGroup: 'Newborn (0-3m)',
     rating: 4.9,
     reviewCount: 98,
     images: [getImage('crib-1')],
-    variants: [{ sku: 'CRIB-CNV-NAT', price: 450.00, stock: 10, color: 'Natural' }],
+    variants: [{ sku: 'CRIB-CNV-NAT', price: 450.00, stock: 10, color: 'Natural', ageGroup: 'Newborn (0-3m)' }],
     isFeatured: true,
   },
   {
@@ -109,13 +105,12 @@ export const products: Omit<Product, 'price' | 'stock'>[] = [
     features: ['Soft, stretchable fabric', 'Empire waist design', 'Suitable for all trimesters'],
     category: 'Maternity Care',
     brand: 'MumsBest',
-    ageGroup: 'Maternity',
     rating: 4.6,
     reviewCount: 75,
     images: [getImage('maternity-dress-1')],
     variants: [
-        { sku: 'MAT-DRS-FL-S', price: 79.99, stock: 15, size: 'S' },
-        { sku: 'MAT-DRS-FL-M', price: 79.99, stock: 15, size: 'M' },
+        { sku: 'MAT-DRS-FL-S', price: 79.99, stock: 15, size: 'S', ageGroup: 'Maternity' },
+        { sku: 'MAT-DRS-FL-M', price: 79.99, stock: 15, size: 'M', ageGroup: 'Maternity' },
     ],
     isFeatured: true,
   },
@@ -127,11 +122,10 @@ export const products: Omit<Product, 'price' | 'stock'>[] = [
     features: ['100 wooden blocks in various shapes', 'Non-toxic, child-safe paint', 'Includes storage bag'],
     category: 'Toys & Games',
     brand: 'Sprout & Co.',
-    ageGroup: 'Toddler (1-3y)',
     rating: 4.8,
     reviewCount: 250,
     images: [getImage('blocks-1')],
-    variants: [{ sku: 'BLK-WD-100', price: 49.99, stock: 80 }],
+    variants: [{ sku: 'BLK-WD-100', price: 49.99, stock: 80, ageGroup: 'Toddler (1-3y)' }],
   },
   {
     id: '7',
@@ -141,11 +135,10 @@ export const products: Omit<Product, 'price' | 'stock'>[] = [
     features: ['Anti-colic valve system', 'BPA-free materials', 'Easy to clean and assemble'],
     category: 'Newborn Essentials',
     brand: 'MumsBest',
-    ageGroup: 'Newborn (0-3m)',
     rating: 4.7,
     reviewCount: 540,
     images: [getImage('baby-bottle-1')],
-    variants: [{ sku: 'BTL-AC-250', price: 15.99, stock: 120, size: '250ml' }],
+    variants: [{ sku: 'BTL-AC-250', price: 15.99, stock: 120, size: '250ml', ageGroup: 'Newborn (0-3m)' }],
   },
   {
     id: '8',
@@ -155,11 +148,10 @@ export const products: Omit<Product, 'price' | 'stock'>[] = [
     features: ['Hypoallergenic', 'Fragrance-free', '0% alcohol, parabens, & latex', 'Wetness indicator'],
     category: 'Newborn Essentials',
     brand: 'MumsBest',
-    ageGroup: 'Newborn (0-3m)',
     rating: 4.9,
     reviewCount: 1200,
     images: [getImage('massaging-cream-1')],
-    variants: [{ sku: 'CRM-MSG-GNT', price: 45.99, stock: 300 }],
+    variants: [{ sku: 'CRM-MSG-GNT', price: 45.99, stock: 300, ageGroup: 'Newborn (0-3m)' }],
   },
   {
     id: '9',
@@ -169,13 +161,12 @@ export const products: Omit<Product, 'price' | 'stock'>[] = [
     features: ['Velcro straps for easy wear', 'Flexible rubber sole', 'Breathable mesh upper'],
     category: 'Kids Clothes & Shoes',
     brand: 'Tiny Steps',
-    ageGroup: 'Toddler (1-3y)',
     rating: 4.6,
     reviewCount: 180,
     images: [getImage('kids-sneakers-1')],
     variants: [
-        { sku: 'SNK-PL-TOD-5', price: 39.99, stock: 30, size: '5' },
-        { sku: 'SNK-PL-TOD-6', price: 39.99, stock: 30, size: '6' },
+        { sku: 'SNK-PL-TOD-5', price: 39.99, stock: 30, size: '5', ageGroup: 'Toddler (1-3y)' },
+        { sku: 'SNK-PL-TOD-6', price: 39.99, stock: 30, size: '6', ageGroup: 'Toddler (1-3y)' },
     ],
   },
   {
@@ -186,11 +177,10 @@ export const products: Omit<Product, 'price' | 'stock'>[] = [
     features: ['Hardcover board book', 'Soothing rhyming story', 'Vibrant illustrations'],
     category: 'Toys & Games',
     brand: 'Dream Weaver',
-    ageGroup: 'Infant (3-12m)',
     rating: 4.9,
     reviewCount: 410,
     images: [getImage('picture-book-1')],
-    variants: [{ sku: 'BK-SS-BRD', price: 12.99, stock: 150 }],
+    variants: [{ sku: 'BK-SS-BRD', price: 12.99, stock: 150, ageGroup: 'Infant (3-12m)' }],
   },
   {
     id: '11',
@@ -200,11 +190,10 @@ export const products: Omit<Product, 'price' | 'stock'>[] = [
     features: ['5-point harness system', 'Side-impact protection', 'Adjustable for growing children', 'LATCH system compatible'],
     category: 'Baby Gear',
     brand: 'Sprout & Co.',
-    ageGroup: 'Infant (3-12m)',
     rating: 4.9,
     reviewCount: 210,
     images: [getImage('car-seat-1')],
-    variants: [{ sku: 'CAR-SEAT-SEC-01', price: 199.99, stock: 25 }],
+    variants: [{ sku: 'CAR-SEAT-SEC-01', price: 199.99, stock: 25, ageGroup: 'Infant (3-12m)' }],
   },
   {
     id: '12',
@@ -214,11 +203,10 @@ export const products: Omit<Product, 'price' | 'stock'>[] = [
     features: ['Removable tray', 'Adjustable height and footrest', 'Wipeable seat cushion', 'Sturdy wooden legs'],
     category: 'Baby Gear',
     brand: 'Dream Weaver',
-    ageGroup: 'Infant (3-12m)',
     rating: 4.7,
     reviewCount: 130,
     images: [getImage('high-chair-1')],
-    variants: [{ sku: 'HI-CHR-MOD-WD', price: 159.99, stock: 20 }],
+    variants: [{ sku: 'HI-CHR-MOD-WD', price: 159.99, stock: 20, ageGroup: 'Infant (3-12m)' }],
   },
 ];
 

@@ -18,15 +18,25 @@ import { Dialog, DialogContent, DialogTrigger } from '@/components/ui/dialog';
 import { useDocument, useCollection } from 'react-firebase-hooks/firestore';
 import { doc, collection } from 'firebase/firestore';
 import { useFirestore } from '@/firebase';
-import type { Product, Image as ProductImage } from '@/lib/types';
+import type { Product, Image as ProductImage, ProductVariant } from '@/lib/types';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Badge } from '@/components/ui/badge';
+import { cn } from '@/lib/utils';
+
+
+function getPriceRange(variants: Product['variants']) {
+  if (!variants || variants.length === 0) return formatCurrency(0);
+  const prices = variants.map(v => v.price);
+  const min = Math.min(...prices);
+  const max = Math.max(...prices);
+  if (min === max) return formatCurrency(min);
+  return `${formatCurrency(min)} - ${formatCurrency(max)}`;
+}
 
 export default function ProductDetailPage() {
   const params = useParams();
   const slug = params.slug as string;
   const { addToCart } = useCart();
-  const [quantity, setQuantity] = useState(1);
   const firestore = useFirestore();
 
   const [productsCollection, productsLoading] = useCollection(collection(firestore, 'products'));
@@ -34,6 +44,7 @@ export default function ProductDetailPage() {
   const product = productDoc ? { id: productDoc.id, ...productDoc.data() } as Product : undefined;
 
   const [activeImage, setActiveImage] = useState<ProductImage | undefined>(product?.images[0]);
+  const [selectedVariant, setSelectedVariant] = useState<ProductVariant | undefined>(product?.variants[0]);
 
   const productReviews = allReviews.filter(r => r.productId === product?.id);
 
@@ -79,7 +90,23 @@ export default function ProductDetailPage() {
   if (product && !activeImage) {
     setActiveImage(product.images[0]);
   }
+  if (product && !selectedVariant) {
+    setSelectedVariant(product.variants[0]);
+  }
   
+  const uniqueColors = Array.from(new Set(product.variants.map(v => v.color).filter(Boolean)));
+  const uniqueSizes = Array.from(new Set(product.variants.map(v => v.size).filter(Boolean)));
+
+  const handleColorChange = (color: string) => {
+    const firstVariantOfColor = product.variants.find(v => v.color === color);
+    if(firstVariantOfColor) setSelectedVariant(firstVariantOfColor);
+  };
+  
+  const handleSizeChange = (size: string) => {
+    const variantOfSize = product.variants.find(v => v.size === size && v.color === selectedVariant?.color);
+    if(variantOfSize) setSelectedVariant(variantOfSize);
+  };
+
   return (
     <div className="container mx-auto px-4 py-8">
       <div className="grid md:grid-cols-2 gap-8 lg:gap-12">
@@ -128,14 +155,38 @@ export default function ProductDetailPage() {
             <StarsRating rating={product.rating} />
             <span className="text-sm text-muted-foreground">{product.rating.toFixed(1)} ({product.reviewCount} reviews)</span>
           </div>
-          <p className="text-3xl font-bold mt-4">{formatCurrency(product.price)}</p>
+          <p className="text-3xl font-bold mt-4">
+              {selectedVariant ? formatCurrency(selectedVariant.price) : getPriceRange(product.variants)}
+          </p>
           <p className="text-muted-foreground mt-4">{product.description}</p>
           
           <Separator className="my-6" />
 
-          {product.stock > 0 ? (
+          {uniqueColors.length > 0 && (
+            <div className="flex items-center gap-4 mb-4">
+              <span className="font-semibold">Color:</span>
+              {uniqueColors.map(color => (
+                <Button key={color} variant={selectedVariant?.color === color ? 'default' : 'outline'} onClick={() => handleColorChange(color!)}>
+                  {color}
+                </Button>
+              ))}
+            </div>
+          )}
+          
+          {uniqueSizes.length > 0 && (
+            <div className="flex items-center gap-4 mb-6">
+              <span className="font-semibold">Size:</span>
+              {uniqueSizes.map(size => (
+                <Button key={size} variant={selectedVariant?.size === size ? 'default' : 'outline'} onClick={() => handleSizeChange(size!)}>
+                  {size}
+                </Button>
+              ))}
+            </div>
+          )}
+
+          {selectedVariant && selectedVariant.stock > 0 ? (
             <div className="flex items-center gap-4">
-              <Button size="lg" onClick={() => addToCart(product, quantity)}>
+              <Button size="lg" onClick={() => addToCart(product, 1)}>
                 Add to Cart
               </Button>
             </div>
@@ -146,10 +197,10 @@ export default function ProductDetailPage() {
           )}
           
           <div className="mt-6 space-y-3 text-sm">
-            {product.stock > 0 ? (
+            {selectedVariant && selectedVariant.stock > 0 ? (
                <div className="flex items-center gap-2">
                 <Check className="h-5 w-5 text-green-500" />
-                <span>In Stock ({product.stock} available)</span>
+                <span>In Stock ({selectedVariant.stock} available)</span>
               </div>
             ) : (
                <div className="flex items-center gap-2">
