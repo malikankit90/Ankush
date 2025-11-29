@@ -6,6 +6,8 @@ import type { CartItem, Product, ProductVariant } from '@/lib/types';
 import { useToast } from "@/hooks/use-toast";
 import { useUser, useFirestore } from '@/firebase';
 import { collection, doc, setDoc, deleteDoc, onSnapshot, writeBatch, getDocs, query } from 'firebase/firestore';
+import { errorEmitter } from '@/firebase/error-emitter';
+import { FirestorePermissionError } from '@/firebase/errors';
 
 interface CartContextType {
   cartItems: CartItem[];
@@ -39,7 +41,7 @@ const getInitialLocalCart = (): CartItem[] => {
 export const CartProvider = ({ children }: { children: ReactNode }) => {
   const { user } = useUser();
   const firestore = useFirestore();
-  const [cartItems, setCartItems] = useState<CartItem[]>([]);
+  const [cartItems, setCartItems] = useState<CartItem[]>(getInitialLocalCart());
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
 
@@ -80,6 +82,11 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
             setLoading(false);
         }, (error) => {
             console.error("Error syncing cart from Firestore:", error);
+            const permissionError = new FirestorePermissionError({
+                path: `users/${user.uid}/cart`,
+                operation: 'list',
+            });
+            errorEmitter.emit('permission-error', permissionError);
             setLoading(false);
         });
         return unsubscribe;
@@ -103,7 +110,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
   }, [cartItems, user]);
 
 
-  const addToCart = async (product: Product, quantity: number = 1, variant: ProductVariant) => {
+  const addToCart = (product: Product, quantity: number = 1, variant: ProductVariant) => {
     const cartItemId = `${product.id}-${variant.sku}`;
     
     const newItem: CartItem = {
@@ -122,7 +129,15 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
       // Logged in: update Firestore
       const itemRef = doc(firestore, `users/${user.uid}/cart`, cartItemId);
       const existingItem = cartItems.find(item => item.id === cartItemId);
-      await setDoc(itemRef, { ...newItem, quantity: (existingItem?.quantity || 0) + quantity });
+      const dataToSet = { ...newItem, quantity: (existingItem?.quantity || 0) + quantity };
+      setDoc(itemRef, dataToSet).catch(error => {
+          const permissionError = new FirestorePermissionError({
+              path: itemRef.path,
+              operation: existingItem ? 'update' : 'create',
+              requestResourceData: dataToSet
+          });
+          errorEmitter.emit('permission-error', permissionError);
+      });
     } else {
       // Anonymous: update local state & localStorage
       setCartItems(prevItems => {
@@ -144,12 +159,18 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     });
   };
 
-  const removeFromCart = async (productId: string, sku: string) => {
+  const removeFromCart = (productId: string, sku: string) => {
     const cartItemId = `${productId}-${sku}`;
 
      if (user && firestore) {
       const itemRef = doc(firestore, `users/${user.uid}/cart`, cartItemId);
-      await deleteDoc(itemRef);
+      deleteDoc(itemRef).catch(error => {
+        const permissionError = new FirestorePermissionError({
+            path: itemRef.path,
+            operation: 'delete',
+        });
+        errorEmitter.emit('permission-error', permissionError);
+      });
     } else {
        setCartItems(prevItems => prevItems.filter(item => item.id !== cartItemId));
     }
@@ -160,7 +181,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     });
   };
 
-  const updateQuantity = async (cartItemId: string, quantity: number) => {
+  const updateQuantity = (cartItemId: string, quantity: number) => {
     const item = cartItems.find(i => i.id === cartItemId);
     if (!item) return;
 
@@ -169,7 +190,15 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     } else {
        if (user && firestore) {
           const itemRef = doc(firestore, `users/${user.uid}/cart`, cartItemId);
-          await setDoc(itemRef, { quantity }, { merge: true });
+          const dataToSet = { quantity };
+          setDoc(itemRef, dataToSet, { merge: true }).catch(error => {
+            const permissionError = new FirestorePermissionError({
+                path: itemRef.path,
+                operation: 'update',
+                requestResourceData: dataToSet
+            });
+            errorEmitter.emit('permission-error', permissionError);
+          });
        } else {
           setCartItems(prevItems =>
             prevItems.map(item =>
@@ -180,15 +209,24 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     }
   };
 
-  const clearCart = async () => {
+  const clearCart = () => {
     if (user && firestore) {
         const cartRef = collection(firestore, `users/${user.uid}/cart`);
-        const querySnapshot = await getDocs(cartRef);
-        const batch = writeBatch(firestore);
-        querySnapshot.forEach(doc => {
-            batch.delete(doc.ref);
+        getDocs(cartRef).then(querySnapshot => {
+            const batch = writeBatch(firestore);
+            querySnapshot.forEach(doc => {
+                batch.delete(doc.ref);
+            });
+            return batch.commit();
+        }).catch(error => {
+            // This is a complex operation to represent in a single permission error.
+            // A list operation error on the collection is a reasonable approximation.
+             const permissionError = new FirestorePermissionError({
+                path: cartRef.path,
+                operation: 'list', // Or 'delete' if we want to be more specific about intent
+            });
+            errorEmitter.emit('permission-error', permissionError);
         });
-        await batch.commit();
     } else {
         setCartItems([]);
     }
