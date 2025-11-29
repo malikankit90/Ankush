@@ -15,6 +15,7 @@ import { formatCurrency } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import Link from 'next/link';
+import { PlusCircle } from 'lucide-react';
 
 function ProductTableSkeleton() {
     return (
@@ -75,7 +76,15 @@ export default function AdminProductsPage() {
                     <h1 className="text-3xl font-bold">Products</h1>
                     <p className="text-muted-foreground">Manage your store's products.</p>
                 </div>
-                <Button onClick={handleUploadProducts}>Upload Seed Products</Button>
+                <div className="flex gap-2">
+                    <Button onClick={handleUploadProducts} variant="outline">Upload Seed Products</Button>
+                    <Button asChild>
+                        <Link href="/admin/products/new">
+                            <PlusCircle className="mr-2 h-4 w-4" />
+                            New Product
+                        </Link>
+                    </Button>
+                </div>
             </div>
 
             <Card>
