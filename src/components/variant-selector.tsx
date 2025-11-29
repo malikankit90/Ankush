@@ -4,13 +4,11 @@ import { useState, useMemo, useEffect } from 'react';
 import type { Product, ProductVariant } from '@/lib/types';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
 import { useCart } from '@/hooks/use-cart';
 import { formatCurrency } from '@/lib/utils';
 import Image from 'next/image';
-import { cn } from '@/lib/utils';
 import { Check, XCircle } from 'lucide-react';
-import { Separator } from './ui/separator';
+import { ScrollArea } from './ui/scroll-area';
 
 interface VariantSelectorProps {
   product: Product;
@@ -35,14 +33,12 @@ export function VariantSelector({ product, isOpen, onOpenChange }: VariantSelect
   }, [product.variants, selectedColor, uniqueColors]);
 
   useEffect(() => {
-    // Pre-select first color if available
     if (isOpen && uniqueColors.length > 0 && !selectedColor) {
       setSelectedColor(uniqueColors[0]);
     }
   }, [isOpen, uniqueColors, selectedColor]);
 
   useEffect(() => {
-    // Pre-select first size if available for the selected color
     if (isOpen && availableSizes.length > 0 && !selectedSize) {
       setSelectedSize(availableSizes[0]);
     } else if (isOpen && availableSizes.length > 0 && !availableSizes.includes(selectedSize!)) {
@@ -53,7 +49,6 @@ export function VariantSelector({ product, isOpen, onOpenChange }: VariantSelect
   }, [isOpen, availableSizes, selectedSize]);
 
   useEffect(() => {
-    // Determine the selected variant based on color and size
     const variant = product.variants.find(v => {
       const colorMatch = !uniqueColors.length || v.color === selectedColor;
       const sizeMatch = !availableSizes.length || v.size === selectedSize;
@@ -62,7 +57,6 @@ export function VariantSelector({ product, isOpen, onOpenChange }: VariantSelect
     setSelectedVariant(variant);
   }, [selectedColor, selectedSize, product.variants, uniqueColors.length, availableSizes.length]);
   
-  // Reset state when dialog is closed
   useEffect(() => {
     if (!isOpen) {
       setSelectedColor(undefined);
@@ -82,55 +76,58 @@ export function VariantSelector({ product, isOpen, onOpenChange }: VariantSelect
 
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md p-0">
-        <DialogHeader className="p-6 pb-0">
+      <DialogContent className="sm:max-w-md p-0 flex flex-col max-h-[90vh]">
+        <DialogHeader className="p-6 pb-2">
           <DialogTitle>{product.name}</DialogTitle>
         </DialogHeader>
-        <div className="grid gap-4 max-h-[80vh] overflow-y-auto px-6">
-          <div className="relative aspect-square w-full rounded-lg overflow-hidden bg-muted">
-            {mainImage?.url && (
-              <Image src={mainImage.url} alt={product.name} fill className="object-cover" />
-            )}
-          </div>
-          
-          <div className="space-y-4">
-            {uniqueColors.length > 0 && (
-              <div>
-                <h4 className="font-semibold mb-2">Color: <span className="text-muted-foreground">{selectedColor}</span></h4>
-                <div className="flex flex-wrap gap-2">
-                  {uniqueColors.map(color => (
-                    <Button
-                      key={color}
-                      variant={selectedColor === color ? 'default' : 'outline'}
-                      onClick={() => setSelectedColor(color)}
-                    >
-                      {color}
-                    </Button>
-                  ))}
-                </div>
-              </div>
-            )}
 
-            {availableSizes.length > 0 && (
-              <div>
-                <h4 className="font-semibold mb-2">Size: <span className="text-muted-foreground">{selectedSize}</span></h4>
-                <div className="flex flex-wrap gap-2">
-                  {availableSizes.map(size => (
-                    <Button
-                      key={size}
-                      variant={selectedSize === size ? 'default' : 'outline'}
-                      onClick={() => setSelectedSize(size)}
-                    >
-                      {size}
-                    </Button>
-                  ))}
+        <ScrollArea className="flex-1 min-h-0 px-6">
+          <div className="grid gap-4">
+            <div className="relative aspect-square w-full rounded-lg overflow-hidden bg-muted">
+              {mainImage?.url && (
+                <Image src={mainImage.url} alt={product.name} fill className="object-cover" />
+              )}
+            </div>
+            
+            <div className="space-y-4">
+              {uniqueColors.length > 0 && (
+                <div>
+                  <h4 className="font-semibold mb-2">Color: <span className="text-muted-foreground">{selectedColor}</span></h4>
+                  <div className="flex flex-wrap gap-2">
+                    {uniqueColors.map(color => (
+                      <Button
+                        key={color}
+                        variant={selectedColor === color ? 'default' : 'outline'}
+                        onClick={() => setSelectedColor(color)}
+                      >
+                        {color}
+                      </Button>
+                    ))}
+                  </div>
                 </div>
-              </div>
-            )}
-          </div>
-        </div>
+              )}
 
-        <DialogFooter className="p-6 border-t mt-auto">
+              {availableSizes.length > 0 && (
+                <div>
+                  <h4 className="font-semibold mb-2">Size: <span className="text-muted-foreground">{selectedSize}</span></h4>
+                  <div className="flex flex-wrap gap-2">
+                    {availableSizes.map(size => (
+                      <Button
+                        key={size}
+                        variant={selectedSize === size ? 'default' : 'outline'}
+                        onClick={() => setSelectedSize(size)}
+                      >
+                        {size}
+                      </Button>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        </ScrollArea>
+
+        <DialogFooter className="p-6 border-t mt-auto flex-col items-stretch w-full">
           <div className="w-full space-y-4">
              {selectedVariant ? (
                 <>
