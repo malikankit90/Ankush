@@ -31,6 +31,7 @@ import type { OrderItem, Address } from "@/lib/types";
 import { useEffect, useState } from "react";
 import { PlusCircle } from "lucide-react";
 import { Separator } from "@/components/ui/separator";
+import { Label } from "@/components/ui/label";
 
 const addressFormSchema = z.object({
   name: z.string().min(2, "Name is too short"),
@@ -321,3 +322,5 @@ export default function CheckoutPage() {
     </div>
   );
 }
+
+    
