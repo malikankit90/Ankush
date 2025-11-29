@@ -249,14 +249,12 @@ const SiteHeader = () => {
 
              <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="icon">
-                  <Avatar>
-                    <AvatarImage src={user?.photoURL ?? undefined} />
-                    <AvatarFallback>
-                      {user ? user.email?.charAt(0).toUpperCase() : <User />}
-                    </AvatarFallback>
-                  </Avatar>
-                </Button>
+                <Avatar className="cursor-pointer">
+                  <AvatarImage src={user?.photoURL ?? undefined} />
+                  <AvatarFallback>
+                    {user ? user.email?.charAt(0).toUpperCase() : <User />}
+                  </AvatarFallback>
+                </Avatar>
               </DropdownMenuTrigger>
               <DropdownMenuContent>
                 {user ? (
