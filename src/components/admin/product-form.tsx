@@ -32,6 +32,7 @@ import Image from 'next/image';
 import { placeHolderImages } from '@/lib/placeholder-images';
 import { Trash2, GripVertical } from 'lucide-react';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { Label } from '@/components/ui/label';
 
 const formSchema = z.object({
   name: z.string().min(2, 'Name must be at least 2 characters.'),
@@ -381,5 +382,3 @@ export function ProductForm({ product }: ProductFormProps) {
     </Form>
   );
 }
-
-    
