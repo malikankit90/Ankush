@@ -24,6 +24,7 @@ function initializeFirebase() {
     app = initializeApp({
       credential: cert(serviceAccount),
       databaseURL: `https://${firebaseConfig.projectId}.firebaseio.com`,
+      projectId: firebaseConfig.projectId,
     });
   } else {
     app = getApp();

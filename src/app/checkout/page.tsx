@@ -1,4 +1,3 @@
-
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -29,6 +28,7 @@ import {
   doc,
   serverTimestamp,
   updateDoc,
+  writeBatch,
 } from 'firebase/firestore';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
@@ -45,6 +45,7 @@ import {
   DialogTrigger,
   DialogClose
 } from '@/components/ui/dialog';
+import { adjustStock } from '@/lib/inventory';
 
 const addressFormSchema = z.object({
   name: z.string().min(2, 'Name is too short'),
@@ -141,6 +142,9 @@ export default function CheckoutPage() {
       });
       return;
     }
+    
+    // Create a new order document reference with a unique ID
+    const newOrderRef = doc(collection(firestore, `users/${user.uid}/orders`));
 
     const orderItems: OrderItem[] = cartItems.map((item) => ({
       id: item.id,
@@ -167,23 +171,48 @@ export default function CheckoutPage() {
     };
 
     try {
-      const ordersRef = collection(firestore, `users/${user.uid}/orders`);
-      const newOrderRef = await addDoc(ordersRef, orderData);
+      // Step 1: Adjust stock using the server-side function
+      const stockAdjustments = cartItems.map(item => ({
+        productId: item.id,
+        quantity: -item.quantity, // Decrement stock
+      }));
+      await adjustStock(stockAdjustments);
 
+      // Step 2: If stock adjustment is successful, create the order document
+      await setDoc(newOrderRef, orderData);
+
+      // Step 3: Clear cart and show success message
       clearCart();
       toast({
         title: 'Order Placed!',
         description: 'Thank you for your purchase.',
       });
       router.push(`/order-confirmation?orderId=${newOrderRef.id}`);
-    } catch (error) {
+
+    } catch (error: any) {
       console.error('Error placing order:', error);
-      const permissionError = new FirestorePermissionError({
-        path: `users/${user.uid}/orders`,
-        operation: 'create',
-        requestResourceData: orderData,
-      });
-      errorEmitter.emit('permission-error', permissionError);
+
+      // Handle specific stock error
+      if (error.message.includes('Not enough stock')) {
+        toast({
+          variant: 'destructive',
+          title: 'Order Failed',
+          description: error.message,
+        });
+        // We don't cancel the order here because it was never created if stock check failed
+        return;
+      }
+
+      // Handle permission errors for creating the order
+      if (error instanceof FirestorePermissionError) {
+        errorEmitter.emit('permission-error', error);
+      } else {
+         toast({
+          variant: 'destructive',
+          title: 'Uh oh! Something went wrong.',
+          description: "There was a problem placing your order. Please try again.",
+        });
+      }
     }
   }
 
@@ -353,7 +382,7 @@ export default function CheckoutPage() {
               size="lg"
               disabled={!selectedAddress || checkoutForm.formState.isSubmitting}
             >
-              Place Order
+              {checkoutForm.formState.isSubmitting ? 'Placing Order...' : 'Place Order'}
             </Button>
           </div>
         </div>
