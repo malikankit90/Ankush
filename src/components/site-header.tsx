@@ -247,19 +247,20 @@ const SiteHeader = () => {
               <ShoppingForSelector />
             </div>
 
-             <DropdownMenu>
+            <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="ghost" size="icon" className="rounded-full">
                   {loading ? (
                     <div className="h-8 w-8 rounded-full bg-muted animate-pulse" />
                   ) : user ? (
                     <Avatar className="h-8 w-8">
-                      <AvatarImage src={user?.photoURL ?? undefined} alt={user.displayName ?? "User"}/>
+                      <AvatarImage src={user.photoURL ?? undefined} alt={user.displayName ?? 'User'} />
                       <AvatarFallback>{user.email?.charAt(0).toUpperCase()}</AvatarFallback>
                     </Avatar>
                   ) : (
                     <User className="h-5 w-5" />
                   )}
+                  <span className="sr-only">Toggle user menu</span>
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent>
