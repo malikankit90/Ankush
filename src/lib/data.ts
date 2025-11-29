@@ -38,7 +38,7 @@ const getImage = (id: string): Image => {
 const defaultVariants: ProductVariant[] = [{ sku: 'DEFAULT-01', price: 29.99, stock: 10, color: 'Default', size: 'One Size', ageGroup: 'Toddler (1-3y)' }];
 
 
-export const products: Omit<Product, 'price' | 'stock'>[] = [
+export const products: Product[] = [
   {
     id: '1',
     slug: 'modern-baby-stroller',
@@ -216,13 +216,6 @@ export const reviews: Review[] = [
     { id: '3', productId: '2', author: 'Sarah P.', rating: 5, title: 'So soft!', comment: 'My baby has sensitive skin and these are the only onesies that don\'t cause irritation. Worth every penny.', date: '2023-06-01' },
 ];
 
-export function getProducts() {
-  // This function is now a bit misleading as it returns incomplete data.
-  // It's kept for legacy purposes, but new logic should fetch from Firestore.
-  return products.map(p => ({
-    ...p,
-    // Add default price/stock for components that haven't been updated yet.
-    price: p.variants[0]?.price || 0,
-    stock: p.variants.reduce((acc, v) => acc + v.stock, 0),
-  })) as Product[];
+export function getProducts(): Product[] {
+  return products;
 }

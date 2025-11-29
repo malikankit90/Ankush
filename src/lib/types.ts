@@ -59,10 +59,11 @@ export type Review = {
   date: string;
 };
 
-export type CartItem = Product & {
+export type CartItem = Omit<Product, 'price' | 'stock'> & {
   quantity: number;
-  // Variant details will be added when variants are implemented
+  price: number;
 };
+
 
 export type OrderItem = {
   id: string;

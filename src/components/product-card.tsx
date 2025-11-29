@@ -24,6 +24,16 @@ export function ProductCard({ product }: ProductCardProps) {
 
   const isInWishlist = wishlist.some(item => item.productId === product.id);
   const isInCart = cartItems.some(item => item.id === product.id);
+  
+  const totalStock = product.variants.reduce((total, v) => total + v.stock, 0);
+
+  const getPrice = () => {
+    if (product.variants.length === 0) return 0;
+    if (product.variants.length === 1) return product.variants[0].price;
+    const prices = product.variants.map(v => v.price);
+    const min = Math.min(...prices);
+    return min;
+  }
 
   const handleWishlistToggle = () => {
     if (isInWishlist) {
@@ -34,7 +44,7 @@ export function ProductCard({ product }: ProductCardProps) {
   };
 
   const handleCartToggle = () => {
-    if (product.stock <= 0) return;
+    if (totalStock <= 0) return;
     if (isInCart) {
       removeFromCart(product.id);
     } else {
@@ -56,7 +66,7 @@ export function ProductCard({ product }: ProductCardProps) {
         <Heart className={cn("h-5 w-5", isInWishlist ? "text-primary fill-current" : "text-muted-foreground")} />
         <span className="sr-only">Add to wishlist</span>
       </Button>
-      {product.stock <= 0 && (
+      {totalStock <= 0 && (
          <Badge variant="destructive" className="absolute top-3 left-3 z-10">Out of Stock</Badge>
       )}
       <CardContent className="p-0">
@@ -67,7 +77,7 @@ export function ProductCard({ product }: ProductCardProps) {
                 src={image.url}
                 alt={product.name}
                 fill
-                className={cn("object-cover transition-transform duration-300 group-hover:scale-105", product.stock <= 0 && "grayscale")}
+                className={cn("object-cover transition-transform duration-300 group-hover:scale-105", totalStock <= 0 && "grayscale")}
                 sizes="(max-width: 768px) 50vw, (max-width: 1200px) 33vw, 25vw"
               />
             )}
@@ -82,8 +92,8 @@ export function ProductCard({ product }: ProductCardProps) {
             <span className="text-muted-foreground">({product.reviewCount})</span>
           </div>
           <div className="flex items-center justify-between">
-            <p className="font-bold text-xl">{formatCurrency(product.price)}</p>
-            {product.stock > 0 ? (
+            <p className="font-bold text-xl">{formatCurrency(getPrice())}</p>
+            {totalStock > 0 ? (
                 <Button size="icon" onClick={handleCartToggle} variant={isInCart ? 'destructive' : 'default'}>
                   {isInCart ? <Minus className="h-5 w-5" /> : <ShoppingCart className="h-5 w-5" />}
                   <span className="sr-only">{isInCart ? 'Remove from cart' : 'Add to cart'}</span>

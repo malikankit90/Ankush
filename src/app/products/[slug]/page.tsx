@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Image from 'next/image';
 import { reviews as allReviews } from '@/lib/data';
 import { notFound, useParams } from 'next/navigation';
@@ -41,10 +41,26 @@ export default function ProductDetailPage() {
 
   const [productsCollection, productsLoading] = useCollection(collection(firestore, 'products'));
   const productDoc = productsCollection?.docs.find(doc => doc.data().slug === slug);
-  const product = productDoc ? { id: productDoc.id, ...productDoc.data() } as Product : undefined;
+  
+  const initialProduct = productDoc ? { id: productDoc.id, ...productDoc.data() } as Product : undefined;
 
-  const [activeImage, setActiveImage] = useState<ProductImage | undefined>(product?.images[0]);
-  const [selectedVariant, setSelectedVariant] = useState<ProductVariant | undefined>(product?.variants[0]);
+  const [product, setProduct] = useState<Product | undefined>(initialProduct);
+  const [activeImage, setActiveImage] = useState<ProductImage | undefined>(undefined);
+  const [selectedVariant, setSelectedVariant] = useState<ProductVariant | undefined>(undefined);
+
+  useEffect(() => {
+    if (productDoc) {
+      const productData = { id: productDoc.id, ...productDoc.data() } as Product;
+      setProduct(productData);
+      if (productData.images && productData.images.length > 0) {
+        setActiveImage(productData.images[0]);
+      }
+      if (productData.variants && productData.variants.length > 0) {
+        setSelectedVariant(productData.variants[0]);
+      }
+    }
+  }, [productDoc]);
+
 
   const productReviews = allReviews.filter(r => r.productId === product?.id);
 
@@ -85,13 +101,6 @@ export default function ProductDetailPage() {
       notFound();
     }
     return null;
-  }
-
-  if (product && !activeImage) {
-    setActiveImage(product.images[0]);
-  }
-  if (product && !selectedVariant) {
-    setSelectedVariant(product.variants[0]);
   }
   
   const uniqueColors = Array.from(new Set(product.variants.map(v => v.color).filter(Boolean)));

@@ -31,7 +31,10 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
             : item
         );
       }
-      return [...prevItems, { ...product, quantity }];
+      // When adding, we need to decide which variant's price to use.
+      // Defaulting to the first variant for simplicity.
+      const price = product.variants[0]?.price || 0;
+      return [...prevItems, { ...product, quantity, price }];
     });
     toast({
       title: "Added to cart",
@@ -64,7 +67,11 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
   };
 
   const cartTotal = useMemo(() => {
-    return cartItems.reduce((total, item) => total + item.price * item.quantity, 0);
+     return cartItems.reduce((total, item) => {
+      // Use the first variant's price for calculation.
+      const price = item.variants[0]?.price || 0;
+      return total + price * item.quantity;
+    }, 0);
   }, [cartItems]);
 
   const itemCount = useMemo(() => {

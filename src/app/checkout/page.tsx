@@ -174,10 +174,18 @@ export default function CheckoutPage() {
 
     try {
       // Step 1: Adjust stock using the server-side function
-      const stockAdjustments = cartItems.map(item => ({
-        productId: item.id,
-        quantity: -item.quantity, // Decrement stock
-      }));
+      const stockAdjustments = cartItems.map(item => {
+        // Assuming the first variant is chosen if not specified
+        const variantSku = item.variants[0]?.sku; 
+        if (!variantSku) {
+          throw new Error(`Product ${item.name} has no variants.`);
+        }
+        return {
+          productId: item.id,
+          variantSku: variantSku,
+          quantity: -item.quantity, // Decrement stock
+        };
+      });
       await adjustStock(stockAdjustments);
 
       // Step 2: If stock adjustment is successful, create the order document
@@ -412,7 +420,7 @@ export default function CheckoutPage() {
                     <div className="flex-1">
                       <p className="font-medium">{item.name}</p>
                     </div>
-                    <p>{formatCurrency(item.price * item.quantity)}</p>
+                    <p>{formatCurrency(item.variants[0].price * item.quantity)}</p>
                   </div>
                 );
               })}
