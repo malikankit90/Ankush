@@ -2,14 +2,14 @@
 "use client";
 
 import React, { createContext, useContext, useState, useMemo, ReactNode } from 'react';
-import type { CartItem, Product } from '@/lib/types';
+import type { CartItem, Product, ProductVariant } from '@/lib/types';
 import { useToast } from "@/hooks/use-toast";
 
 interface CartContextType {
   cartItems: CartItem[];
-  addToCart: (product: Product, quantity?: number) => void;
-  removeFromCart: (productId: string) => void;
-  updateQuantity: (productId: string, quantity: number) => void;
+  addToCart: (product: Product, quantity: number, variant: ProductVariant) => void;
+  removeFromCart: (cartItemId: string, sku: string) => void;
+  updateQuantity: (cartItemId: string, quantity: number) => void;
   clearCart: () => void;
   cartTotal: number;
   itemCount: number;
@@ -21,20 +21,30 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
   const [cartItems, setCartItems] = useState<CartItem[]>([]);
   const { toast } = useToast();
 
-  const addToCart = (product: Product, quantity: number = 1) => {
+  const addToCart = (product: Product, quantity: number = 1, variant: ProductVariant) => {
+    const cartItemId = `${product.id}-${variant.sku}`;
     setCartItems(prevItems => {
-      const existingItem = prevItems.find(item => item.id === product.id);
+      const existingItem = prevItems.find(item => item.id === cartItemId);
       if (existingItem) {
         return prevItems.map(item =>
-          item.id === product.id
+          item.id === cartItemId
             ? { ...item, quantity: item.quantity + quantity }
             : item
         );
       }
-      // When adding, we need to decide which variant's price to use.
-      // Defaulting to the first variant for simplicity.
-      const price = product.variants[0]?.price || 0;
-      return [...prevItems, { ...product, quantity, price }];
+      
+      const newItem: CartItem = {
+        id: cartItemId,
+        productId: product.id,
+        name: product.name,
+        quantity,
+        price: variant.price,
+        image: product.images?.[0],
+        sku: variant.sku,
+        color: variant.color,
+        size: variant.size,
+      };
+      return [...prevItems, newItem];
     });
     toast({
       title: "Added to cart",
@@ -42,21 +52,25 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     });
   };
 
-  const removeFromCart = (productId: string) => {
-    setCartItems(prevItems => prevItems.filter(item => item.id !== productId));
+  const removeFromCart = (productId: string, sku: string) => {
+    const cartItemId = `${productId}-${sku}`;
+    setCartItems(prevItems => prevItems.filter(item => item.id !== cartItemId));
     toast({
       title: "Item removed",
       description: `Item has been removed from your cart.`,
     });
   };
 
-  const updateQuantity = (productId: string, quantity: number) => {
+  const updateQuantity = (cartItemId: string, quantity: number) => {
+    const item = cartItems.find(i => i.id === cartItemId);
+    if (!item) return;
+
     if (quantity <= 0) {
-      removeFromCart(productId);
+      removeFromCart(item.productId, item.sku);
     } else {
       setCartItems(prevItems =>
         prevItems.map(item =>
-          item.id === productId ? { ...item, quantity } : item
+          item.id === cartItemId ? { ...item, quantity } : item
         )
       );
     }
@@ -67,11 +81,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
   };
 
   const cartTotal = useMemo(() => {
-     return cartItems.reduce((total, item) => {
-      // Use the first variant's price for calculation.
-      const price = item.variants[0]?.price || 0;
-      return total + price * item.quantity;
-    }, 0);
+     return cartItems.reduce((total, item) => total + item.price * item.quantity, 0);
   }, [cartItems]);
 
   const itemCount = useMemo(() => {

@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useCart } from "@/hooks/use-cart";
@@ -6,16 +7,16 @@ import { Input } from "./ui/input";
 import { Minus, Plus } from "lucide-react";
 
 interface QuantitySelectorProps {
-  productId: string;
+  cartItemId: string;
 }
 
-export function QuantitySelector({ productId }: QuantitySelectorProps) {
+export function QuantitySelector({ cartItemId }: QuantitySelectorProps) {
   const { cartItems, updateQuantity } = useCart();
-  const item = cartItems.find((i) => i.id === productId);
+  const item = cartItems.find((i) => i.id === cartItemId);
   const quantity = item ? item.quantity : 0;
 
   const handleUpdate = (newQuantity: number) => {
-    updateQuantity(productId, Math.max(0, newQuantity));
+    updateQuantity(cartItemId, Math.max(0, newQuantity));
   };
 
   return (

@@ -59,11 +59,19 @@ export type Review = {
   date: string;
 };
 
-export type CartItem = Omit<Product, 'price' | 'stock'> & {
-  quantity: number;
-  price: number;
+export type CartItem = {
+    // This is the unique ID for the item in the cart, combining product and variant
+    id: string; 
+    productId: string;
+    name: string;
+    quantity: number;
+    price: number;
+    image?: Image;
+    // Add variant details to the cart item
+    sku: string;
+    color?: string;
+    size?: string;
 };
-
 
 export type OrderItem = {
   id: string;

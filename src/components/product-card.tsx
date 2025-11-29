@@ -3,7 +3,7 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
-import type { Product } from '@/lib/types';
+import type { Product, ProductVariant } from '@/lib/types';
 import { Button } from './ui/button';
 import { Card, CardContent } from './ui/card';
 import { formatCurrency, cn } from '@/lib/utils';
@@ -12,7 +12,9 @@ import { useCart } from '@/hooks/use-cart';
 import { ShoppingCart, Heart, Minus, XCircle } from 'lucide-react';
 import { useWishlist } from '@/hooks/use-wishlist';
 import { Badge } from './ui/badge';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
+import { VariantSelector } from './variant-selector';
+
 
 interface ProductCardProps {
   product: Product;
@@ -40,8 +42,15 @@ export function ProductCard({ product }: ProductCardProps) {
   const { wishlist, addToWishlist, removeFromWishlist } = useWishlist();
   const image = product.images?.[0];
 
+  const [isVariantSelectorOpen, setIsVariantSelectorOpen] = useState(false);
+
   const isInWishlist = wishlist.some(item => item.productId === product.id);
-  const isInCart = cartItems.some(item => item.id === product.id);
+  
+  const hasMultipleVariants = product.variants.length > 1;
+
+  // An item is in cart if any of its variants are in the cart
+  const cartItem = cartItems.find(item => item.productId === product.id);
+  const isInCart = !!cartItem;
   
   const totalStock = useMemo(() => {
     return product.variants.reduce((total, v) => total + v.stock, 0);
@@ -49,10 +58,12 @@ export function ProductCard({ product }: ProductCardProps) {
 
   const getPrice = () => {
     if (product.variants.length === 0) return 0;
-    if (product.variants.length === 1) return product.variants[0].price;
     const prices = product.variants.map(v => v.price);
     const min = Math.min(...prices);
-    return min;
+    if (product.variants.length > 1) {
+        return min;
+    }
+    return prices[0];
   }
 
   const handleWishlistToggle = () => {
@@ -63,15 +74,21 @@ export function ProductCard({ product }: ProductCardProps) {
     }
   };
 
-  const handleCartToggle = () => {
+  const handleCartClick = () => {
     if (totalStock <= 0) return;
-    if (isInCart) {
-      removeFromCart(product.id);
+
+    if (hasMultipleVariants) {
+        setIsVariantSelectorOpen(true);
     } else {
-      addToCart(product);
-      if (isInWishlist) {
-        removeFromWishlist(product.id);
-      }
+        // If only one variant, add/remove directly
+        if (isInCart) {
+            removeFromCart(product.id, product.variants[0].sku);
+        } else {
+            addToCart(product, 1, product.variants[0]);
+            if (isInWishlist) {
+                removeFromWishlist(product.id);
+            }
+        }
     }
   };
   
@@ -86,6 +103,7 @@ export function ProductCard({ product }: ProductCardProps) {
   }, [product.variants]);
 
   return (
+    <>
     <Card className="group overflow-hidden transition-all duration-300 hover:shadow-xl hover:-translate-y-1 relative">
        <Button
         size="icon"
@@ -156,11 +174,14 @@ export function ProductCard({ product }: ProductCardProps) {
           </div>
 
           <div className="flex items-center justify-between">
-            <p className="font-bold text-xl">{formatCurrency(getPrice())}</p>
+            <p className="font-bold text-xl">
+                {product.variants.length > 1 && 'From '}
+                {formatCurrency(getPrice())}
+            </p>
             {totalStock > 0 ? (
-                <Button size="icon" onClick={handleCartToggle} variant={isInCart ? 'destructive' : 'default'}>
-                  {isInCart ? <Minus className="h-5 w-5" /> : <ShoppingCart className="h-5 w-5" />}
-                  <span className="sr-only">{isInCart ? 'Remove from cart' : 'Add to cart'}</span>
+                <Button size="icon" onClick={handleCartClick} variant={isInCart && !hasMultipleVariants ? 'destructive' : 'default'}>
+                  {isInCart && !hasMultipleVariants ? <Minus className="h-5 w-5" /> : <ShoppingCart className="h-5 w-5" />}
+                  <span className="sr-only">{isInCart && !hasMultipleVariants ? 'Remove from cart' : 'Add to cart'}</span>
                 </Button>
             ) : (
                 <Button size="icon" disabled variant="outline">
@@ -172,5 +193,7 @@ export function ProductCard({ product }: ProductCardProps) {
         </div>
       </CardContent>
     </Card>
+    {hasMultipleVariants && <VariantSelector product={product} isOpen={isVariantSelectorOpen} onOpenChange={setIsVariantSelectorOpen} />}
+    </>
   );
 }
