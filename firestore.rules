@@ -61,6 +61,12 @@ service cloud.firestore {
       allow update: if isSignedIn() && isOwner(userId) && request.resource.data.role == resource.data.role;
       // Admins can update any user document (including roles)
       allow update: if isSignedIn() && isAdmin(request.auth.uid);
+      
+      // Rules for cart subcollection
+      match /cart/{cartItemId} {
+        // Allow a user to manage their own cart
+        allow read, write: if isSignedIn() && isOwner(userId);
+      }
 
       // Rules for wishlist subcollection
       match /wishlist/{wishlistItemId} {

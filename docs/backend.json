@@ -108,6 +108,33 @@
       },
       "required": ["slug", "name", "category", "brand", "variants", "images"]
     },
+    "cartItem": {
+      "title": "Cart Item",
+      "description": "An item in a user's shopping cart.",
+      "type": "object",
+      "properties": {
+        "productId": { "type": "string" },
+        "name": { "type": "string" },
+        "quantity": { "type": "number" },
+        "price": { "type": "number" },
+        "image": { "$ref": "#/entities/image" },
+        "sku": { "type": "string" },
+        "color": { "type": "string" },
+        "ageGroup": { "type": "string" }
+      },
+      "required": ["productId", "name", "quantity", "price", "sku", "ageGroup"]
+    },
+    "image": {
+      "title": "Image",
+      "description": "An image with an ID, URL, and optional path.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "url": { "type": "string" },
+        "path": { "type": "string" }
+      },
+      "required": ["url"]
+    },
     "wishlistItem": {
       "title": "Wishlist Item",
       "description": "An item in a user's wishlist.",
@@ -246,6 +273,12 @@
         "$ref": "#/entities/product"
       },
       "description": "Product listings"
+    },
+    "/users/{userId}/cart/{cartItemId}": {
+      "schema": {
+        "$ref": "#/entities/cartItem"
+      },
+      "description": "A user's shopping cart items."
     },
     "/users/{userId}/wishlist/{wishlistItemId}": {
       "schema": {
