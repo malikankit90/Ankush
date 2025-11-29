@@ -61,6 +61,19 @@
       },
       "required": ["id", "name", "street", "city", "zip", "country"]
     },
+    "productVariant": {
+      "title": "Product Variant",
+      "description": "A specific variant of a product, like a size or color.",
+      "type": "object",
+      "properties": {
+        "sku": { "type": "string" },
+        "color": { "type": "string" },
+        "size": { "type": "string" },
+        "price": { "type": "number" },
+        "stock": { "type": "number" }
+      },
+      "required": ["sku", "price", "stock"]
+    },
     "product": {
       "title": "Product",
       "description": "A product in the store",
@@ -70,7 +83,6 @@
         "name": { "type": "string" },
         "description": { "type": "string" },
         "features": { "type": "array", "items": { "type": "string" } },
-        "price": { "type": "number" },
         "category": { "type": "string" },
         "brand": { "type": "string" },
         "ageGroup": { "type": "string" },
@@ -85,13 +97,16 @@
           },
           "required": ["url"]
         } },
-        "stock": { "type": "number" },
+        "variants": {
+          "type": "array",
+          "items": { "$ref": "#/entities/productVariant" }
+        },
         "isFeatured": {
           "type": "boolean",
           "description": "Whether the product is featured on the homepage."
         }
       },
-      "required": ["slug", "name", "price", "category", "brand", "stock", "images"]
+      "required": ["slug", "name", "category", "brand", "variants", "images"]
     },
     "wishlistItem": {
       "title": "Wishlist Item",

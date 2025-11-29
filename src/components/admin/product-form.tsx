@@ -30,18 +30,25 @@ import { FirestorePermissionError } from '@/firebase/errors';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { Separator } from '@/components/ui/separator';
 import Image from 'next/image';
-import { Trash2, GripVertical, UploadCloud } from 'lucide-react';
+import { Trash2, GripVertical, PlusCircle } from 'lucide-react';
 import { Label } from '@/components/ui/label';
 import { Progress } from '@/components/ui/progress';
 import { useState } from 'react';
 import { Switch } from '@/components/ui/switch';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../ui/table';
+
+const variantSchema = z.object({
+  sku: z.string().min(1, 'SKU is required.'),
+  color: z.string().optional(),
+  size: z.string().optional(),
+  price: z.coerce.number().positive('Price must be a positive number.'),
+  stock: z.coerce.number().int().min(0, 'Stock cannot be negative.'),
+});
 
 const formSchema = z.object({
   name: z.string().min(2, 'Name must be at least 2 characters.'),
   slug: z.string().min(2, 'Slug must be at least 2 characters.'),
   description: z.string().min(10, 'Description must be at least 10 characters.'),
-  price: z.coerce.number().positive('Price must be a positive number.'),
-  stock: z.coerce.number().int().min(0, 'Stock cannot be negative.'),
   category: z.string().min(1, 'Category is required.'),
   brand: z.string().min(1, 'Brand is required.'),
   ageGroup: z.string().min(1, 'Age group is required.'),
@@ -52,6 +59,7 @@ const formSchema = z.object({
     path: z.string().optional(),
   })).min(1, 'At least one image is required.'),
   isFeatured: z.boolean().optional(),
+  variants: z.array(variantSchema).min(1, 'At least one product variant is required.'),
 });
 
 type ProductFormValues = z.infer<typeof formSchema>;
@@ -86,25 +94,30 @@ export function ProductForm({ product }: ProductFormProps) {
           features: product.features || [],
           images: product.images || [],
           isFeatured: product.isFeatured || false,
+          variants: product.variants || [],
         }
       : {
           name: '',
           slug: '',
           description: '',
-          price: 0,
-          stock: 0,
           category: '',
           brand: '',
           ageGroup: '',
           features: [],
           images: [],
           isFeatured: false,
+          variants: [{ sku: '', color: '', size: '', price: 0, stock: 0 }],
         },
   });
 
-  const { fields, append, remove, move } = useFieldArray({
+  const { fields: imageFields, append: appendImage, remove: removeImage, move: moveImage } = useFieldArray({
     control: form.control,
     name: "images"
+  });
+  
+  const { fields: variantFields, append: appendVariant, remove: removeVariant } = useFieldArray({
+    control: form.control,
+    name: "variants"
   });
 
   const handleImageUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -127,7 +140,7 @@ export function ProductForm({ product }: ProductFormProps) {
       },
       () => {
         getDownloadURL(uploadTask.snapshot.ref).then((downloadURL) => {
-          append({ url: downloadURL, path: filePath });
+          appendImage({ url: downloadURL, path: filePath });
           toast({ title: 'Image uploaded!' });
           setUploadProgress(null);
         });
@@ -135,21 +148,20 @@ export function ProductForm({ product }: ProductFormProps) {
     );
   };
   
-  const removeImage = async (index: number) => {
-    const image = fields[index];
+  const handleRemoveImage = async (index: number) => {
+    const image = imageFields[index];
     if (image.path && storage) {
       try {
         await deleteObject(storageRef(storage, image.path));
       } catch (error: any) {
-        // If file doesn't exist, we can ignore the error
         if (error.code !== 'storage/object-not-found') {
           console.error("Failed to delete image from storage", error);
           toast({ variant: 'destructive', title: 'Deletion failed', description: 'Could not remove image from storage.'});
-          return; // Stop if we can't delete from storage
+          return;
         }
       }
     }
-    remove(index);
+    removeImage(index);
   };
 
 
@@ -185,7 +197,6 @@ export function ProductForm({ product }: ProductFormProps) {
     if (!firestore || !product || !storage) return;
 
     try {
-      // Delete all images from storage first
       const deletePromises = product.images.map(image => {
         if (image.path) {
           return deleteObject(storageRef(storage, image.path)).catch(err => {
@@ -196,7 +207,6 @@ export function ProductForm({ product }: ProductFormProps) {
       });
       await Promise.all(deletePromises);
       
-      // Then delete the product document
       await deleteDoc(doc(firestore, 'products', product.id));
       
       toast({ title: 'Product Deleted', description: `${product.name} has been permanently deleted.` });
@@ -215,7 +225,7 @@ export function ProductForm({ product }: ProductFormProps) {
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)}>
         <div className="grid lg:grid-cols-3 gap-6">
-          <div className="lg:col-span-2">
+          <div className="lg:col-span-2 space-y-6">
             <Card>
               <CardHeader>
                 <CardTitle>{isEditMode ? 'Edit Product Details' : 'Create New Product'}</CardTitle>
@@ -274,8 +284,8 @@ export function ProductForm({ product }: ProductFormProps) {
                         <Textarea 
                           rows={4} 
                           placeholder="Enter one feature per line"
-                          value={Array.isArray(field.value) ? field.value.join('\\n') : ''}
-                          onChange={(e) => field.onChange(e.target.value.split('\\n'))}
+                          value={Array.isArray(field.value) ? field.value.join('\n') : ''}
+                          onChange={(e) => field.onChange(e.target.value.split('\n'))}
                         />
                       </FormControl>
                       <FormDescription>Enter each feature on a new line.</FormDescription>
@@ -285,6 +295,58 @@ export function ProductForm({ product }: ProductFormProps) {
                 />
               </CardContent>
             </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle>Variants</CardTitle>
+                <CardDescription>Manage product variants, price, and stock.</CardDescription>
+                <FormMessage>{form.formState.errors.variants?.root?.message || form.formState.errors.variants?.message}</FormMessage>
+              </CardHeader>
+              <CardContent>
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>SKU</TableHead>
+                      <TableHead>Color</TableHead>
+                      <TableHead>Size</TableHead>
+                      <TableHead>Price</TableHead>
+                      <TableHead>Stock</TableHead>
+                      <TableHead className="text-right">Actions</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {variantFields.map((field, index) => (
+                      <TableRow key={field.id}>
+                        <TableCell>
+                           <FormField control={form.control} name={`variants.${index}.sku`} render={({ field }) => (<Input {...field} placeholder="SKU-001" />)} />
+                        </TableCell>
+                         <TableCell>
+                           <FormField control={form.control} name={`variants.${index}.color`} render={({ field }) => (<Input {...field} placeholder="e.g., Red" />)} />
+                        </TableCell>
+                        <TableCell>
+                           <FormField control={form.control} name={`variants.${index}.size`} render={({ field }) => (<Input {...field} placeholder="e.g., Medium" />)} />
+                        </TableCell>
+                        <TableCell>
+                           <FormField control={form.control} name={`variants.${index}.price`} render={({ field }) => (<Input type="number" step="0.01" {...field} />)} />
+                        </TableCell>
+                        <TableCell>
+                           <FormField control={form.control} name={`variants.${index}.stock`} render={({ field }) => (<Input type="number" {...field} />)} />
+                        </TableCell>
+                        <TableCell className="text-right">
+                          <Button type="button" variant="ghost" size="icon" onClick={() => removeVariant(index)} disabled={variantFields.length <= 1}>
+                            <Trash2 className="h-4 w-4 text-destructive" />
+                          </Button>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+                 <Button type="button" variant="outline" size="sm" className="mt-4" onClick={() => appendVariant({ sku: '', color: '', size: '', price: 0, stock: 0 })}>
+                    <PlusCircle className="mr-2 h-4 w-4" /> Add Variant
+                </Button>
+              </CardContent>
+            </Card>
+
           </div>
           <div className="space-y-6">
              <Card>
@@ -292,34 +354,6 @@ export function ProductForm({ product }: ProductFormProps) {
                     <CardTitle>Organization</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-6">
-                    <div className="grid grid-cols-2 gap-6">
-                        <FormField
-                            control={form.control}
-                            name="price"
-                            render={({ field }) => (
-                            <FormItem>
-                                <FormLabel>Price</FormLabel>
-                                <FormControl>
-                                <Input type="number" step="0.01" {...field} />
-                                </FormControl>
-                                <FormMessage />
-                            </FormItem>
-                            )}
-                        />
-                        <FormField
-                            control={form.control}
-                            name="stock"
-                            render={({ field }) => (
-                            <FormItem>
-                                <FormLabel>Stock</FormLabel>
-                                <FormControl>
-                                <Input type="number" {...field} />
-                                </FormControl>
-                                <FormMessage />
-                            </FormItem>
-                            )}
-                        />
-                    </div>
                      <FormField
                         control={form.control}
                         name="category"
@@ -411,14 +445,14 @@ export function ProductForm({ product }: ProductFormProps) {
                   <div>
                       <Label>Product Images</Label>
                        <div className="space-y-2 mt-2">
-                          {fields.map((field, index) => (
+                          {imageFields.map((field, index) => (
                           <div key={field.id} className="flex items-center gap-2 p-2 border rounded-md bg-muted/50">
                               <GripVertical className="h-5 w-5 text-muted-foreground cursor-grab" />
                               <div className="relative h-12 w-12 rounded-md overflow-hidden">
                                 {field.url && <Image src={field.url} alt={`Product image ${index + 1}`} fill className="object-cover" />}
                               </div>
                               <p className="text-sm flex-1 truncate">{field.path ? field.path.split('/').pop() : 'Placeholder Image'}</p>
-                              <Button variant="ghost" size="icon" onClick={() => removeImage(index)}>
+                              <Button type="button" variant="ghost" size="icon" onClick={() => handleRemoveImage(index)}>
                                   <Trash2 className="h-4 w-4 text-destructive" />
                               </Button>
                           </div>
@@ -450,7 +484,7 @@ export function ProductForm({ product }: ProductFormProps) {
             </Card>
           </div>
         </div>
-        <div className="flex justify-end gap-2 lg:col-span-3">
+        <div className="flex justify-end gap-2 lg:col-span-3 mt-6">
           {isEditMode && (
              <AlertDialog>
               <AlertDialogTrigger asChild>

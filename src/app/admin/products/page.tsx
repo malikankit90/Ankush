@@ -35,6 +35,21 @@ function ProductTableSkeleton() {
     )
 }
 
+function getPriceRange(variants: Product['variants']) {
+  if (!variants || variants.length === 0) return formatCurrency(0);
+  const prices = variants.map(v => v.price);
+  const min = Math.min(...prices);
+  const max = Math.max(...prices);
+  if (min === max) return formatCurrency(min);
+  return `${formatCurrency(min)} - ${formatCurrency(max)}`;
+}
+
+function getTotalStock(variants: Product['variants']) {
+    if (!variants || variants.length === 0) return 0;
+    return variants.reduce((total, v) => total + v.stock, 0);
+}
+
+
 export default function AdminProductsPage() {
     const firestore = useFirestore();
     const { toast } = useToast();
@@ -51,7 +66,9 @@ export default function AdminProductsPage() {
 
         localProducts.forEach((product) => {
             const productRef = doc(firestore, 'products', product.id);
-            batch.set(productRef, product);
+            // @ts-ignore
+            const { price, stock, ...rest } = product;
+            batch.set(productRef, rest);
         });
 
         try {
@@ -115,6 +132,7 @@ export default function AdminProductsPage() {
                             ) : products.length > 0 ? (
                                 products.map(product => {
                                     const image = product.images?.[0];
+                                    const totalStock = getTotalStock(product.variants);
                                     return (
                                         <TableRow key={product.id}>
                                             <TableCell>
@@ -140,10 +158,10 @@ export default function AdminProductsPage() {
                                             <TableCell>
                                                 <Badge variant="outline">{product.category}</Badge>
                                             </TableCell>
-                                            <TableCell>{formatCurrency(product.price)}</TableCell>
+                                            <TableCell>{getPriceRange(product.variants)}</TableCell>
                                             <TableCell>
-                                                <Badge variant={product.stock > 10 ? "secondary" : "destructive"}>
-                                                    {product.stock}
+                                                <Badge variant={totalStock > 10 ? "secondary" : "destructive"}>
+                                                    {totalStock}
                                                 </Badge>
                                             </TableCell>
                                             <TableCell className="text-right">

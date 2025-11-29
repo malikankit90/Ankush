@@ -8,20 +8,27 @@ export type Image = {
   path?: string; // for uploaded images, to delete from storage
 };
 
+export type ProductVariant = {
+  sku: string;
+  color?: string;
+  size?: string;
+  price: number;
+  stock: number;
+};
+
 export type Product = {
   id: string;
   slug: string;
   name: string;
   description: string;
   features: string[];
-  price: number;
   category: string;
   brand: string;
   ageGroup: string;
   rating: number;
   reviewCount: number;
   images: Image[];
-  stock: number;
+  variants: ProductVariant[];
   isFeatured?: boolean;
 };
 
@@ -54,6 +61,7 @@ export type Review = {
 
 export type CartItem = Product & {
   quantity: number;
+  // Variant details will be added when variants are implemented
 };
 
 export type OrderItem = {
