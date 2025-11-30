@@ -21,6 +21,11 @@ service cloud.firestore {
       return getUserData(userId).role == 'admin';
     }
 
+    // Allow admins to list all orders from any user (for admin panel)
+    match /{path=**}/orders/{orderId} {
+      allow list: if isSignedIn() && isAdmin(request.auth.uid);
+    }
+
     // Rules for products collection
     match /products/{productId} {
       // Allow anyone to read products
