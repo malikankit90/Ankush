@@ -2,7 +2,7 @@
 'use client';
 
 import { useUser } from '@/firebase';
-import { ShieldAlert, LoaderCircle, Baby, LayoutDashboard, Package, Menu, Users } from 'lucide-react';
+import { ShieldAlert, LoaderCircle, Baby, LayoutDashboard, Package, Menu, Users, Tags } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { SidebarProvider, Sidebar, SidebarContent, SidebarHeader, SidebarMenu, SidebarMenuItem, SidebarMenuButton } from '@/components/ui/sidebar';
@@ -49,11 +49,11 @@ function AdminMobileSidebar() {
                                     </Link>
                                 </SidebarMenuButton>
                             </SidebarMenuItem>
-                            <SidebarMenuItem>
-                                <SidebarMenuButton asChild isActive={pathname.startsWith('/admin/users')}>
-                                    <Link href="/admin/users">
-                                        <Users />
-                                        <span>Users</span>
+                             <SidebarMenuItem>
+                                <SidebarMenuButton asChild isActive={pathname.startsWith('/admin/attributes')}>
+                                    <Link href="/admin/attributes">
+                                        <Tags />
+                                        <span>Attributes</span>
                                     </Link>
                                 </SidebarMenuButton>
                             </SidebarMenuItem>
@@ -102,11 +102,11 @@ function AdminDesktopSidebar() {
                                 </Link>
                             </SidebarMenuButton>
                         </SidebarMenuItem>
-                        <SidebarMenuItem>
-                            <SidebarMenuButton asChild isActive={pathname.startsWith('/admin/users')}>
-                                <Link href="/admin/users">
-                                    <Users />
-                                    <span>Users</span>
+                         <SidebarMenuItem>
+                            <SidebarMenuButton asChild isActive={pathname.startsWith('/admin/attributes')}>
+                                <Link href="/admin/attributes">
+                                    <Tags />
+                                    <span>Attributes</span>
                                 </Link>
                             </SidebarMenuButton>
                         </SidebarMenuItem>

@@ -1,15 +1,21 @@
 
 'use client';
 
+import { useCollection } from 'react-firebase-hooks/firestore';
+import { collection } from 'firebase/firestore';
+import { useFirestore } from '@/firebase';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Package, Users, DollarSign, Tags } from 'lucide-react';
 import Link from 'next/link';
 
 export default function AdminDashboardPage() {
-  // In a real application, you would fetch these stats from your database.
+  const firestore = useFirestore();
+  const [productsCollection] = useCollection(collection(firestore, 'products'));
+  const [usersCollection] = useCollection(collection(firestore, 'users'));
+  
   const stats = {
-    totalProducts: 12,
-    totalUsers: 0, // Not implemented yet
+    totalProducts: productsCollection?.docs.length || 0,
+    totalUsers: usersCollection?.docs.length || 0,
     totalRevenue: 0, // Not implemented yet
   };
 
@@ -32,6 +38,18 @@ export default function AdminDashboardPage() {
         </Card>
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Total Users</CardTitle>
+            <Users className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{stats.totalUsers}</div>
+            <p className="text-xs text-muted-foreground">
+               <Link href="/admin/users" className="hover:underline">Manage users</Link>
+            </p>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Manage Attributes</CardTitle>
             <Tags className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
@@ -39,18 +57,6 @@ export default function AdminDashboardPage() {
             <div className="text-2xl font-bold">Customize</div>
              <p className="text-xs text-muted-foreground">
               <Link href="/admin/attributes" className="hover:underline">Manage categories, brands, etc.</Link>
-            </p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Users</CardTitle>
-            <Users className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">Coming Soon</div>
-            <p className="text-xs text-muted-foreground">
-              User management is on the way.
             </p>
           </CardContent>
         </Card>
