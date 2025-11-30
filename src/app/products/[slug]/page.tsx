@@ -197,7 +197,7 @@ export default function ProductDetailPage() {
           >
             <CarouselContent>
               {productData.images.map((img, index) => (
-                <CarouselItem key={img.url ? img.url + index : index} className="basis-1/4">
+                <CarouselItem key={img.id || index} className="basis-1/3 md:basis-1/4">
                   <button
                     onClick={() => setActiveImage(img)}
                     className={cn(
@@ -217,8 +217,8 @@ export default function ProductDetailPage() {
             </CarouselContent>
             {productData.images.length > 4 && (
               <>
-                <CarouselPrevious className="hidden lg:flex" />
-                <CarouselNext className="hidden lg:flex" />
+                <CarouselPrevious />
+                <CarouselNext />
               </>
             )}
           </Carousel>
