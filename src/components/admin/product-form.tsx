@@ -76,7 +76,8 @@ export function ProductForm({ product }: ProductFormProps) {
   const firestore = useFirestore();
   const storage = useStorage();
   const isEditMode = !!product;
-  const [uploadProgress, setUploadProgress] = useState<number | null>(null);
+  const [uploadsInFlight, setUploadsInFlight] = useState(0);
+  const [currentUploadProgress, setCurrentUploadProgress] = useState(0);
   
   const [categoriesCollection] = useCollection(collection(firestore, 'categories'));
   const categories = categoriesCollection?.docs.map(doc => ({ id: doc.id, ...doc.data() })) || [];
@@ -104,7 +105,7 @@ export function ProductForm({ product }: ProductFormProps) {
           description: '',
           category: '',
           brand: '',
-          features: [],
+          features: [''],
           images: [],
           isFeatured: false,
           variants: [{ sku: '', color: '', size: '', price: 0, stock: 0, ageGroup: '' }],
@@ -125,6 +126,9 @@ export function ProductForm({ product }: ProductFormProps) {
     const file = event.target.files?.[0];
     if (!file || !product || !storage) return;
 
+    setUploadsInFlight(n => n + 1);
+    setCurrentUploadProgress(0);
+
     const filePath = `products/${product.id}/${Date.now()}_${file.name}`;
     const fileRef = storageRef(storage, filePath);
     const uploadTask = uploadBytesResumable(fileRef, file);
@@ -132,18 +136,21 @@ export function ProductForm({ product }: ProductFormProps) {
     uploadTask.on('state_changed',
       (snapshot) => {
         const progress = (snapshot.bytesTransferred / snapshot.totalBytes) * 100;
-        setUploadProgress(progress);
+        setCurrentUploadProgress(progress);
       },
       (error) => {
         console.error("Upload failed:", error);
         toast({ variant: 'destructive', title: 'Upload failed', description: error.message });
-        setUploadProgress(null);
+        setUploadsInFlight(n => n - 1);
+        setCurrentUploadProgress(0);
       },
       () => {
         getDownloadURL(uploadTask.snapshot.ref).then((downloadURL) => {
           appendImage({ url: downloadURL, path: filePath });
           toast({ title: 'Image uploaded!' });
-          setUploadProgress(null);
+        }).finally(() => {
+          setUploadsInFlight(n => n - 1);
+          setCurrentUploadProgress(0);
         });
       }
     );
@@ -169,7 +176,7 @@ export function ProductForm({ product }: ProductFormProps) {
   const onSubmit = async (values: ProductFormValues) => {
     if (!firestore) return;
     
-    if (uploadProgress !== null) {
+    if (uploadsInFlight > 0) {
       toast({
         variant: 'destructive',
         title: 'Please wait',
@@ -181,11 +188,7 @@ export function ProductForm({ product }: ProductFormProps) {
     try {
       if (isEditMode && product) {
         const productRef = doc(firestore, 'products', product.id);
-        const payloadToSave = {
-            ...product, // Carry over existing data like ID
-            ...values,  // Overwrite with the latest form values
-        };
-        await updateDoc(productRef, payloadToSave);
+        await updateDoc(productRef, values);
         toast({ title: 'Product Updated', description: `${values.name} has been updated.` });
         router.push('/admin/products');
         router.refresh();
@@ -484,14 +487,14 @@ export function ProductForm({ product }: ProductFormProps) {
                           accept="image/*" 
                           onChange={handleImageUpload} 
                           className="text-sm"
-                          disabled={!isEditMode || uploadProgress !== null}
+                          disabled={!isEditMode || uploadsInFlight > 0}
                         />
                         {!isEditMode && <p className="text-xs text-muted-foreground mt-1">Please save the product first to enable image uploads.</p>}
                     </div>
-                    {uploadProgress !== null && (
+                    {uploadsInFlight > 0 && (
                       <div className="mt-2 space-y-1">
-                        <p className="text-sm">Uploading...</p>
-                        <Progress value={uploadProgress} />
+                        <p className="text-sm">Uploading... ({currentUploadProgress.toFixed(0)}%)</p>
+                        <Progress value={currentUploadProgress} />
                       </div>
                     )}
                    </div>
@@ -521,7 +524,7 @@ export function ProductForm({ product }: ProductFormProps) {
           )}
           <div className="flex-grow"></div>
           <Button type="button" variant="outline" onClick={() => router.back()}>Cancel</Button>
-          <Button type="submit" disabled={form.formState.isSubmitting || uploadProgress !== null}>
+          <Button type="submit" disabled={form.formState.isSubmitting || uploadsInFlight > 0}>
               {form.formState.isSubmitting ? 'Saving...' : 'Save Changes'}
           </Button>
         </div>
@@ -529,5 +532,3 @@ export function ProductForm({ product }: ProductFormProps) {
     </Form>
   );
 }
-
-    
