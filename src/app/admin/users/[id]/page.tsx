@@ -78,7 +78,8 @@ export default function EditUserPage() {
                 role: user.role,
             });
         }
-    }, [user]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [user?.role, user?.uid, form.reset]);
 
 
     if (loading) {
