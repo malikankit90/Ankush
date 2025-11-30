@@ -1,21 +1,21 @@
 
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, use } from 'react';
 import { useSearch } from '@/hooks/useSearch';
 import { Input } from '@/components/ui/input';
 import { ProductCard } from '@/components/product-card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Card, CardContent } from '@/components/ui/card';
 import { useSearchParams } from 'next/navigation';
+import { Button } from '@/components/ui/button';
 
 function SearchPageContent() {
   const searchParams = useSearchParams();
   const initialQuery = searchParams.get('q') || '';
   const [query, setQuery] = useState(initialQuery);
-  // This state helps us know if a search has been triggered by the user
   const [hasSearched, setHasSearched] = useState(false);
-  const { isInitialized, search, searchResults, isSearching } = useSearch();
+  const { isInitialized, search, searchResults, isSearching, setSearchResults } = useSearch();
 
   useEffect(() => {
     if (isInitialized && initialQuery) {
@@ -27,9 +27,21 @@ function SearchPageContent() {
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
-    search(query);
-    setHasSearched(true);
+    if (query.trim()) {
+      // Immediately clear old results and set searching state
+      setHasSearched(false);
+      setSearchResults([]);
+      search(query);
+    }
   };
+  
+  useEffect(() => {
+    // When a search completes (isSearching goes from true to false),
+    // set hasSearched to true so we can decide whether to show the 'no results' message.
+    if (!isSearching) {
+      setHasSearched(true);
+    }
+  }, [isSearching])
 
   return (
     <div className="container mx-auto px-4 py-8">
@@ -38,14 +50,17 @@ function SearchPageContent() {
         <p className="text-muted-foreground mt-2">Find exactly what you are looking for.</p>
       </div>
 
-      <form onSubmit={handleSearch} className="max-w-xl mx-auto mb-8">
+      <form onSubmit={handleSearch} className="max-w-xl mx-auto mb-8 flex gap-2">
         <Input
           type="search"
           placeholder="Search for strollers, onesies, toys..."
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          className="h-12 text-lg"
+          className="h-12 text-lg flex-1"
         />
+        <Button type="submit" size="lg" disabled={isSearching}>
+          {isSearching ? 'Searching...' : 'Search'}
+        </Button>
       </form>
 
       <div>
@@ -75,9 +90,9 @@ function SearchPageContent() {
           </div>
         )}
 
-        {!isSearching && searchResults.length === 0 && hasSearched && (
+        {!isSearching && searchResults.length === 0 && hasSearched && initialQuery && (
           <div className="text-center py-20 border-2 border-dashed rounded-lg">
-            <h2 className="text-xl font-semibold">No results found for &quot;{query}&quot;</h2>
+            <h2 className="text-xl font-semibold">No results found for &quot;{query || initialQuery}&quot;</h2>
             <p className="mt-2 text-muted-foreground">Try a different search term.</p>
           </div>
         )}
@@ -89,3 +104,4 @@ function SearchPageContent() {
 export default function SearchPage() {
     return <SearchPageContent />;
 }
+

@@ -18,7 +18,7 @@ export function useSearch() {
 
   useEffect(() => {
     async function fetchAndIndexProducts() {
-      if (!firestore) return;
+      if (!firestore || allProducts.length > 0) return; // Only run once
       
       console.log('Fetching products for search index...');
       const productsQuery = collection(firestore, 'products');
@@ -31,7 +31,11 @@ export function useSearch() {
         id: p.id,
         name: p.name,
         slug: p.slug,
-        images: p.images
+        description: p.description,
+        category: p.category,
+        brand: p.brand,
+        features: p.features,
+        variants: p.variants.map(v => v.sku), // index SKUs
       }));
 
       searchClient.createIndex(indexableDocs);
@@ -40,13 +44,13 @@ export function useSearch() {
     fetchAndIndexProducts();
 
     const handleSearchResults = (results: any[]) => {
+      setIsSearching(false);
       // Rehydrate full product data from the in-memory store
       const fullResults = results.map(res => {
         const fullProduct = allProducts.find(p => p.id === res.id);
         return fullProduct || res;
       });
       setSearchResults(fullResults);
-      setIsSearching(false);
     };
 
     searchClient.on('searchResults', handleSearchResults);
@@ -59,5 +63,5 @@ export function useSearch() {
     searchClient.search(query);
   }, []);
 
-  return { isInitialized, search, searchResults, isSearching };
+  return { isInitialized, search, searchResults, isSearching, setSearchResults };
 }
