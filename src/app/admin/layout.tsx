@@ -2,7 +2,7 @@
 'use client';
 
 import { useUser } from '@/firebase';
-import { ShieldAlert, LoaderCircle, Baby, LayoutDashboard, Package, Menu } from 'lucide-react';
+import { ShieldAlert, LoaderCircle, Baby, LayoutDashboard, Package, Menu, Users } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { SidebarProvider, Sidebar, SidebarContent, SidebarHeader, SidebarMenu, SidebarMenuItem, SidebarMenuButton } from '@/components/ui/sidebar';
@@ -49,6 +49,14 @@ function AdminMobileSidebar() {
                                     </Link>
                                 </SidebarMenuButton>
                             </SidebarMenuItem>
+                            <SidebarMenuItem>
+                                <SidebarMenuButton asChild isActive={pathname.startsWith('/admin/users')}>
+                                    <Link href="/admin/users">
+                                        <Users />
+                                        <span>Users</span>
+                                    </Link>
+                                </SidebarMenuButton>
+                            </SidebarMenuItem>
                         </SidebarMenu>
                     </SidebarContent>
                   </Sidebar>
@@ -91,6 +99,14 @@ function AdminDesktopSidebar() {
                                 <Link href="/admin/products">
                                     <Package />
                                     <span>Products</span>
+                                </Link>
+                            </SidebarMenuButton>
+                        </SidebarMenuItem>
+                        <SidebarMenuItem>
+                            <SidebarMenuButton asChild isActive={pathname.startsWith('/admin/users')}>
+                                <Link href="/admin/users">
+                                    <Users />
+                                    <span>Users</span>
                                 </Link>
                             </SidebarMenuButton>
                         </SidebarMenuItem>
