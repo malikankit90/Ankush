@@ -47,6 +47,12 @@ const variantSchema = z.object({
   ageGroup: z.string().min(1, 'Age group is required.'),
 });
 
+const imageSchema = z.object({
+  id: z.string().optional(),
+  url: z.string().url(),
+  path: z.string().optional(),
+});
+
 const formSchema = z.object({
   name: z.string().min(2, 'Name must be at least 2 characters.'),
   slug: z.string().min(2, 'Slug must be at least 2 characters.'),
@@ -54,11 +60,7 @@ const formSchema = z.object({
   category: z.string().min(1, 'Category is required.'),
   brand: z.string().min(1, 'Brand is required.'),
   features: z.array(z.string()).min(1, 'At least one feature is required.'),
-  images: z.array(z.object({
-    id: z.string().optional(),
-    url: z.string().url(),
-    path: z.string().optional(),
-  })).min(1, 'At least one image is required.'),
+  images: z.array(imageSchema).min(1, 'At least one image is required.'),
   isFeatured: z.boolean().optional(),
   variants: z.array(variantSchema).min(1, 'At least one product variant is required.'),
 });
@@ -167,11 +169,19 @@ export function ProductForm({ product }: ProductFormProps) {
 
   const onSubmit = async (values: ProductFormValues) => {
     if (!firestore) return;
+    
+    if (uploadProgress !== null) {
+      toast({
+        variant: 'destructive',
+        title: 'Please wait',
+        description: 'An image is still uploading.',
+      });
+      return;
+    }
 
     try {
       if (isEditMode) {
         const productRef = doc(firestore, 'products', product.id);
-        // Correctly use the `values` from the form state for the update
         await updateDoc(productRef, values);
         toast({ title: 'Product Updated', description: `${values.name} has been updated.` });
         router.push('/admin/products');
@@ -441,7 +451,7 @@ export function ProductForm({ product }: ProductFormProps) {
             <Card>
                 <CardHeader>
                     <CardTitle>Images</CardTitle>
-                    <FormMessage>{form.formState.errors.images?.root?.message}</FormMessage>
+                    <FormMessage>{form.formState.errors.images?.root?.message || form.formState.errors.images?.message}</FormMessage>
                 </CardHeader>
                 <CardContent className="space-y-4">
                   <div>
@@ -508,7 +518,7 @@ export function ProductForm({ product }: ProductFormProps) {
           )}
           <div className="flex-grow"></div>
           <Button type="button" variant="outline" onClick={() => router.back()}>Cancel</Button>
-          <Button type="submit" disabled={form.formState.isSubmitting}>
+          <Button type="submit" disabled={form.formState.isSubmitting || uploadProgress !== null}>
               {form.formState.isSubmitting ? 'Saving...' : 'Save Changes'}
           </Button>
         </div>
@@ -516,4 +526,3 @@ export function ProductForm({ product }: ProductFormProps) {
     </Form>
   );
 }
-
