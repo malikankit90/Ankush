@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -170,6 +171,7 @@ export function ProductForm({ product }: ProductFormProps) {
     try {
       if (isEditMode) {
         const productRef = doc(firestore, 'products', product.id);
+        // Correctly use the `values` from the form state for the update
         await updateDoc(productRef, values);
         toast({ title: 'Product Updated', description: `${values.name} has been updated.` });
         router.push('/admin/products');
@@ -514,3 +516,4 @@ export function ProductForm({ product }: ProductFormProps) {
     </Form>
   );
 }
+
