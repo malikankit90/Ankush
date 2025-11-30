@@ -22,6 +22,13 @@ import { useFirestore } from '@/firebase';
 import type { Product, Image as ProductImage, ProductVariant } from '@/lib/types';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
+import {
+  Carousel,
+  CarouselContent,
+  CarouselItem,
+  CarouselNext,
+  CarouselPrevious,
+} from "@/components/ui/carousel"
 
 
 function getPriceRange(variants: Product['variants']) {
@@ -181,22 +188,37 @@ export default function ProductDetailPage() {
                {activeImage?.url && <Image src={activeImage.url} alt={productData.name} width={1200} height={1200} className="object-contain rounded-lg" />}
             </DialogContent>
           </Dialog>
-          <div className="grid grid-cols-4 gap-2">
-            {productData.images.map((img, index) => (
-              <button
-                key={img.url + index}
-                onClick={() => setActiveImage(img)}
-                className={`relative aspect-square rounded-md overflow-hidden ring-offset-background focus:outline-none focus:ring-2 focus:ring-ring ${activeImage?.url === img.url ? 'ring-2 ring-primary' : ''}`}
-              >
-                {img.url && <Image
-                  src={img.url}
-                  alt={`${productData.name} thumbnail ${index + 1}`}
-                  fill
-                  className="object-cover"
-                />}
-              </button>
-            ))}
-          </div>
+           <Carousel
+            opts={{
+              align: "start",
+              loop: productData.images.length > 4,
+            }}
+            className="w-full"
+          >
+            <CarouselContent>
+              {productData.images.map((img, index) => (
+                <CarouselItem key={img.url + index} className="basis-1/4">
+                  <button
+                    onClick={() => setActiveImage(img)}
+                    className={`relative aspect-square rounded-md overflow-hidden ring-offset-background focus:outline-none focus:ring-2 focus:ring-ring ${activeImage?.url === img.url ? 'ring-2 ring-primary' : ''}`}
+                  >
+                    {img.url && <Image
+                      src={img.url}
+                      alt={`${productData.name} thumbnail ${index + 1}`}
+                      fill
+                      className="object-cover"
+                    />}
+                  </button>
+                </CarouselItem>
+              ))}
+            </CarouselContent>
+            {productData.images.length > 4 && (
+              <>
+                <CarouselPrevious className="hidden lg:flex" />
+                <CarouselNext className="hidden lg:flex" />
+              </>
+            )}
+          </Carousel>
         </div>
 
         {/* Product Info */}
