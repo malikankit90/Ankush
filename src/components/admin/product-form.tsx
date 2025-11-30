@@ -146,7 +146,7 @@ export function ProductForm({ product }: ProductFormProps) {
     // ComponentWillUnmount cleanup
     return () => {
       imageFields.forEach(img => {
-        if (img.url.startsWith('blob:')) {
+        if (img && img.url && img.url.startsWith('blob:')) {
           URL.revokeObjectURL(img.url);
         }
       });
@@ -274,7 +274,7 @@ export function ProductForm({ product }: ProductFormProps) {
 
         const finalImages = await uploadStagedFiles(docRef.id, values.images);
         
-        await updateDoc(docRef, { images: finalImages });
+        await updateDoc(docRef, { ...values, images: finalImages });
 
         toast({ title: 'Product Created', description: `${values.name} has been created.` });
         router.push('/admin/products');
