@@ -274,9 +274,11 @@ const SiteHeader = () => {
                                     />
                                 </div>
                             </PopoverAnchor>
-                            <Button type="button" variant="ghost" size="icon" onClick={() => setIsMobileSearchOpen(false)}>
-                                <X className="h-5 w-5" />
-                            </Button>
+                             <SheetClose asChild>
+                                <Button type="submit" variant="ghost" size="icon">
+                                    <Search className="h-5 w-5" />
+                                </Button>
+                             </SheetClose>
                           </form>
                           <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-1" align="start">
                             <div className="flex flex-col">
