@@ -89,6 +89,7 @@ const SiteHeader = () => {
       router.push(`/search?q=${encodeURIComponent(term.trim())}`);
       setSearchTerm('');
       setIsMobileSearchOpen(false);
+      setAutocompleteResults([]);
     }
   };
 
@@ -252,47 +253,44 @@ const SiteHeader = () => {
                   </Button>
                 </SheetTrigger>
                  <SheetContent side="top" className="p-0">
-                    <SheetHeader>
+                    <SheetHeader className="p-4 border-b">
                       <VisuallyHidden>
                         <SheetTitle>Search</SheetTitle>
                       </VisuallyHidden>
-                    </SheetHeader>
-                    <div className="p-4">
-                       <Popover open={autocompleteResults.length > 0 && searchTerm.length > 0}>
-                        <PopoverTrigger asChild>
-                            <form onSubmit={handleSearchSubmit} className="flex gap-2 items-center">
-                              <PopoverAnchor asChild>
-                                  <div className="relative flex-1">
-                                      <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                                      <Input
-                                          type="search"
-                                          placeholder="Search for strollers, toys..."
-                                          value={searchTerm}
-                                          onChange={(e) => setSearchTerm(e.target.value)}
-                                          className="h-11 w-full pl-10"
-                                      />
-                                  </div>
+                       <Popover open={autocompleteResults.length > 0 && searchTerm.length > 0} onOpenChange={() => {}}>
+                          <form onSubmit={handleSearchSubmit} className="flex gap-2 items-center">
+                             <PopoverAnchor asChild>
+                                <div className="relative flex-1">
+                                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                                    <Input
+                                        type="search"
+                                        placeholder="Search for strollers, toys..."
+                                        value={searchTerm}
+                                        onChange={(e) => setSearchTerm(e.target.value)}
+                                        className="h-11 w-full pl-10"
+                                        autoFocus
+                                    />
+                                </div>
                               </PopoverAnchor>
-                              <Button type="button" variant="ghost" size="icon" onClick={() => setIsMobileSearchOpen(false)}>
-                                  <X className="h-5 w-5" />
-                              </Button>
-                            </form>
-                        </PopoverTrigger>
-                        <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0" align="start">
-                          <div className="flex flex-col">
-                            {autocompleteResults.map((result, index) => (
-                              <button
-                                key={index}
-                                onClick={() => handleSuggestionClick(result)}
-                                className="text-left p-2 hover:bg-accent rounded-md"
-                              >
-                                {result}
-                              </button>
-                            ))}
-                          </div>
-                        </PopoverContent>
+                            <Button type="button" variant="ghost" size="icon" onClick={() => setIsMobileSearchOpen(false)}>
+                                <X className="h-5 w-5" />
+                            </Button>
+                          </form>
+                          <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-1" align="start">
+                            <div className="flex flex-col">
+                              {autocompleteResults.map((result, index) => (
+                                <button
+                                  key={index}
+                                  onClick={() => handleSuggestionClick(result)}
+                                  className="text-left p-2 hover:bg-accent rounded-md text-sm"
+                                >
+                                  {result}
+                                </button>
+                              ))}
+                            </div>
+                          </PopoverContent>
                       </Popover>
-                    </div>
+                    </SheetHeader>
                 </SheetContent>
               </Sheet>
             </div>

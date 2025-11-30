@@ -84,5 +84,5 @@ export function useSearch() {
   }, []);
 
 
-  return { isInitialized, search, searchResults, isSearching, setSearchResults, autocomplete, autocompleteResults };
+  return { isInitialized, search, searchResults, isSearching, setSearchResults, autocomplete, autocompleteResults, setAutocompleteResults };
 }

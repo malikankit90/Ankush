@@ -18,7 +18,7 @@ function SearchPageContent() {
   const initialQuery = searchParams.get('q') || '';
   const [query, setQuery] = useState(initialQuery);
   const [hasSearched, setHasSearched] = useState(false);
-  const { isInitialized, search, searchResults, isSearching, setSearchResults, autocomplete, autocompleteResults } = useSearch();
+  const { isInitialized, search, searchResults, isSearching, setSearchResults, autocomplete, autocompleteResults, setAutocompleteResults } = useSearch();
 
   const debouncedQuery = useDebounce(query, 300);
 
@@ -33,22 +33,22 @@ function SearchPageContent() {
   useEffect(() => {
     if (debouncedQuery) {
       autocomplete(debouncedQuery);
+    } else {
+      setAutocompleteResults([]);
     }
-  }, [debouncedQuery, autocomplete]);
+  }, [debouncedQuery, autocomplete, setAutocompleteResults]);
 
   const handleSearch = (e: React.FormEvent, searchTerm: string = query) => {
     e.preventDefault();
-    // Immediately clear old results and set searching state
     setHasSearched(false);
     setSearchResults([]);
     if (searchTerm.trim()) {
       search(searchTerm);
+      setAutocompleteResults([]);
     }
   };
   
   useEffect(() => {
-    // When a search completes (isSearching goes from true to false),
-    // set hasSearched to true so we can decide whether to show the 'no results' message.
     if (!isSearching) {
       setHasSearched(true);
     }
@@ -56,7 +56,6 @@ function SearchPageContent() {
 
   const handleSuggestionClick = (suggestion: string) => {
     setQuery(suggestion);
-    // We need a synthetic event object for handleSearch
     const syntheticEvent = { preventDefault: () => {} } as React.FormEvent;
     handleSearch(syntheticEvent, suggestion);
   };
@@ -71,7 +70,6 @@ function SearchPageContent() {
       </div>
 
       <Popover open={autocompleteResults.length > 0 && query.length > 0}>
-        <PopoverTrigger asChild>
           <form onSubmit={handleSearch} className="max-w-xl mx-auto mb-8 flex gap-2">
             <PopoverAnchor asChild>
                 <Input
@@ -86,14 +84,13 @@ function SearchPageContent() {
               {isSearching ? 'Searching...' : 'Search'}
             </Button>
           </form>
-        </PopoverTrigger>
-        <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0" align="start">
+        <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-1" align="start">
           <div className="flex flex-col">
             {autocompleteResults.map((result, index) => (
               <button
                 key={index}
                 onClick={() => handleSuggestionClick(result)}
-                className="text-left p-2 hover:bg-accent rounded-md"
+                className="text-left p-2 hover:bg-accent rounded-md text-sm"
               >
                 {result}
               </button>
