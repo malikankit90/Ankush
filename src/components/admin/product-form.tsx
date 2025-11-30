@@ -1,5 +1,4 @@
 
-
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -112,7 +111,7 @@ export function ProductForm({ product }: ProductFormProps) {
         },
   });
 
-  const { fields: imageFields, append: appendImage, remove: removeImage, move: moveImage } = useFieldArray({
+  const { fields: imageFields, append: appendImage, remove: removeImage } = useFieldArray({
     control: form.control,
     name: "images"
   });
@@ -180,10 +179,13 @@ export function ProductForm({ product }: ProductFormProps) {
     }
 
     try {
-      if (isEditMode) {
+      if (isEditMode && product) {
         const productRef = doc(firestore, 'products', product.id);
-        // Use `values` from the form submission as the source of truth
-        await updateDoc(productRef, values);
+        const payloadToSave = {
+            ...product, // Carry over existing data like ID
+            ...values,  // Overwrite with the latest form values
+        };
+        await updateDoc(productRef, payloadToSave);
         toast({ title: 'Product Updated', description: `${values.name} has been updated.` });
         router.push('/admin/products');
         router.refresh();
@@ -195,7 +197,7 @@ export function ProductForm({ product }: ProductFormProps) {
       }
     } catch (error: any) {
       console.error('Failed to save product', error);
-      const path = isEditMode ? `products/${product.id}` : `products`;
+      const path = isEditMode && product ? `products/${product.id}` : `products`;
       const permissionError = new FirestorePermissionError({
         path,
         operation: isEditMode ? 'update' : 'create',
@@ -527,3 +529,5 @@ export function ProductForm({ product }: ProductFormProps) {
     </Form>
   );
 }
+
+    
