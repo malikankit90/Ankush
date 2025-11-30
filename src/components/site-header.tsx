@@ -57,7 +57,7 @@ const SiteHeader = () => {
   const { selectedChildId, setSelectedChildId, getSelectedChild } = useShoppingFor();
   const selectedChild = getSelectedChild();
 
-  const { search, autocomplete, autocompleteResults } = useSearch();
+  const { autocomplete, autocompleteResults } = useSearch();
   const debouncedSearchTerm = useDebounce(searchTerm, 300);
 
   useEffect(() => {
@@ -398,5 +398,3 @@ const SiteHeader = () => {
 };
 
 export default SiteHeader;
-
-    
