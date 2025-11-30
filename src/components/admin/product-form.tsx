@@ -1,9 +1,9 @@
-
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useFieldArray, useForm } from 'react-hook-form';
 import * as z from 'zod';
+import React, { useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import {
   Form,
@@ -20,7 +20,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
 import { useFirestore, useStorage } from '@/firebase';
-import { doc, updateDoc, collection, addDoc, deleteDoc } from 'firebase/firestore';
+import { doc, updateDoc, collection, addDoc, deleteDoc, serverTimestamp } from 'firebase/firestore';
 import { ref as storageRef, uploadBytesResumable, getDownloadURL, deleteObject } from "firebase/storage";
 import type { Product, Image as ProductImage } from '@/lib/types';
 import { useCollection } from 'react-firebase-hooks/firestore';
@@ -33,7 +33,6 @@ import Image from 'next/image';
 import { Trash2, GripVertical, PlusCircle } from 'lucide-react';
 import { Label } from '@/components/ui/label';
 import { Progress } from '@/components/ui/progress';
-import { useState } from 'react';
 import { Switch } from '@/components/ui/switch';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../ui/table';
 
@@ -70,15 +69,26 @@ interface ProductFormProps {
   product?: Product;
 }
 
+function slugify(str = '') {
+  return str
+    .toLowerCase()
+    .trim()
+    .replace(/\s+/g, '-')
+    .replace(/[^a-z0-9\-]/g, '')
+    .replace(/\-+/g, '-');
+}
+
 export function ProductForm({ product }: ProductFormProps) {
   const { toast } = useToast();
   const router = useRouter();
   const firestore = useFirestore();
   const storage = useStorage();
   const isEditMode = !!product;
+
   const [uploadsInFlight, setUploadsInFlight] = useState(0);
   const [currentUploadProgress, setCurrentUploadProgress] = useState(0);
-  
+  const tempUploadsRef = useRef<Record<string, File>>({});
+
   const [categoriesCollection] = useCollection(collection(firestore, 'categories'));
   const categories = categoriesCollection?.docs.map(doc => ({ id: doc.id, ...doc.data() })) || [];
 
@@ -88,7 +98,6 @@ export function ProductForm({ product }: ProductFormProps) {
   const [ageGroupsCollection] = useCollection(collection(firestore, 'ageGroups'));
   const ageGroups = ageGroupsCollection?.docs.map(doc => ({ id: doc.id, ...doc.data() })) || [];
 
-
   const form = useForm<ProductFormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: product
@@ -96,7 +105,7 @@ export function ProductForm({ product }: ProductFormProps) {
           ...product,
           features: product.features || [],
           images: product.images || [],
-          isFeatured: product.isFeatured || false,
+          isFeatured: product.isFeatured ?? false,
           variants: product.variants || [],
         }
       : {
@@ -116,48 +125,89 @@ export function ProductForm({ product }: ProductFormProps) {
     control: form.control,
     name: "images"
   });
-  
+
   const { fields: variantFields, append: appendVariant, remove: removeVariant } = useFieldArray({
     control: form.control,
     name: "variants"
   });
+  
+  useEffect(() => {
+    if (!isEditMode) {
+      const subscription = form.watch((value, { name }) => {
+        if (name === 'name') {
+          form.setValue('slug', slugify(value.name));
+        }
+      });
+      return () => subscription.unsubscribe();
+    }
+  }, [form, isEditMode]);
+
+  useEffect(() => {
+    // ComponentWillUnmount cleanup
+    return () => {
+      imageFields.forEach(img => {
+        if (img.url.startsWith('blob:')) {
+          URL.revokeObjectURL(img.url);
+        }
+      });
+    };
+  }, [imageFields]);
 
   const handleImageUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
-    if (!file || !product || !storage) return;
+    if (!file) return;
 
-    setUploadsInFlight(n => n + 1);
-    setCurrentUploadProgress(0);
+    if (isEditMode && product) {
+        // In Edit Mode, upload immediately
+        const filePath = `products/${product.id}/${Date.now()}_${file.name}`;
+        const fileRef = storageRef(storage, filePath);
+        const uploadTask = uploadBytesResumable(fileRef, file);
 
-    const filePath = `products/${product.id}/${Date.now()}_${file.name}`;
-    const fileRef = storageRef(storage, filePath);
-    const uploadTask = uploadBytesResumable(fileRef, file);
-
-    uploadTask.on('state_changed',
-      (snapshot) => {
-        const progress = (snapshot.bytesTransferred / snapshot.totalBytes) * 100;
-        setCurrentUploadProgress(progress);
-      },
-      (error) => {
-        console.error("Upload failed:", error);
-        toast({ variant: 'destructive', title: 'Upload failed', description: error.message });
-        setUploadsInFlight(n => n - 1);
+        setUploadsInFlight(n => n + 1);
         setCurrentUploadProgress(0);
-      },
-      () => {
-        getDownloadURL(uploadTask.snapshot.ref).then((downloadURL) => {
-          appendImage({ url: downloadURL, path: filePath });
-          toast({ title: 'Image uploaded!' });
-        }).finally(() => {
-          setUploadsInFlight(n => n - 1);
-          setCurrentUploadProgress(0);
-        });
-      }
-    );
+
+        uploadTask.on('state_changed',
+            (snapshot) => {
+                const progress = (snapshot.bytesTransferred / snapshot.totalBytes) * 100;
+                setCurrentUploadProgress(progress);
+            },
+            (error) => {
+                console.error("Upload failed:", error);
+                toast({ variant: 'destructive', title: 'Upload failed', description: error.message });
+                setUploadsInFlight(n => n - 1);
+            },
+            () => {
+                getDownloadURL(uploadTask.snapshot.ref).then((downloadURL) => {
+                    appendImage({ url: downloadURL, path: filePath });
+                    toast({ title: 'Image uploaded!' });
+                }).finally(() => {
+                    setUploadsInFlight(n => n - 1);
+                });
+            }
+        );
+    } else {
+        // In Create Mode, stage the file locally
+        const tempPath = `temp/${Date.now()}_${file.name}`;
+        const previewUrl = URL.createObjectURL(file);
+        
+        tempUploadsRef.current[tempPath] = file;
+        appendImage({ url: previewUrl, path: tempPath });
+    }
+    event.target.value = ""; // Reset input
   };
-  
+
   const handleRemoveImage = async (index: number) => {
     const image = imageFields[index];
+
+    // If it's a staged file (create mode), just remove it from state
+    if (image.path?.startsWith('temp/')) {
+        URL.revokeObjectURL(image.url);
+        delete tempUploadsRef.current[image.path];
+        removeImage(index);
+        return;
+    }
+    
+    // If it's a real file (edit mode), delete from storage
     if (image.path && storage) {
       try {
         await deleteObject(storageRef(storage, image.path));
@@ -171,11 +221,34 @@ export function ProductForm({ product }: ProductFormProps) {
     }
     removeImage(index);
   };
+  
+  const uploadStagedFiles = async (productId: string, stagedImages: ProductImage[]): Promise<ProductImage[]> => {
+      const uploadPromises = stagedImages
+        .filter(img => img.path?.startsWith('temp/'))
+        .map(async (img) => {
+            const file = tempUploadsRef.current[img.path!];
+            if (!file) return null;
 
+            const filePath = `products/${productId}/${Date.now()}_${file.name}`;
+            const fileRef = storageRef(storage, filePath);
+            
+            await uploadBytesResumable(fileRef, file);
+            const downloadURL = await getDownloadURL(fileRef);
+            
+            URL.revokeObjectURL(img.url);
+            delete tempUploadsRef.current[img.path!];
+
+            return { url: downloadURL, path: filePath };
+        });
+
+      const uploadedImages = (await Promise.all(uploadPromises)).filter((img): img is ProductImage => !!img);
+      const existingImages = stagedImages.filter(img => !img.path?.startsWith('temp/'));
+      
+      return [...existingImages, ...uploadedImages];
+  };
 
   const onSubmit = async (values: ProductFormValues) => {
     if (!firestore) return;
-    
     if (uploadsInFlight > 0) {
       toast({
         variant: 'destructive',
@@ -188,13 +261,21 @@ export function ProductForm({ product }: ProductFormProps) {
     try {
       if (isEditMode && product) {
         const productRef = doc(firestore, 'products', product.id);
-        await updateDoc(productRef, values);
+        await updateDoc(productRef, {
+            ...values,
+            updatedAt: serverTimestamp(),
+        });
         toast({ title: 'Product Updated', description: `${values.name} has been updated.` });
         router.push('/admin/products');
         router.refresh();
       } else {
-        const productsRef = collection(firestore, 'products');
-        await addDoc(productsRef, values);
+        const nonImagePayload = { ...values, images: [], createdAt: serverTimestamp() };
+        const docRef = await addDoc(collection(firestore, 'products'), nonImagePayload);
+
+        const finalImages = await uploadStagedFiles(docRef.id, values.images);
+        
+        await updateDoc(docRef, { images: finalImages });
+
         toast({ title: 'Product Created', description: `${values.name} has been created.` });
         router.push('/admin/products');
       }
@@ -479,7 +560,7 @@ export function ProductForm({ product }: ProductFormProps) {
                   </div>
                   <Separator />
                    <div>
-                    <Label htmlFor="image-upload" className={!isEditMode ? 'text-muted-foreground' : ''}>Upload New Image</Label>
+                    <Label htmlFor="image-upload">Upload New Image</Label>
                     <div className="mt-2">
                         <Input 
                           id="image-upload" 
@@ -487,9 +568,8 @@ export function ProductForm({ product }: ProductFormProps) {
                           accept="image/*" 
                           onChange={handleImageUpload} 
                           className="text-sm"
-                          disabled={!isEditMode || uploadsInFlight > 0}
+                          disabled={uploadsInFlight > 0}
                         />
-                        {!isEditMode && <p className="text-xs text-muted-foreground mt-1">Please save the product first to enable image uploads.</p>}
                     </div>
                     {uploadsInFlight > 0 && (
                       <div className="mt-2 space-y-1">
