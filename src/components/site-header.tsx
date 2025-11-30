@@ -3,7 +3,7 @@
 "use client";
 
 import Link from "next/link";
-import { Baby, Search, ShoppingBag, User, Menu, LogOut, LogIn, Heart, ChevronsUpDown, ShoppingBasket, Shield, Tags } from "lucide-react";
+import { Baby, Search, ShoppingBag, User, Menu, LogOut, LogIn, Heart, ChevronsUpDown, ShoppingBasket, Shield, Tags, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger, SheetClose } from "@/components/ui/sheet";
@@ -33,6 +33,9 @@ import { Separator } from "./ui/separator";
 import { cn } from "@/lib/utils";
 import { Skeleton } from "./ui/skeleton";
 import { useCollection } from "react-firebase-hooks/firestore";
+import { useSearch } from "@/hooks/useSearch";
+import { useDebounce } from "@/hooks/use-debounce";
+import { Popover, PopoverContent, PopoverTrigger, PopoverAnchor } from "@/components/ui/popover";
 
 
 const SiteHeader = () => {
@@ -53,6 +56,15 @@ const SiteHeader = () => {
   const { selectedChildId, setSelectedChildId, getSelectedChild } = useShoppingFor();
   const selectedChild = getSelectedChild();
 
+  const { search, autocomplete, autocompleteResults } = useSearch();
+  const debouncedSearchTerm = useDebounce(searchTerm, 300);
+
+  useEffect(() => {
+    if (debouncedSearchTerm) {
+      autocomplete(debouncedSearchTerm);
+    }
+  }, [debouncedSearchTerm, autocomplete]);
+
   useEffect(() => {
     if (user && firestore) {
       const childrenRef = collection(firestore, `users/${user.uid}/children`);
@@ -70,13 +82,19 @@ const SiteHeader = () => {
     signOut(auth);
   };
 
-  const handleSearchSubmit = (e: React.FormEvent) => {
+  const handleSearchSubmit = (e: React.FormEvent, term: string = searchTerm) => {
     e.preventDefault();
-    if (searchTerm.trim()) {
-      router.push(`/search?q=${encodeURIComponent(searchTerm.trim())}`);
+    if (term.trim()) {
+      router.push(`/search?q=${encodeURIComponent(term.trim())}`);
       setSearchTerm('');
       setIsMobileSearchOpen(false);
     }
+  };
+
+  const handleSuggestionClick = (suggestion: string) => {
+    setSearchTerm(suggestion);
+    const syntheticEvent = { preventDefault: () => {} } as React.FormEvent;
+    handleSearchSubmit(syntheticEvent, suggestion);
   };
   
   const ShoppingForSelector = ({ isMobile = false }: { isMobile?: boolean }) => {
@@ -228,10 +246,48 @@ const SiteHeader = () => {
             <div className="md:hidden">
               <Sheet open={isMobileSearchOpen} onOpenChange={setIsMobileSearchOpen}>
                 <SheetTrigger asChild>
-                  <Button variant="ghost" size="icon" onClick={() => router.push('/search')}>
+                  <Button variant="ghost" size="icon">
                     <Search className="h-5 w-5" />
                   </Button>
                 </SheetTrigger>
+                 <SheetContent side="top" className="p-0">
+                    <div className="p-4">
+                       <Popover open={autocompleteResults.length > 0 && searchTerm.length > 0}>
+                        <PopoverTrigger asChild>
+                            <form onSubmit={handleSearchSubmit} className="flex gap-2 items-center">
+                              <PopoverAnchor asChild>
+                                  <div className="relative flex-1">
+                                      <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                                      <Input
+                                          type="search"
+                                          placeholder="Search for strollers, toys..."
+                                          value={searchTerm}
+                                          onChange={(e) => setSearchTerm(e.target.value)}
+                                          className="h-11 w-full pl-10"
+                                      />
+                                  </div>
+                              </PopoverAnchor>
+                              <Button type="button" variant="ghost" size="icon" onClick={() => setIsMobileSearchOpen(false)}>
+                                  <X className="h-5 w-5" />
+                              </Button>
+                            </form>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0" align="start">
+                          <div className="flex flex-col">
+                            {autocompleteResults.map((result, index) => (
+                              <button
+                                key={index}
+                                onClick={() => handleSuggestionClick(result)}
+                                className="text-left p-2 hover:bg-accent rounded-md"
+                              >
+                                {result}
+                              </button>
+                            ))}
+                          </div>
+                        </PopoverContent>
+                      </Popover>
+                    </div>
+                </SheetContent>
               </Sheet>
             </div>
 
