@@ -104,19 +104,25 @@ export default function EditUserPage() {
 
     const form = useForm<UserFormValues>({
         resolver: zodResolver(userFormSchema),
+        defaultValues: {
+          displayName: '',
+          phoneNumber: '',
+          loyalty_points: 0,
+          role: 'customer'
+        }
     });
 
     useEffect(() => {
         if (user) {
             form.reset({
-                role: user.role,
                 displayName: user.displayName ?? '',
                 phoneNumber: user.phoneNumber ?? '',
                 loyalty_points: user.loyalty_points ?? 0,
+                role: user.role,
             });
         }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [user?.uid, user?.role, user?.displayName, user?.phoneNumber, user?.loyalty_points]);
+    }, [user?.uid, user?.role, user?.displayName, user?.phoneNumber, user?.loyalty_points, form.reset]);
 
 
     if (loading) {
@@ -324,5 +330,5 @@ export default function EditUserPage() {
       </div>
     );
 }
-
+    
     
