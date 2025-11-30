@@ -182,6 +182,7 @@ export function ProductForm({ product }: ProductFormProps) {
     try {
       if (isEditMode) {
         const productRef = doc(firestore, 'products', product.id);
+        // Use `values` from the form submission as the source of truth
         await updateDoc(productRef, values);
         toast({ title: 'Product Updated', description: `${values.name} has been updated.` });
         router.push('/admin/products');
