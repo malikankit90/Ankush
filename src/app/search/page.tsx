@@ -27,10 +27,10 @@ function SearchPageContent() {
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
+    // Immediately clear old results and set searching state
+    setHasSearched(false);
+    setSearchResults([]);
     if (query.trim()) {
-      // Immediately clear old results and set searching state
-      setHasSearched(false);
-      setSearchResults([]);
       search(query);
     }
   };
@@ -42,6 +42,8 @@ function SearchPageContent() {
       setHasSearched(true);
     }
   }, [isSearching])
+
+  const currentSearchTerm = query || initialQuery;
 
   return (
     <div className="container mx-auto px-4 py-8">
@@ -90,9 +92,9 @@ function SearchPageContent() {
           </div>
         )}
 
-        {!isSearching && searchResults.length === 0 && hasSearched && initialQuery && (
+        {!isSearching && searchResults.length === 0 && hasSearched && currentSearchTerm && (
           <div className="text-center py-20 border-2 border-dashed rounded-lg">
-            <h2 className="text-xl font-semibold">No results found for &quot;{query || initialQuery}&quot;</h2>
+            <h2 className="text-xl font-semibold">No results found for &quot;{currentSearchTerm}&quot;</h2>
             <p className="mt-2 text-muted-foreground">Try a different search term.</p>
           </div>
         )}
@@ -104,4 +106,3 @@ function SearchPageContent() {
 export default function SearchPage() {
     return <SearchPageContent />;
 }
-
