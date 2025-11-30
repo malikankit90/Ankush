@@ -34,7 +34,12 @@ const userFormSchema = z.object({
   role: z.enum(["admin", "customer"]),
 });
 
+const orderStatusSchema = z.object({
+  status: z.enum(['Processing', 'Shipped', 'Delivered', 'Cancelled']),
+});
+
 type UserFormValues = z.infer<typeof userFormSchema>;
+type OrderStatusFormValues = z.infer<typeof orderStatusSchema>;
 
 function UserEditSkeleton() {
     return (
@@ -88,6 +93,62 @@ function UserEditSkeleton() {
     );
 }
 
+function OrderStatusForm({ order, userId }: { order: Order, userId: string }) {
+  const { toast } = useToast();
+  const firestore = useFirestore();
+
+  const form = useForm<OrderStatusFormValues>({
+    resolver: zodResolver(orderStatusSchema),
+    defaultValues: {
+      status: order.status,
+    },
+  });
+
+  const onSubmit = async (values: OrderStatusFormValues) => {
+    if (!firestore) return;
+    const orderRef = doc(firestore, `users/${userId}/orders`, order.id);
+    try {
+      await updateDoc(orderRef, { status: values.status });
+      toast({ title: "Order status updated!" });
+    } catch (e) {
+      const permissionError = new FirestorePermissionError({
+        path: orderRef.path,
+        operation: 'update',
+        requestResourceData: values,
+      });
+      errorEmitter.emit('permission-error', permissionError);
+    }
+  };
+
+  return (
+    <Form {...form}>
+      <form onSubmit={form.handleSubmit(onSubmit)} className="flex items-center gap-2">
+         <FormField
+            control={form.control}
+            name="status"
+            render={({ field }) => (
+                <Select onValueChange={field.onChange} defaultValue={field.value}>
+                  <FormControl>
+                    <SelectTrigger className="w-[150px]">
+                      <SelectValue placeholder="Select status" />
+                    </SelectTrigger>
+                  </FormControl>
+                  <SelectContent>
+                    <SelectItem value="Processing">Processing</SelectItem>
+                    <SelectItem value="Shipped">Shipped</SelectItem>
+                    <SelectItem value="Delivered">Delivered</SelectItem>
+                    <SelectItem value="Cancelled">Cancelled</SelectItem>
+                  </SelectContent>
+                </Select>
+            )}
+          />
+        <Button type="submit" size="sm" disabled={form.formState.isSubmitting}>Save</Button>
+      </form>
+    </Form>
+  )
+}
+
+
 export default function EditUserPage() {
     const params = useParams();
     const router = useRouter();
@@ -121,8 +182,7 @@ export default function EditUserPage() {
                 role: user.role,
             });
         }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [user?.uid, user?.role, user?.displayName, user?.phoneNumber, user?.loyalty_points, form.reset]);
+    }, [user?.uid, user?.displayName, user?.phoneNumber, user?.loyalty_points, user?.role, form.reset]);
 
 
     if (loading) {
@@ -268,13 +328,14 @@ export default function EditUserPage() {
                                 <TableHead>Order ID</TableHead>
                                 <TableHead>Date</TableHead>
                                 <TableHead>Status</TableHead>
+                                <TableHead>Update Status</TableHead>
                                 <TableHead className="text-right">Total</TableHead>
                             </TableRow>
                         </TableHeader>
                         <TableBody>
                             {ordersLoading ? (
                                 <TableRow>
-                                    <TableCell colSpan={4} className="h-24 text-center">Loading orders...</TableCell>
+                                    <TableCell colSpan={5} className="h-24 text-center">Loading orders...</TableCell>
                                 </TableRow>
                             ) : orders.length > 0 ? (
                                 orders.map(order => (
@@ -286,12 +347,15 @@ export default function EditUserPage() {
                                         </TableCell>
                                         <TableCell>{order.createdAt?.toDate().toLocaleDateString()}</TableCell>
                                         <TableCell><Badge variant={order.status === 'Delivered' ? 'default' : 'secondary'}>{order.status}</Badge></TableCell>
+                                        <TableCell>
+                                          <OrderStatusForm order={order} userId={user.uid} />
+                                        </TableCell>
                                         <TableCell className="text-right">{formatCurrency(order.total)}</TableCell>
                                     </TableRow>
                                 ))
                             ) : (
                                 <TableRow>
-                                    <TableCell colSpan={4} className="h-24 text-center">No orders found for this user.</TableCell>
+                                    <TableCell colSpan={5} className="h-24 text-center">No orders found for this user.</TableCell>
                                 </TableRow>
                             )}
                         </TableBody>
@@ -330,5 +394,3 @@ export default function EditUserPage() {
       </div>
     );
 }
-    
-    

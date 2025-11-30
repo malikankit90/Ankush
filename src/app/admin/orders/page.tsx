@@ -1,0 +1,122 @@
+
+'use client';
+
+import { useEffect, useState } from 'react';
+import { collectionGroup, query, orderBy, onSnapshot } from 'firebase/firestore';
+import { useFirestore } from '@/firebase';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Badge } from '@/components/ui/badge';
+import { Skeleton } from '@/components/ui/skeleton';
+import Link from 'next/link';
+import { formatCurrency } from '@/lib/utils';
+import type { Order } from '@/lib/types';
+import { errorEmitter } from '@/firebase/error-emitter';
+import { FirestorePermissionError } from '@/firebase/errors';
+
+function OrderTableSkeleton() {
+    return Array.from({ length: 10 }).map((_, i) => (
+        <TableRow key={i}>
+            <TableCell><Skeleton className="h-4 w-[150px]" /></TableCell>
+            <TableCell><Skeleton className="h-4 w-[100px]" /></TableCell>
+            <TableCell><Skeleton className="h-4 w-[200px]" /></TableCell>
+            <TableCell><Skeleton className="h-6 w-[80px] rounded-full" /></TableCell>
+            <TableCell className="text-right"><Skeleton className="h-4 w-[60px] ml-auto" /></TableCell>
+        </TableRow>
+    ));
+}
+
+export default function AdminOrdersPage() {
+    const firestore = useFirestore();
+    const [orders, setOrders] = useState<Order[]>([]);
+    const [loading, setLoading] = useState(true);
+
+    useEffect(() => {
+        if (!firestore) return;
+        setLoading(true);
+
+        const ordersQuery = query(collectionGroup(firestore, 'orders'), orderBy('createdAt', 'desc'));
+
+        const unsubscribe = onSnapshot(ordersQuery, (querySnapshot) => {
+            const allOrders = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Order));
+            setOrders(allOrders);
+            setLoading(false);
+        }, (err) => {
+            console.error("Error fetching all orders:", err);
+            errorEmitter.emit('permission-error', new FirestorePermissionError({
+                path: 'orders (collectionGroup)',
+                operation: 'list',
+            }));
+            setLoading(false);
+        });
+        
+        return () => unsubscribe();
+    }, [firestore]);
+
+
+    return (
+        <div className="space-y-6">
+            <div>
+                <h1 className="text-3xl font-bold">All Orders</h1>
+                <p className="text-muted-foreground">A complete list of all orders from all customers.</p>
+            </div>
+
+            <Card>
+                <CardHeader>
+                    <CardTitle>Order List</CardTitle>
+                    <CardDescription>{loading ? 'Loading orders...' : `Showing ${orders.length} total orders.`}</CardDescription>
+                </CardHeader>
+                <CardContent>
+                    <Table>
+                        <TableHeader>
+                            <TableRow>
+                                <TableHead>Order ID</TableHead>
+                                <TableHead>Date</TableHead>
+                                <TableHead>Customer</TableHead>
+                                <TableHead>Status</TableHead>
+                                <TableHead className="text-right">Total</TableHead>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                            {loading ? (
+                               <OrderTableSkeleton />
+                            ) : orders.length > 0 ? (
+                                orders.map(order => (
+                                    <TableRow key={order.id}>
+                                        <TableCell className="font-medium">
+                                             <Link href={`/admin/users/${order.userId}`} className="hover:underline">
+                                                <span className="truncate">{order.id}</span>
+                                            </Link>
+                                        </TableCell>
+                                        <TableCell>
+                                            {order.createdAt?.toDate().toLocaleDateString()}
+                                        </TableCell>
+                                        <TableCell>
+                                             <Link href={`/admin/users/${order.userId}`} className="hover:underline">
+                                                {order.shippingAddress?.name || order.userId}
+                                            </Link>
+                                        </TableCell>
+                                        <TableCell>
+                                            <Badge variant={order.status === 'Delivered' ? 'default' : 'secondary'}>
+                                                {order.status}
+                                            </Badge>
+                                        </TableCell>
+                                        <TableCell className="text-right">
+                                            {formatCurrency(order.total)}
+                                        </TableCell>
+                                    </TableRow>
+                                ))
+                            ) : (
+                                <TableRow>
+                                    <TableCell colSpan={5} className="h-24 text-center">
+                                        No orders found.
+                                    </TableCell>
+                                </TableRow>
+                            )}
+                        </TableBody>
+                    </Table>
+                </CardContent>
+            </Card>
+        </div>
+    )
+}

@@ -2,20 +2,22 @@
 'use client';
 
 import { useCollection } from 'react-firebase-hooks/firestore';
-import { collection } from 'firebase/firestore';
+import { collection, collectionGroup, query } from 'firebase/firestore';
 import { useFirestore } from '@/firebase';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Package, Users, DollarSign, Tags } from 'lucide-react';
+import { Package, Users, DollarSign, Tags, ShoppingBasket } from 'lucide-react';
 import Link from 'next/link';
 
 export default function AdminDashboardPage() {
   const firestore = useFirestore();
   const [productsCollection] = useCollection(collection(firestore, 'products'));
   const [usersCollection] = useCollection(collection(firestore, 'users'));
-  
+  const [ordersCollection] = useCollection(query(collectionGroup(firestore, 'orders')));
+
   const stats = {
     totalProducts: productsCollection?.docs.length || 0,
     totalUsers: usersCollection?.docs.length || 0,
+    totalOrders: ordersCollection?.docs.length || 0,
     totalRevenue: 0, // Not implemented yet
   };
 
@@ -23,7 +25,7 @@ export default function AdminDashboardPage() {
     <div className="space-y-6">
       <h1 className="text-3xl font-bold">Admin Dashboard</h1>
 
-      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Total Products</CardTitle>
@@ -50,13 +52,13 @@ export default function AdminDashboardPage() {
         </Card>
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Manage Attributes</CardTitle>
-            <Tags className="h-4 w-4 text-muted-foreground" />
+            <CardTitle className="text-sm font-medium">Total Orders</CardTitle>
+            <ShoppingBasket className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">Customize</div>
+            <div className="text-2xl font-bold">{stats.totalOrders}</div>
              <p className="text-xs text-muted-foreground">
-              <Link href="/admin/attributes" className="hover:underline">Manage categories, brands, etc.</Link>
+              <Link href="/admin/orders" className="hover:underline">View all orders</Link>
             </p>
           </CardContent>
         </Card>
@@ -81,7 +83,7 @@ export default function AdminDashboardPage() {
         <CardContent>
           <p className="text-muted-foreground">
             This is the starting point for managing your e-commerce store. You can use the sidebar to navigate between different admin sections.
-            Currently, you can manage your products. More features like order management, user management, and analytics are planned for the future.
+            Currently, you can manage your products, users, and orders. More features like analytics are planned for the future.
           </p>
         </CardContent>
       </Card>
