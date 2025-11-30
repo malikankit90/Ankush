@@ -91,10 +91,10 @@ service cloud.firestore {
       match /orders/{orderId} {
         // Allow a user to create and read their own orders
         allow create, read: if isSignedIn() && isOwner(userId);
-        // Allow admins to read any order
-        allow read: if isSignedIn() && isAdmin(request.auth.uid);
-        // Disallow updates and deletes for now to maintain order integrity
-        allow update, delete: if false;
+        // Allow admins to read and update any order
+        allow read, update: if isSignedIn() && isAdmin(request.auth.uid);
+        // Disallow deletes for now to maintain order integrity
+        allow delete: if false;
       }
     }
   }
