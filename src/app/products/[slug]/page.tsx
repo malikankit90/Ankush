@@ -197,10 +197,13 @@ export default function ProductDetailPage() {
           >
             <CarouselContent>
               {productData.images.map((img, index) => (
-                <CarouselItem key={img.url + index} className="basis-1/4">
+                <CarouselItem key={img.url ? img.url + index : index} className="basis-1/4">
                   <button
                     onClick={() => setActiveImage(img)}
-                    className={`relative aspect-square rounded-md overflow-hidden ring-offset-background focus:outline-none focus:ring-2 focus:ring-ring ${activeImage?.url === img.url ? 'ring-2 ring-primary' : ''}`}
+                    className={cn(
+                      'relative aspect-square rounded-md overflow-hidden ring-offset-background focus:outline-none focus:ring-2 focus:ring-ring',
+                      { 'ring-2 ring-primary': activeImage?.url === img.url }
+                    )}
                   >
                     {img.url && <Image
                       src={img.url}
