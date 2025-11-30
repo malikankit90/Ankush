@@ -9,7 +9,7 @@ import type { Product } from './types';
 type Adjustment = {
   productId: string;
   variantSku: string;
-  quantity: number; // positive for increase, negative for decrease
+  quantity: number; // positive for increase (restock), negative for decrease (sale)
 };
 
 /**
@@ -70,6 +70,7 @@ export async function adjustStock(adjustments: Adjustment[]): Promise<void> {
 
         const currentStock = currentProductData.variants[variantIndex].stock || 0;
 
+        // Check for sufficient stock only when decrementing
         if (quantity < 0 && currentStock + quantity < 0) {
           throw new Error(`Not enough stock for product ${currentProductData.name} (SKU: ${variantSku}). Only ${currentStock} available.`);
         }

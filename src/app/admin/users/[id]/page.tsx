@@ -35,7 +35,7 @@ const userFormSchema = z.object({
 });
 
 const orderStatusSchema = z.object({
-  status: z.enum(['Processing', 'Shipped', 'Delivered', 'Cancelled']),
+  status: z.enum(['Processing', 'Shipped', 'Delivered', 'Cancelled', 'Partially Returned']),
 });
 
 type UserFormValues = z.infer<typeof userFormSchema>;
@@ -138,6 +138,7 @@ function OrderStatusForm({ order, userId }: { order: Order, userId: string }) {
                     <SelectItem value="Shipped">Shipped</SelectItem>
                     <SelectItem value="Delivered">Delivered</SelectItem>
                     <SelectItem value="Cancelled">Cancelled</SelectItem>
+                    <SelectItem value="Partially Returned">Partially Returned</SelectItem>
                   </SelectContent>
                 </Select>
             )}
@@ -173,7 +174,7 @@ export default function EditUserPage() {
         }
     });
 
-    useEffect(() => {
+     useEffect(() => {
         if (user) {
             form.reset({
                 displayName: user.displayName ?? '',
@@ -182,7 +183,7 @@ export default function EditUserPage() {
                 role: user.role,
             });
         }
-    }, [user?.uid, user?.displayName, user?.phoneNumber, user?.loyalty_points, user?.role, form.reset]);
+    }, [user?.uid, user?.displayName, user?.phoneNumber, user?.loyalty_points, user?.role, form]);
 
 
     if (loading) {

@@ -196,7 +196,8 @@
               "name": { "type": "string" },
               "price": { "type": "number" },
               "quantity": { "type": "number" },
-              "image": { "type": "string" }
+              "image": { "type": "string" },
+              "returnedQuantity": { "type": "number" }
             }
           }
         },
@@ -206,7 +207,7 @@
         },
         "status": {
           "type": "string",
-          "enum": ["Processing", "Shipped", "Delivered", "Cancelled"]
+          "enum": ["Processing", "Shipped", "Delivered", "Cancelled", "Partially Returned"]
         },
         "shippingAddress": {
           "type": "object",
@@ -322,5 +323,3 @@
     }
   }
 }
-
-    

@@ -2,6 +2,7 @@
 
 
 
+
 import type { placeHolderImages } from "./placeholder-images";
 
 export type Image = {
@@ -81,7 +82,8 @@ export type OrderItem = {
   price: number;
   quantity: number;
   image: string | undefined;
-}
+  returnedQuantity?: number;
+};
 
 export type Order = {
   id: string;
@@ -90,7 +92,7 @@ export type Order = {
   createdAt: any; // Firestore Timestamp
   items: OrderItem[];
   total: number;
-  status: 'Processing' | 'Shipped' | 'Delivered' | 'Cancelled';
+  status: 'Processing' | 'Shipped' | 'Delivered' | 'Cancelled' | 'Partially Returned';
   shippingAddress: {
     name: string;
     address: string;
