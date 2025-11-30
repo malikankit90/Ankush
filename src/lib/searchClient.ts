@@ -1,4 +1,5 @@
 
+
 'use client';
 
 class SearchClient {
@@ -38,13 +39,24 @@ class SearchClient {
     }
   }
 
-  on(eventName: 'searchResults', callback: (results: any[]) => void) {
+  autocomplete(query: string) {
     if (this.worker) {
-      this.worker.addEventListener('message', (e) => {
-        if (e.data.type === eventName) {
-          callback(e.data.payload);
-        }
-      });
+      if (this.isIndexing) {
+        return;
+      }
+      this.worker.postMessage({ type: 'autocomplete', payload: { query, limit: 5 } });
+    }
+  }
+
+  onMessage(callback: (e: MessageEvent) => void) {
+    if (this.worker) {
+      this.worker.addEventListener('message', callback);
+    }
+  }
+
+  offMessage(callback: (e: MessageEvent) => void) {
+    if (this.worker) {
+      this.worker.removeEventListener('message', callback);
     }
   }
 }

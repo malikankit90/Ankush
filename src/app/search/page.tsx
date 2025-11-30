@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { useState, useEffect, use } from 'react';
@@ -9,13 +10,17 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Card, CardContent } from '@/components/ui/card';
 import { useSearchParams } from 'next/navigation';
 import { Button } from '@/components/ui/button';
+import { Popover, PopoverContent, PopoverTrigger, PopoverAnchor } from '@/components/ui/popover';
+import { useDebounce } from '@/hooks/use-debounce';
 
 function SearchPageContent() {
   const searchParams = useSearchParams();
   const initialQuery = searchParams.get('q') || '';
   const [query, setQuery] = useState(initialQuery);
   const [hasSearched, setHasSearched] = useState(false);
-  const { isInitialized, search, searchResults, isSearching, setSearchResults } = useSearch();
+  const { isInitialized, search, searchResults, isSearching, setSearchResults, autocomplete, autocompleteResults } = useSearch();
+
+  const debouncedQuery = useDebounce(query, 300);
 
   useEffect(() => {
     if (isInitialized && initialQuery) {
@@ -25,13 +30,19 @@ function SearchPageContent() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isInitialized, initialQuery]);
 
-  const handleSearch = (e: React.FormEvent) => {
+  useEffect(() => {
+    if (debouncedQuery) {
+      autocomplete(debouncedQuery);
+    }
+  }, [debouncedQuery, autocomplete]);
+
+  const handleSearch = (e: React.FormEvent, searchTerm: string = query) => {
     e.preventDefault();
     // Immediately clear old results and set searching state
     setHasSearched(false);
     setSearchResults([]);
-    if (query.trim()) {
-      search(query);
+    if (searchTerm.trim()) {
+      search(searchTerm);
     }
   };
   
@@ -43,6 +54,13 @@ function SearchPageContent() {
     }
   }, [isSearching])
 
+  const handleSuggestionClick = (suggestion: string) => {
+    setQuery(suggestion);
+    // We need a synthetic event object for handleSearch
+    const syntheticEvent = { preventDefault: () => {} } as React.FormEvent;
+    handleSearch(syntheticEvent, suggestion);
+  };
+
   const currentSearchTerm = query || initialQuery;
 
   return (
@@ -52,18 +70,37 @@ function SearchPageContent() {
         <p className="text-muted-foreground mt-2">Find exactly what you are looking for.</p>
       </div>
 
-      <form onSubmit={handleSearch} className="max-w-xl mx-auto mb-8 flex gap-2">
-        <Input
-          type="search"
-          placeholder="Search for strollers, onesies, toys..."
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          className="h-12 text-lg flex-1"
-        />
-        <Button type="submit" size="lg" disabled={isSearching}>
-          {isSearching ? 'Searching...' : 'Search'}
-        </Button>
-      </form>
+      <Popover open={autocompleteResults.length > 0 && query.length > 0}>
+        <PopoverTrigger asChild>
+          <form onSubmit={handleSearch} className="max-w-xl mx-auto mb-8 flex gap-2">
+            <PopoverAnchor asChild>
+                <Input
+                type="search"
+                placeholder="Search for strollers, onesies, toys..."
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                className="h-12 text-lg flex-1"
+                />
+            </PopoverAnchor>
+            <Button type="submit" size="lg" disabled={isSearching}>
+              {isSearching ? 'Searching...' : 'Search'}
+            </Button>
+          </form>
+        </PopoverTrigger>
+        <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0" align="start">
+          <div className="flex flex-col">
+            {autocompleteResults.map((result, index) => (
+              <button
+                key={index}
+                onClick={() => handleSuggestionClick(result)}
+                className="text-left p-2 hover:bg-accent rounded-md"
+              >
+                {result}
+              </button>
+            ))}
+          </div>
+        </PopoverContent>
+      </Popover>
 
       <div>
         {isSearching && (

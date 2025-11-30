@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { useState, useEffect, useCallback, useMemo } from 'react';
@@ -11,6 +12,7 @@ export function useSearch() {
   const firestore = useFirestore();
   const [isInitialized, setIsInitialized] = useState(false);
   const [searchResults, setSearchResults] = useState<any[]>([]);
+  const [autocompleteResults, setAutocompleteResults] = useState<string[]>([]);
   const [isSearching, setIsSearching] = useState(false);
 
   // Memoize the products array to prevent re-fetching on every render
@@ -44,25 +46,43 @@ export function useSearch() {
     
     fetchAndIndexProducts();
 
-    const handleSearchResults = (results: any[]) => {
-      setIsSearching(false);
-      // Rehydrate full product data from the in-memory store
-      const fullResults = results.map(res => {
-        const fullProduct = allProducts.find(p => p.id === res.id);
-        return fullProduct || res;
-      });
-      setSearchResults(fullResults);
+    const handleMessage = (e: MessageEvent) => {
+        if (e.data.type === 'searchResults') {
+            setIsSearching(false);
+            // Rehydrate full product data from the in-memory store
+            const fullResults = e.data.payload.map((res: { id: string; }) => {
+                const fullProduct = allProducts.find(p => p.id === res.id);
+                return fullProduct || res;
+            });
+            setSearchResults(fullResults);
+        }
+        if (e.data.type === 'autocompleteResults') {
+            setAutocompleteResults(e.data.payload);
+        }
     };
-
-    searchClient.on('searchResults', handleSearchResults);
+    
+    searchClient.onMessage(handleMessage);
     setIsInitialized(true);
 
+    return () => {
+        searchClient.offMessage(handleMessage);
+    }
   }, [firestore, allProducts]);
 
   const search = useCallback((query: string) => {
     setIsSearching(true);
+    setAutocompleteResults([]); // Hide autocomplete when a full search is submitted
     searchClient.search(query);
   }, []);
+  
+  const autocomplete = useCallback((query: string) => {
+      if(query.trim().length > 1) {
+          searchClient.autocomplete(query);
+      } else {
+          setAutocompleteResults([]);
+      }
+  }, []);
 
-  return { isInitialized, search, searchResults, isSearching, setSearchResults };
+
+  return { isInitialized, search, searchResults, isSearching, setSearchResults, autocomplete, autocompleteResults };
 }
