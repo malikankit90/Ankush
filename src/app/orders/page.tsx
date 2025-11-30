@@ -13,7 +13,7 @@ import { formatCurrency } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import { Skeleton } from '@/components/ui/skeleton';
-import { ShoppingBasket } from 'lucide-react';
+import { ShoppingBasket, Undo2 } from 'lucide-react';
 import Image from 'next/image';
 
 export default function OrdersPage() {
@@ -127,10 +127,18 @@ export default function OrdersPage() {
                                 ))}
                            </div>
                         </CardContent>
-                        <CardFooter>
+                        <CardFooter className="flex gap-2">
                             <Button asChild variant="outline">
                                 <Link href={`/orders/${order.id}`}>View Details</Link>
                             </Button>
+                            {order.status === 'Delivered' && (
+                                <Button asChild>
+                                    <Link href={`/orders/${order.id}/return`}>
+                                        <Undo2 className="mr-2 h-4 w-4" />
+                                        Return Items
+                                    </Link>
+                                </Button>
+                            )}
                         </CardFooter>
                     </Card>
                 ))}

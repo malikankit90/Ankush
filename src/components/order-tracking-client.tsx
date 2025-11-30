@@ -6,14 +6,16 @@ import { doc } from 'firebase/firestore';
 import { useDocument } from 'react-firebase-hooks/firestore';
 import { useFirestore, useUser } from '@/firebase';
 import { useRouter } from 'next/navigation';
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { formatCurrency } from "@/lib/utils";
 import Image from "next/image";
-import { Package, Rocket, House, CreditCard } from "lucide-react";
+import { Package, Rocket, House, CreditCard, Undo2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { Order } from '@/lib/types';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Button } from './ui/button';
+import Link from 'next/link';
 
 const statusSteps = [
   { name: "Processing", icon: Package },
@@ -120,12 +122,24 @@ export default function OrderTrackingClient({ id }: { id: string }) {
 
   return (
     <div className="container mx-auto px-4 py-8">
-      <h1 className="text-3xl font-bold mb-2">Order #{order.id}</h1>
-      <p className="text-muted-foreground mb-6">
-        Placed on {createdAtDate.toLocaleString()}
-      </p>
+      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div>
+          <h1 className="text-3xl font-bold mb-2">Order #{order.id}</h1>
+          <p className="text-muted-foreground">
+            Placed on {createdAtDate.toLocaleString()}
+          </p>
+        </div>
+        {order.status === 'Delivered' && (
+          <Button asChild>
+              <Link href={`/orders/${order.id}/return`}>
+                  <Undo2 className="mr-2 h-4 w-4" />
+                  Return Items
+              </Link>
+          </Button>
+        )}
+      </div>
 
-      <Card className="mb-8">
+      <Card className="my-8">
         <CardHeader>
           <CardTitle>Order Status</CardTitle>
         </CardHeader>
