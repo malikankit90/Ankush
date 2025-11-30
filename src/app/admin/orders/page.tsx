@@ -35,7 +35,7 @@ export default function AdminOrdersPage() {
         if (!firestore) return;
         setLoading(true);
 
-        const ordersQuery = query(collectionGroup(firestore, 'orders'), orderBy('createdAt', 'desc'));
+        const ordersQuery = query(collectionGroup(firestore, 'orders'));
 
         const unsubscribe = onSnapshot(ordersQuery, (querySnapshot) => {
             const allOrders = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Order));
