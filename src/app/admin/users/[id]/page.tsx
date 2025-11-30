@@ -116,7 +116,7 @@ export default function EditUserPage() {
             });
         }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [user?.role, user?.uid, user?.displayName, user?.phoneNumber, user?.loyalty_points]);
+    }, [user?.uid, user?.role, user?.displayName, user?.phoneNumber, user?.loyalty_points]);
 
 
     if (loading) {
@@ -304,10 +304,10 @@ export default function EditUserPage() {
                     <div key={address.id || index}>
                        {index > 0 && <Separator className="my-4" />}
                        <address className="not-italic text-sm text-muted-foreground space-y-1">
-                          <p className="font-semibold text-foreground flex items-center justify-between">
+                          <div className="font-semibold text-foreground flex items-center justify-between">
                             {address.name}
                             {address.isDefault && <Badge variant="outline">Default</Badge>}
-                          </p>
+                          </div>
                           <span>{address.street}</span><br />
                           <span>{address.city}, {address.zip}</span><br />
                           <span>{address.country}</span>
@@ -323,7 +323,4 @@ export default function EditUserPage() {
         </div>
       </div>
     );
-
-    
-
-    
+}
