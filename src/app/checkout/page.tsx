@@ -45,9 +45,10 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-  DialogClose
+  DialogClose,
 } from '@/components/ui/dialog';
 import { adjustStock } from '@/lib/inventory';
+import { v4 as uuidv4 } from 'uuid';
 
 const addressFormSchema = z.object({
   name: z.string().min(2, 'Name is too short'),
@@ -75,6 +76,12 @@ export default function CheckoutPage() {
   const [selectedAddress, setSelectedAddress] = useState<Address | null>(null);
   const [showNewAddressForm, setShowNewAddressForm] = useState(false);
   const [isAddressDialogOpen, setIsAddressDialogOpen] = useState(false);
+  const [idempotencyKey, setIdempotencyKey] = useState('');
+
+  useEffect(() => {
+    // Generate a unique key when the component mounts
+    setIdempotencyKey(uuidv4());
+  }, []);
 
   useEffect(() => {
     if (user?.shippingAddresses) {
@@ -144,6 +151,14 @@ export default function CheckoutPage() {
       });
       return;
     }
+    if (!idempotencyKey) {
+        toast({
+            variant: 'destructive',
+            title: 'Error',
+            description: 'Could not generate a unique transaction key. Please refresh the page.',
+        });
+        return;
+    }
     
     // Create a new order document reference with a unique ID
     const newOrderRef = doc(collection(firestore, `users/${user.uid}/orders`));
@@ -161,6 +176,7 @@ export default function CheckoutPage() {
 
     const orderData = {
       userId: user.uid,
+      idempotencyKey,
       createdAt: serverTimestamp(),
       items: orderItems,
       total: cartTotal,
@@ -201,6 +217,9 @@ export default function CheckoutPage() {
 
     } catch (error: any) {
       console.error('Error placing order:', error);
+
+      // Re-enable the form by generating a new idempotency key for the next attempt
+      setIdempotencyKey(uuidv4());
 
       // Handle specific stock error
       if (error.message.includes('Not enough stock')) {
@@ -447,3 +466,5 @@ export default function CheckoutPage() {
     </div>
   );
 }
+
+    

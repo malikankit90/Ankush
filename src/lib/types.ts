@@ -1,6 +1,7 @@
 
 
 
+
 import type { placeHolderImages } from "./placeholder-images";
 
 export type Image = {
@@ -12,6 +13,7 @@ export type Image = {
 export type ProductVariant = {
   sku: string;
   color?: string;
+  size?: string;
   price: number;
   stock: number;
   ageGroup: string;
@@ -84,6 +86,7 @@ export type OrderItem = {
 export type Order = {
   id: string;
   userId: string;
+  idempotencyKey?: string;
   createdAt: any; // Firestore Timestamp
   items: OrderItem[];
   total: number;
@@ -131,3 +134,5 @@ export type Child = {
   name: string;
   birthdate: string; // YYYY-MM-DD
 };
+
+    

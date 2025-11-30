@@ -178,6 +178,10 @@
           "type": "string",
           "description": "The ID of the user who placed the order."
         },
+        "idempotencyKey": {
+            "type": "string",
+            "description": "A unique key to prevent duplicate order creation."
+        },
         "createdAt": {
           "type": "string",
           "format": "date-time",
@@ -318,3 +322,5 @@
     }
   }
 }
+
+    
