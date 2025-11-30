@@ -13,11 +13,14 @@ function SearchPageContent() {
   const searchParams = useSearchParams();
   const initialQuery = searchParams.get('q') || '';
   const [query, setQuery] = useState(initialQuery);
+  // This state helps us know if a search has been triggered by the user
+  const [hasSearched, setHasSearched] = useState(false);
   const { isInitialized, search, searchResults, isSearching } = useSearch();
 
   useEffect(() => {
     if (isInitialized && initialQuery) {
       search(initialQuery);
+      setHasSearched(true);
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isInitialized, initialQuery]);
@@ -25,6 +28,7 @@ function SearchPageContent() {
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
     search(query);
+    setHasSearched(true);
   };
 
   return (
@@ -71,7 +75,7 @@ function SearchPageContent() {
           </div>
         )}
 
-        {!isSearching && searchResults.length === 0 && query && (
+        {!isSearching && searchResults.length === 0 && hasSearched && (
           <div className="text-center py-20 border-2 border-dashed rounded-lg">
             <h2 className="text-xl font-semibold">No results found for &quot;{query}&quot;</h2>
             <p className="mt-2 text-muted-foreground">Try a different search term.</p>
