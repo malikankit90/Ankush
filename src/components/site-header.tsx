@@ -57,14 +57,16 @@ const SiteHeader = () => {
   const { selectedChildId, setSelectedChildId, getSelectedChild } = useShoppingFor();
   const selectedChild = getSelectedChild();
 
-  const { autocomplete, autocompleteResults } = useSearch();
+  const { autocomplete, autocompleteResults, setAutocompleteResults } = useSearch();
   const debouncedSearchTerm = useDebounce(searchTerm, 300);
 
   useEffect(() => {
     if (debouncedSearchTerm) {
       autocomplete(debouncedSearchTerm);
+    } else {
+      setAutocompleteResults([]);
     }
-  }, [debouncedSearchTerm, autocomplete]);
+  }, [debouncedSearchTerm, autocomplete, setAutocompleteResults]);
 
   useEffect(() => {
     if (user && firestore) {
@@ -259,7 +261,7 @@ const SiteHeader = () => {
                       </VisuallyHidden>
                        <Popover open={autocompleteResults.length > 0 && searchTerm.length > 0} onOpenChange={() => {}}>
                           <form onSubmit={handleSearchSubmit} className="flex gap-2 items-center">
-                             <PopoverAnchor asChild>
+                            <PopoverAnchor asChild>
                                 <div className="relative flex-1">
                                     <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                                     <Input
@@ -271,7 +273,7 @@ const SiteHeader = () => {
                                         autoFocus
                                     />
                                 </div>
-                              </PopoverAnchor>
+                            </PopoverAnchor>
                             <Button type="button" variant="ghost" size="icon" onClick={() => setIsMobileSearchOpen(false)}>
                                 <X className="h-5 w-5" />
                             </Button>
