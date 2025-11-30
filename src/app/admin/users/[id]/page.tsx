@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useFirestore } from "@/firebase";
@@ -79,7 +78,7 @@ export default function EditUserPage() {
                 role: user.role,
             });
         }
-    }, [user, form.reset]);
+    }, [user]);
 
 
     if (loading) {
