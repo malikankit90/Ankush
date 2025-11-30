@@ -36,6 +36,7 @@ import { useCollection } from "react-firebase-hooks/firestore";
 import { useSearch } from "@/hooks/useSearch";
 import { useDebounce } from "@/hooks/use-debounce";
 import { Popover, PopoverContent, PopoverTrigger, PopoverAnchor } from "@/components/ui/popover";
+import { VisuallyHidden } from "@radix-ui/react-visually-hidden";
 
 
 const SiteHeader = () => {
@@ -251,6 +252,11 @@ const SiteHeader = () => {
                   </Button>
                 </SheetTrigger>
                  <SheetContent side="top" className="p-0">
+                    <SheetHeader>
+                      <VisuallyHidden>
+                        <SheetTitle>Search</SheetTitle>
+                      </VisuallyHidden>
+                    </SheetHeader>
                     <div className="p-4">
                        <Popover open={autocompleteResults.length > 0 && searchTerm.length > 0}>
                         <PopoverTrigger asChild>
@@ -392,3 +398,5 @@ const SiteHeader = () => {
 };
 
 export default SiteHeader;
+
+    
