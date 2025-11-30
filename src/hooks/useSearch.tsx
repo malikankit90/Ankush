@@ -35,7 +35,8 @@ export function useSearch() {
         category: p.category,
         brand: p.brand,
         features: p.features,
-        variants: p.variants.map(v => v.sku), // index SKUs
+        // Safely map variants, defaulting to an empty array if undefined
+        variants: (p.variants || []).map(v => v.sku), // index SKUs
       }));
 
       searchClient.createIndex(indexableDocs);
