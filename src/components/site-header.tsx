@@ -73,7 +73,7 @@ const SiteHeader = () => {
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (searchTerm.trim()) {
-      router.push(`/products?q=${encodeURIComponent(searchTerm.trim())}`);
+      router.push(`/search?q=${encodeURIComponent(searchTerm.trim())}`);
       setSearchTerm('');
       setIsMobileSearchOpen(false);
     }
@@ -228,24 +228,10 @@ const SiteHeader = () => {
             <div className="md:hidden">
               <Sheet open={isMobileSearchOpen} onOpenChange={setIsMobileSearchOpen}>
                 <SheetTrigger asChild>
-                  <Button variant="ghost" size="icon">
+                  <Button variant="ghost" size="icon" onClick={() => router.push('/search')}>
                     <Search className="h-5 w-5" />
                   </Button>
                 </SheetTrigger>
-                <SheetContent side="bottom" className="h-auto">
-                  <SheetHeader>
-                    <SheetTitle>Search for products</SheetTitle>
-                  </SheetHeader>
-                  <form onSubmit={handleSearchSubmit} className="flex w-full items-center space-x-2 pt-4">
-                    <Input 
-                      type="search" 
-                      placeholder="e.g. 'baby stroller'" 
-                      value={searchTerm}
-                      onChange={(e) => setSearchTerm(e.target.value)}
-                    />
-                    <Button type="submit">Search</Button>
-                  </form>
-                </SheetContent>
               </Sheet>
             </div>
 

@@ -53,7 +53,7 @@ export function ProductCard({ product }: ProductCardProps) {
   const isInCart = !!cartItem;
   
   const totalStock = useMemo(() => {
-    if (!product.variants) return 0;
+    if (!product.variants || product.variants.length === 0) return 0;
     return product.variants.reduce((total, v) => total + v.stock, 0);
   }, [product.variants]);
 
@@ -94,13 +94,13 @@ export function ProductCard({ product }: ProductCardProps) {
   };
   
   const availableColors = useMemo(() => {
-    if (!product.variants) return [];
+    if (!product.variants || product.variants.length === 0) return [];
     const colors = product.variants.map(v => v.color).filter(Boolean);
     return Array.from(new Set(colors));
   }, [product.variants]);
   
   const availableAgeGroups = useMemo(() => {
-    if (!product.variants) return [];
+    if (!product.variants || product.variants.length === 0) return [];
     const ageGroups = product.variants.map(v => v.ageGroup).filter(Boolean);
     return Array.from(new Set(ageGroups));
   }, [product.variants]);

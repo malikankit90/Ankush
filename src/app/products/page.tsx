@@ -3,7 +3,6 @@
 
 import { useState, useMemo } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { getProducts } from '@/lib/data';
 import { ProductCard } from '@/components/product-card';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
@@ -38,19 +37,13 @@ export default function ProductsPage() {
   const [categoriesCollection] = useCollection(collection(firestore, 'categories'));
   const categories = useMemo(() => categoriesCollection?.docs.map(doc => ({ id: doc.id, ...doc.data() as Category })) || [], [categoriesCollection]);
 
-  const products = productsCollection?.docs.map(doc => ({ id: doc.id, ...doc.data() } as Product)) || getProducts();
+  const products = useMemo(() => productsCollection?.docs.map(doc => ({ id: doc.id, ...doc.data() } as Product)) || [], [productsCollection]);
 
   const filteredProducts = useMemo(() => {
     let filtered = [...products];
-    const searchTerm = searchParams.get('q');
-    
-    if (searchTerm) {
-      const lowercasedTerm = searchTerm.toLowerCase();
-      filtered = filtered.filter(p => 
-        p.name.toLowerCase().includes(lowercasedTerm) || 
-        p.description.toLowerCase().includes(lowercasedTerm)
-      );
-    }
+
+    // Note: The 'q' search parameter is now handled by the dedicated /search page.
+    // This page will now only handle filtering.
 
     const categoryParam = searchParams.get('category');
     if (categoryParam) {
@@ -67,16 +60,16 @@ export default function ProductsPage() {
     
     const ageGroupParams = searchParams.getAll('ageGroup');
     if (ageGroupParams.length > 0) {
-      filtered = filtered.filter(p => p.variants.some(v => ageGroupParams.includes(v.ageGroup)));
+      filtered = filtered.filter(p => p.variants?.some(v => ageGroupParams.includes(v.ageGroup)));
     }
 
     const minPrice = searchParams.get('minPrice');
     const maxPrice = searchParams.get('maxPrice');
     if (minPrice) {
-      filtered = filtered.filter(p => p.variants.some(v => v.price >= Number(minPrice)));
+      filtered = filtered.filter(p => p.variants?.some(v => v.price >= Number(minPrice)));
     }
     if (maxPrice) {
-      filtered = filtered.filter(p => p.variants.some(v => v.price <= Number(maxPrice)));
+      filtered = filtered.filter(p => p.variants?.some(v => v.price <= Number(maxPrice)));
     }
 
     return filtered;
@@ -92,10 +85,10 @@ export default function ProductsPage() {
         case 'price-desc':
           return bPrice - aPrice;
         case 'rating':
-          return b.rating - a.rating;
+          return (b.rating || 0) - (a.rating || 0);
         default: // newest
-          // Assuming 'id' can be used for newest sorting, might need a date field
-          return parseInt(b.id) - parseInt(a.id);
+          // This is a placeholder, as firestore IDs are not strictly chronological
+          return (b.id || '').localeCompare(a.id || '');
       }
     });
   }, [filteredProducts, sortOrder]);
