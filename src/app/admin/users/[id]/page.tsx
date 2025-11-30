@@ -110,13 +110,13 @@ export default function EditUserPage() {
         if (user) {
             form.reset({
                 role: user.role,
-                displayName: user.displayName || '',
-                phoneNumber: user.phoneNumber || '',
-                loyalty_points: user.loyalty_points || 0,
+                displayName: user.displayName ?? '',
+                phoneNumber: user.phoneNumber ?? '',
+                loyalty_points: user.loyalty_points ?? 0,
             });
         }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [user?.role, user?.uid, form.reset, user?.displayName, user?.phoneNumber, user?.loyalty_points]);
+    }, [user?.role, user?.uid, user?.displayName, user?.phoneNumber, user?.loyalty_points]);
 
 
     if (loading) {
@@ -278,7 +278,7 @@ export default function EditUserPage() {
                                             <span className="truncate">{order.id}</span>
                                           </Link>
                                         </TableCell>
-                                        <TableCell>{new Date(order.createdAt?.toDate()).toLocaleDateString()}</TableCell>
+                                        <TableCell>{order.createdAt?.toDate().toLocaleDateString()}</TableCell>
                                         <TableCell><Badge variant={order.status === 'Delivered' ? 'default' : 'secondary'}>{order.status}</Badge></TableCell>
                                         <TableCell className="text-right">{formatCurrency(order.total)}</TableCell>
                                     </TableRow>
@@ -323,5 +323,7 @@ export default function EditUserPage() {
         </div>
       </div>
     );
+
+    
 
     
