@@ -79,7 +79,7 @@ export default function EditUserPage() {
                 role: user.role,
             });
         }
-    }, [user, form]);
+    }, [user, form.reset]);
 
 
     if (loading) {
