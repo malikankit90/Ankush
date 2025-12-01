@@ -10,12 +10,13 @@ import { Card, CardContent, CardHeader, CardTitle, CardFooter } from "@/componen
 import { Separator } from "@/components/ui/separator";
 import { formatCurrency } from "@/lib/utils";
 import Image from "next/image";
-import { Package, Rocket, House, CreditCard, Undo2 } from "lucide-react";
+import { Package, Rocket, House, CreditCard, Undo2, Info } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { Order } from '@/lib/types';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from './ui/button';
 import Link from 'next/link';
+import { Badge } from './ui/badge';
 
 const statusSteps = [
   { name: "Processing", icon: Package },
@@ -120,6 +121,23 @@ export default function OrderTrackingClient({ id }: { id: string }) {
   const createdAtDate = order.createdAt?.toDate ? order.createdAt.toDate() : new Date();
   const currentStatusIndex = statusSteps.findIndex(s => s.name === order.status);
 
+  const getReturnStatusDescription = (status: Order['returnStatus']) => {
+    switch (status) {
+      case 'Requested':
+        return 'We have received your return request and are reviewing it.';
+      case 'Approved':
+        return 'Your return has been approved. Please follow the instructions sent to your email to ship the items back.';
+      case 'Rejected':
+        return 'Your return request has been rejected. Please check your email for more details.';
+      case 'Processing':
+        return 'We have received your returned items and are processing your refund.';
+      case 'Completed':
+        return 'Your return is complete and the refund has been issued.';
+      default:
+        return 'There is an active return request for this order.';
+    }
+  }
+
   return (
     <div className="container mx-auto px-4 py-8">
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
@@ -162,6 +180,21 @@ export default function OrderTrackingClient({ id }: { id: string }) {
           </div>
         </CardContent>
       </Card>
+
+      {order.returnStatus && order.returnStatus !== 'None' && (
+        <Card className="my-8 bg-amber-50 border-amber-200">
+           <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-amber-800">
+              <Info className="h-5 w-5" />
+              Return Status
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-2">
+             <Badge variant={order.returnStatus === 'Approved' ? 'default' : 'secondary'}>{order.returnStatus}</Badge>
+             <p className="text-sm text-amber-700">{getReturnStatusDescription(order.returnStatus)}</p>
+          </CardContent>
+        </Card>
+      )}
 
       <div className="grid md:grid-cols-3 gap-8">
         <div className="md:col-span-2">
