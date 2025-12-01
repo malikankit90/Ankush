@@ -58,10 +58,10 @@ function AdminMobileSidebar() {
                                 </SidebarMenuButton>
                             </SidebarMenuItem>
                              <SidebarMenuItem>
-                                <SidebarMenuButton asChild isActive={pathname.startsWith('/admin/returns')}>
-                                    <Link href="/admin/returns">
-                                        <Undo2 />
-                                        <span>Returns</span>
+                                <SidebarMenuButton asChild isActive={pathname.startsWith('/admin/orders')}>
+                                    <Link href="/admin/orders">
+                                        <ShoppingBasket />
+                                        <span>Orders</span>
                                     </Link>
                                 </SidebarMenuButton>
                             </SidebarMenuItem>
@@ -118,11 +118,11 @@ function AdminDesktopSidebar() {
                                 </Link>
                             </SidebarMenuButton>
                         </SidebarMenuItem>
-                         <SidebarMenuItem>
-                            <SidebarMenuButton asChild isActive={pathname.startsWith('/admin/returns')}>
-                                <Link href="/admin/returns">
-                                    <Undo2 />
-                                    <span>Returns</span>
+                        <SidebarMenuItem>
+                            <SidebarMenuButton asChild isActive={pathname.startsWith('/admin/orders')}>
+                                <Link href="/admin/orders">
+                                    <ShoppingBasket />
+                                    <span>Orders</span>
                                 </Link>
                             </SidebarMenuButton>
                         </SidebarMenuItem>

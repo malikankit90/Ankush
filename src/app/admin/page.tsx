@@ -5,7 +5,7 @@ import { useCollection } from 'react-firebase-hooks/firestore';
 import { collection, collectionGroup, query } from 'firebase/firestore';
 import { useFirestore } from '@/firebase';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Package, Users, DollarSign, Tags, ShoppingBasket } from 'lucide-react';
+import { Package, Users, DollarSign, Tags, ShoppingBasket, Undo2 } from 'lucide-react';
 import Link from 'next/link';
 
 export default function AdminDashboardPage() {
@@ -13,11 +13,13 @@ export default function AdminDashboardPage() {
   const [productsCollection] = useCollection(collection(firestore, 'products'));
   const [usersCollection] = useCollection(collection(firestore, 'users'));
   const [ordersCollection] = useCollection(query(collectionGroup(firestore, 'orders')));
+  const [returnsCollection] = useCollection(query(collectionGroup(firestore, 'returns')));
 
   const stats = {
     totalProducts: productsCollection?.docs.length || 0,
     totalUsers: usersCollection?.docs.length || 0,
     totalOrders: ordersCollection?.docs.length || 0,
+    totalReturns: returnsCollection?.docs.length || 0,
     totalRevenue: 0, // Not implemented yet
   };
 
@@ -64,13 +66,13 @@ export default function AdminDashboardPage() {
         </Card>
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Revenue</CardTitle>
-            <DollarSign className="h-4 w-4 text-muted-foreground" />
+            <CardTitle className="text-sm font-medium">Return Requests</CardTitle>
+            <Undo2 className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">Coming Soon</div>
+            <div className="text-2xl font-bold">{stats.totalReturns}</div>
             <p className="text-xs text-muted-foreground">
-              Order and revenue analytics are planned.
+              <Link href="/admin/returns" className="hover:underline">Manage returns</Link>
             </p>
           </CardContent>
         </Card>
