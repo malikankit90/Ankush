@@ -1,4 +1,3 @@
-
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -163,13 +162,22 @@ export default function CheckoutPage() {
     // Create a new order document reference with a unique ID
     const newOrderRef = doc(collection(firestore, `users/${user.uid}/orders`));
 
-    const orderItems: OrderItem[] = cartItems.map((item) => ({
-      id: item.id,
-      name: item.name,
-      price: item.price,
-      quantity: item.quantity,
-      image: item.image?.url,
-    }));
+    const orderItems: OrderItem[] = cartItems.map((item) => {
+      const lineItemTotal = item.price * item.quantity;
+      return {
+        id: item.id,
+        name: item.name,
+        sku: item.sku,
+        variant: [item.color, item.ageGroup].filter(Boolean).join(' / '),
+        quantity: item.quantity,
+        price: item.price,
+        image: item.image?.url,
+        subtotal: lineItemTotal,
+        tax: 0, // Assuming no tax for now
+        discount: 0, // Assuming no discount for now
+        total: lineItemTotal,
+      };
+    });
 
     // The address in the order should not have `id` or `isDefault`
     const { id, isDefault, ...shippingAddressForOrder } = selectedAddress;
@@ -179,8 +187,11 @@ export default function CheckoutPage() {
       idempotencyKey,
       createdAt: serverTimestamp(),
       items: orderItems,
-      total: cartTotal,
+      subtotal: cartTotal,
+      total: cartTotal, // Assuming no shipping, taxes, etc. for now
       status: 'Processing' as const,
+      paymentStatus: 'Paid' as const, // Assuming payment is successful for now
+      fulfillmentStatus: 'Unfulfilled' as const,
       shippingAddress: {
         ...shippingAddressForOrder,
         address: shippingAddressForOrder.street, // Map `street` to `address` for order schema
