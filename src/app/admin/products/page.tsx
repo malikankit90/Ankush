@@ -16,7 +16,7 @@ import { formatCurrency } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import Link from 'next/link';
-import { PlusCircle, Star, Upload } from 'lucide-react';
+import { PlusCircle, Star, Upload, Download } from 'lucide-react';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import Papa from 'papaparse';
 
@@ -183,7 +183,7 @@ export default function AdminProductsPage() {
                     <h1 className="text-3xl font-bold">Products</h1>
                     <p className="text-muted-foreground">Manage your store's products.</p>
                 </div>
-                <div className="flex gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                     <input
                         type="file"
                         ref={fileInputRef}
@@ -193,9 +193,15 @@ export default function AdminProductsPage() {
                     />
                     <Button onClick={() => fileInputRef.current?.click()} variant="outline">
                         <Upload className="mr-2 h-4 w-4" />
-                        Upload from CSV
+                        Upload CSV
                     </Button>
-                    <Button onClick={handleUploadProducts} variant="outline">Upload Seed Products</Button>
+                    <Button asChild variant="outline">
+                      <Link href="/sample-products.csv" download>
+                        <Download className="mr-2 h-4 w-4" />
+                        Sample CSV
+                      </Link>
+                    </Button>
+                    <Button onClick={handleUploadProducts} variant="outline">Upload Seed</Button>
                     <Button asChild>
                         <Link href="/admin/products/new">
                             <PlusCircle className="mr-2 h-4 w-4" />
