@@ -9,7 +9,7 @@ import { useDocument } from 'react-firebase-hooks/firestore';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
-import type { Order, User, Return } from '@/lib/types';
+import type { Order, User, Return as ReturnRequest, ReturnRequestStatus } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
@@ -17,7 +17,7 @@ import { formatCurrency } from '@/lib/utils';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Badge } from '@/components/ui/badge';
-import { ArrowLeft, CheckCircle, ExternalLink, User as UserIcon, XCircle } from 'lucide-react';
+import { ArrowLeft, CheckCircle, ExternalLink, User as UserIcon, XCircle, Banknote, Truck } from 'lucide-react';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 
 
@@ -63,7 +63,7 @@ function AdminReturnDetailContent() {
 
     const returnData = useMemo(() => {
         if (!returnSnapshot?.exists()) return null;
-        return { id: returnSnapshot.id, ...returnSnapshot.data() } as Return;
+        return { id: returnSnapshot.id, ...returnSnapshot.data() } as ReturnRequest;
     }, [returnSnapshot]);
 
     useEffect(() => {
@@ -91,34 +91,44 @@ function AdminReturnDetailContent() {
         fetchAssociatedData();
     }, [returnData, firestore]);
 
-    const handleUpdateStatus = async (newStatus: 'Approved' | 'Rejected') => {
+    const handleUpdateStatus = async (newStatus: ReturnRequestStatus) => {
         if (!returnRef || !firestore || !returnData) return;
 
         const orderRef = doc(firestore, `users/${returnData.userId}/orders`, returnData.orderId);
+        let newOrderStatus: Order['returnStatus'] = 'None';
+        let newPaymentStatus: Order['paymentStatus'] | undefined = undefined;
+
+        switch (newStatus) {
+            case 'Approved': newOrderStatus = 'Approved'; break;
+            case 'Rejected': newOrderStatus = 'Rejected'; break;
+            case 'Picked Up': newOrderStatus = 'Picked Up'; break;
+            case 'Completed': 
+                newOrderStatus = 'Completed'; 
+                newPaymentStatus = 'Refunded';
+                break;
+        }
 
         try {
             await runTransaction(firestore, async (transaction) => {
                 // 1. Update the return request status
                 transaction.update(returnRef, { status: newStatus });
 
-                // 2. If approved, update the corresponding order's return status
-                if (newStatus === 'Approved') {
-                    transaction.update(orderRef, { returnStatus: 'Approved' });
-                } else if (newStatus === 'Rejected') {
-                    // Optional: You could also revert the order status if needed,
-                    // but for now, we'll just update the returnStatus.
-                    transaction.update(orderRef, { returnStatus: 'Rejected' });
+                // 2. Update the corresponding order
+                const orderUpdatePayload: any = { returnStatus: newOrderStatus };
+                if (newPaymentStatus) {
+                    orderUpdatePayload.paymentStatus = newPaymentStatus;
                 }
+                transaction.update(orderRef, orderUpdatePayload);
             });
 
             toast({
                 title: 'Return Status Updated',
-                description: `The request has been ${newStatus.toLowerCase()}. The customer will see this change on their order.`,
+                description: `The request has been updated to "${newStatus}".`,
             });
         } catch (e) {
             console.error('Failed to update return status transactionally', e);
             errorEmitter.emit('permission-error', new FirestorePermissionError({
-                path: returnRef.path, // or a more generic path
+                path: returnRef.path,
                 operation: 'update',
                 requestResourceData: { status: newStatus },
             }));
@@ -199,47 +209,19 @@ function AdminReturnDetailContent() {
                      <Card>
                         <CardHeader>
                             <CardTitle>Request Status</CardTitle>
+                             <CardDescription>Current: <Badge variant={returnData.status === 'Approved' ? 'default' : returnData.status === 'Rejected' ? 'destructive' : 'secondary'}>{returnData.status}</Badge></CardDescription>
                         </CardHeader>
-                        <CardContent className="space-y-4">
-                           <Badge variant={returnData.status === 'Approved' ? 'default' : returnData.status === 'Rejected' ? 'destructive' : 'secondary'}>
-                                {returnData.status}
-                           </Badge>
+                        <CardContent className="space-y-2">
                            <p className="text-sm text-muted-foreground">
-                             Update the status of this return request. The customer will be notified.
+                             Update the status of this return request.
                            </p>
+                            <div className="grid grid-cols-2 gap-2">
+                                <Button size="sm" onClick={() => handleUpdateStatus('Approved')} disabled={returnData.status !== 'Requested'}>Approve</Button>
+                                <Button size="sm" variant="destructive" onClick={() => handleUpdateStatus('Rejected')} disabled={returnData.status !== 'Requested'}>Reject</Button>
+                                <Button size="sm" onClick={() => handleUpdateStatus('Picked Up')} disabled={returnData.status !== 'Approved'}><Truck className="mr-2 h-4 w-4"/> Mark as Picked Up</Button>
+                                <Button size="sm" onClick={() => handleUpdateStatus('Completed')} disabled={returnData.status === 'Completed' || returnData.status === 'Rejected'}><Banknote className="mr-2 h-4 w-4"/> Refund & Complete</Button>
+                            </div>
                         </CardContent>
-                        <CardFooter className="flex gap-2">
-                            <AlertDialog>
-                                <AlertDialogTrigger asChild>
-                                    <Button variant="destructive" disabled={returnData.status === 'Rejected'}>
-                                        <XCircle className="mr-2 h-4 w-4"/> Reject
-                                    </Button>
-                                </AlertDialogTrigger>
-                                <AlertDialogContent>
-                                    <AlertDialogHeader><AlertDialogTitle>Reject Return?</AlertDialogTitle></AlertDialogHeader>
-                                    <AlertDialogDescription>Are you sure you want to reject this return request? This action cannot be undone.</AlertDialogDescription>
-                                    <AlertDialogFooter>
-                                        <AlertDialogCancel>Cancel</AlertDialogCancel>
-                                        <AlertDialogAction onClick={() => handleUpdateStatus('Rejected')}>Confirm Rejection</AlertDialogAction>
-                                    </AlertDialogFooter>
-                                </AlertDialogContent>
-                            </AlertDialog>
-                            <AlertDialog>
-                                <AlertDialogTrigger asChild>
-                                    <Button disabled={returnData.status === 'Approved'}>
-                                        <CheckCircle className="mr-2 h-4 w-4" /> Approve
-                                    </Button>
-                                </AlertDialogTrigger>
-                                 <AlertDialogContent>
-                                    <AlertDialogHeader><AlertDialogTitle>Approve Return?</AlertDialogTitle></AlertDialogHeader>
-                                    <AlertDialogDescription>Approving this request will notify the customer to proceed with shipping the items back. Are you sure?</AlertDialogDescription>
-                                    <AlertDialogFooter>
-                                        <AlertDialogCancel>Cancel</AlertDialogCancel>
-                                        <AlertDialogAction onClick={() => handleUpdateStatus('Approved')}>Confirm Approval</AlertDialogAction>
-                                    </AlertDialogFooter>
-                                </AlertDialogContent>
-                            </AlertDialog>
-                        </CardFooter>
                     </Card>
 
                     <Card>

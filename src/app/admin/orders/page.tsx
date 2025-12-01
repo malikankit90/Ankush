@@ -10,7 +10,7 @@ import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import Link from 'next/link';
 import { formatCurrency } from '@/lib/utils';
-import type { Order, User } from '@/lib/types';
+import type { Order, User, OrderStatus } from '@/lib/types';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
 import { Button } from '@/components/ui/button';
@@ -22,7 +22,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { useToast } from '@/hooks/use-toast';
 
 const orderStatusSchema = z.object({
-  status: z.enum(['Processing', 'Shipped', 'Delivered', 'Cancelled', 'Partially Returned']),
+  status: z.enum(['Confirmed', 'Processing', 'Shipped', 'In-Transit', 'Delivered', 'Cancelled']),
 });
 
 type OrderStatusFormValues = z.infer<typeof orderStatusSchema>;
@@ -54,6 +54,9 @@ function OrderStatusForm({ order }: { order: Order }) {
       errorEmitter.emit('permission-error', permissionError);
     }
   };
+  
+  const orderStatuses: OrderStatus[] = ['Confirmed', 'Processing', 'Packed', 'Shipped', 'In-Transit', 'Delivered', 'Cancelled'];
+
 
   return (
     <Form {...form}>
@@ -72,11 +75,9 @@ function OrderStatusForm({ order }: { order: Order }) {
                     </SelectTrigger>
                   </FormControl>
                   <SelectContent>
-                    <SelectItem value="Processing">Processing</SelectItem>
-                    <SelectItem value="Shipped">Shipped</SelectItem>
-                    <SelectItem value="Delivered">Delivered</SelectItem>
-                    <SelectItem value="Cancelled">Cancelled</SelectItem>
-                    <SelectItem value="Partially Returned">Partially Returned</SelectItem>
+                    {orderStatuses.map(status => (
+                       <SelectItem key={status} value={status}>{status}</SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
             )}

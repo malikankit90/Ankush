@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { useEffect } from 'react';
@@ -10,19 +11,68 @@ import { Card, CardContent, CardHeader, CardTitle, CardFooter } from "@/componen
 import { Separator } from "@/components/ui/separator";
 import { formatCurrency } from "@/lib/utils";
 import Image from "next/image";
-import { Package, Rocket, House, CreditCard, Undo2, Info } from "lucide-react";
+import { Package, Rocket, House, CreditCard, Undo2, Info, CheckCircle, Truck, PackageCheck, CircleDot, Banknote, Check } from "lucide-react";
 import { cn } from "@/lib/utils";
-import type { Order } from '@/lib/types';
+import type { Order, OrderStatus, ReturnStatus } from '@/lib/types';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from './ui/button';
 import Link from 'next/link';
 import { Badge } from './ui/badge';
 
-const statusSteps = [
-  { name: "Processing", icon: Package },
-  { name: "Shipped", icon: Rocket },
-  { name: "Delivered", icon: House },
+const orderStatusSteps: { name: OrderStatus; icon: React.ElementType }[] = [
+  { name: "Confirmed", icon: CheckCircle },
+  { name: "Processing", icon: CircleDot },
+  { name: "Shipped", icon: Truck },
+  { name: "In-Transit", icon: Rocket },
+  { name: "Delivered", icon: PackageCheck },
 ];
+
+const returnStatusSteps: { name: Exclude<ReturnStatus, 'None' | 'Rejected'>; icon: React.ElementType }[] = [
+  { name: 'Requested', icon: Undo2 },
+  { name: 'Approved', icon: Check },
+  { name: 'Picked Up', icon: Truck },
+  { name: 'Completed', icon: Banknote },
+];
+
+
+function StatusTimeline({ steps, currentStatus, title }: { steps: { name: string; icon: React.ElementType }[], currentStatus: string, title: string }) {
+  const currentStatusIndex = steps.findIndex(s => s.name === currentStatus);
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>{title}</CardTitle>
+      </CardHeader>
+      <CardContent>
+        <div className="relative flex justify-between items-start md:items-center">
+          {steps.map((step, index) => (
+            <div key={step.name} className="z-10 flex flex-col items-center text-center">
+              <div className={cn(
+                "h-12 w-12 rounded-full flex items-center justify-center border-2",
+                index <= currentStatusIndex ? "bg-primary border-primary text-primary-foreground" : "bg-muted border-border text-muted-foreground"
+              )}>
+                <step.icon className="h-6 w-6" />
+              </div>
+              <p className={cn(
+                "mt-2 text-xs md:text-sm font-medium w-20",
+                index <= currentStatusIndex ? "text-foreground" : "text-muted-foreground"
+              )}>
+                {step.name}
+              </p>
+            </div>
+          ))}
+          <div className="absolute top-6 left-0 right-0 h-1 bg-border -z-0">
+            <div
+              className="h-1 bg-primary transition-all duration-500"
+              style={{ width: `${(currentStatusIndex / (steps.length - 1)) * 100}%` }}
+            />
+          </div>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
 
 export function OrderTrackingSkeleton() {
   return (
@@ -119,27 +169,9 @@ export default function OrderTrackingClient({ id }: { id: string }) {
   }
 
   const createdAtDate = order.createdAt?.toDate ? order.createdAt.toDate() : new Date();
-  const currentStatusIndex = statusSteps.findIndex(s => s.name === order.status);
-
-  const getReturnStatusDescription = (status: Order['returnStatus']) => {
-    switch (status) {
-      case 'Requested':
-        return 'We have received your return request and are reviewing it.';
-      case 'Approved':
-        return 'Your return has been approved. Please follow the instructions sent to your email to ship the items back.';
-      case 'Rejected':
-        return 'Your return request has been rejected. Please check your email for more details.';
-      case 'Processing':
-        return 'We have received your returned items and are processing your refund.';
-      case 'Completed':
-        return 'Your return is complete and the refund has been issued.';
-      default:
-        return 'There is an active return request for this order.';
-    }
-  }
 
   return (
-    <div className="container mx-auto px-4 py-8">
+    <div className="container mx-auto px-4 py-8 space-y-8">
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
         <div>
           <h1 className="text-3xl font-bold mb-2">Order #{order.id}</h1>
@@ -147,7 +179,7 @@ export default function OrderTrackingClient({ id }: { id: string }) {
             Placed on {createdAtDate.toLocaleString()}
           </p>
         </div>
-        {order.status === 'Delivered' && (
+        {(order.status === 'Delivered' || order.status === 'Partially Returned') && order.returnStatus !== 'Requested' && (
           <Button asChild>
               <Link href={`/orders/${order.id}/return`}>
                   <Undo2 className="mr-2 h-4 w-4" />
@@ -157,43 +189,14 @@ export default function OrderTrackingClient({ id }: { id: string }) {
         )}
       </div>
 
-      <Card className="my-8">
-        <CardHeader>
-          <CardTitle>Order Status</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="relative flex justify-between items-center">
-            {statusSteps.map((step, index) => (
-              <div key={step.name} className="z-10 flex flex-col items-center">
-                <div className={cn(
-                  "h-12 w-12 rounded-full flex items-center justify-center border-2",
-                  index <= currentStatusIndex ? "bg-primary border-primary text-primary-foreground" : "bg-muted border-border text-muted-foreground"
-                )}>
-                  <step.icon className="h-6 w-6" />
-                </div>
-                <p className={cn("mt-2 text-sm font-medium", index <= currentStatusIndex ? "text-foreground" : "text-muted-foreground")}>{step.name}</p>
-              </div>
-            ))}
-            <div className="absolute top-6 left-0 right-0 h-1 bg-border">
-              <div className="h-1 bg-primary transition-all duration-500" style={{ width: `${(currentStatusIndex / (statusSteps.length - 1)) * 100}%` }} />
-            </div>
-          </div>
-        </CardContent>
-      </Card>
+      <StatusTimeline steps={orderStatusSteps} currentStatus={order.status} title="Order Status" />
 
       {order.returnStatus && order.returnStatus !== 'None' && (
-        <Card className="my-8 bg-amber-50 border-amber-200">
-           <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-amber-800">
-              <Info className="h-5 w-5" />
-              Return Status
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-2">
-             <Badge variant={order.returnStatus === 'Approved' ? 'default' : 'secondary'}>{order.returnStatus}</Badge>
-             <p className="text-sm text-amber-700">{getReturnStatusDescription(order.returnStatus)}</p>
-          </CardContent>
-        </Card>
+         <StatusTimeline 
+            steps={returnStatusSteps} 
+            currentStatus={order.returnStatus === 'Rejected' ? '' : order.returnStatus} 
+            title="Return Status" 
+          />
       )}
 
       <div className="grid md:grid-cols-3 gap-8">

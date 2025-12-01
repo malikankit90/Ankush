@@ -88,6 +88,12 @@ export type OrderItem = {
   returnedQuantity?: number;
 };
 
+export type OrderStatus = 'Placed' | 'Confirmed' | 'Processing' | 'Packed' | 'Shipped' | 'In-Transit' | 'Delivered' | 'Cancelled' | 'Partially Returned';
+export type PaymentStatus = 'Pending' | 'Paid' | 'Failed' | 'Refunded';
+export type FulfillmentStatus = 'Unfulfilled' | 'Packed' | 'Shipped';
+export type ReturnStatus = 'None' | 'Requested' | 'Approved' | 'Picked Up' | 'Processing' | 'Completed' | 'Rejected';
+export type PaymentMethod = 'card' | 'paypal' | 'cod' | 'upi' | 'wallet';
+
 export type Order = {
   id: string;
   userId: string;
@@ -101,7 +107,7 @@ export type Order = {
   taxAmount?: number;
   shippingCharge?: number;
   total: number;
-  status: 'Placed' | 'Confirmed' | 'Processing' | 'Packed' | 'Shipped' | 'Delivered' | 'Cancelled' | 'Partially Returned';
+  status: OrderStatus;
   shippingAddress: {
     name: string;
     address: string;
@@ -116,15 +122,15 @@ export type Order = {
     zip: string;
     country: string;
   };
-  paymentMethod: 'card' | 'paypal' | 'cod' | 'upi' | 'wallet';
-  paymentStatus: 'Pending' | 'Paid' | 'Failed' | 'Refunded';
+  paymentMethod: PaymentMethod;
+  paymentStatus: PaymentStatus;
   transactionId?: string;
-  fulfillmentStatus: 'Unfulfilled' | 'Packed' | 'Shipped';
+  fulfillmentStatus: FulfillmentStatus;
   shippingMethod?: string;
   trackingNumber?: string;
   dispatchDate?: any; // Firestore Timestamp
   deliveryDate?: any; // Firestore Timestamp
-  returnStatus?: 'None' | 'Requested' | 'Approved' | 'Rejected' | 'Processing' | 'Completed';
+  returnStatus?: ReturnStatus;
   internalNotes?: string;
   platform?: string;
 };
@@ -168,11 +174,13 @@ export type ReturnItem = {
     quantity: number;
 };
 
+export type ReturnRequestStatus = 'Requested' | 'Approved' | 'Picked Up' | 'Completed' | 'Rejected';
+
 export type Return = {
     id: string;
     orderId: string;
     userId: string;
     requestedAt: any; // Firestore Timestamp
-    status: 'Requested' | 'Approved' | 'Rejected' | 'Processing' | 'Completed';
+    status: ReturnRequestStatus;
     items: ReturnItem[];
 };

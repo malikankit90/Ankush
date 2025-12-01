@@ -205,7 +205,7 @@
         "taxAmount": { "type": "number" },
         "shippingCharge": { "type": "number" },
         "total": { "type": "number" },
-        "status": { "type": "string", "enum": ["Placed", "Confirmed", "Processing", "Packed", "Shipped", "Delivered", "Cancelled", "Partially Returned"] },
+        "status": { "type": "string", "enum": ["Placed", "Confirmed", "Processing", "Packed", "Shipped", "In-Transit", "Delivered", "Cancelled", "Partially Returned"] },
         "shippingAddress": {
           "type": "object",
           "properties": {
@@ -234,7 +234,7 @@
         "trackingNumber": { "type": "string" },
         "dispatchDate": { "type": "string", "format": "date-time" },
         "deliveryDate": { "type": "string", "format": "date-time" },
-        "returnStatus": { "type": "string", "enum": ["None", "Requested", "Approved", "Rejected", "Processing", "Completed"]},
+        "returnStatus": { "type": "string", "enum": ["None", "Requested", "Approved", "Picked Up", "Processing", "Completed", "Rejected"]},
         "internalNotes": { "type": "string" },
         "platform": { "type": "string" }
       },
@@ -294,7 +294,7 @@
         "orderId": { "type": "string" },
         "userId": { "type": "string" },
         "requestedAt": { "type": "string", "format": "date-time" },
-        "status": { "type": "string", "enum": ["Requested", "Approved", "Rejected", "Processing", "Completed"]},
+        "status": { "type": "string", "enum": ["Requested", "Approved", "Picked Up", "Completed", "Rejected"]},
         "items": { "type": "array", "items": { "$ref": "#/entities/returnItem" } }
       },
       "required": ["orderId", "userId", "requestedAt", "status", "items"]
