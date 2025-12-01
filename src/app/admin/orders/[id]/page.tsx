@@ -4,7 +4,7 @@
 import { Suspense, useMemo, useState, useEffect } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { useFirestore, useUser } from '@/firebase';
-import { collectionGroup, query, where, getDocs, doc, updateDoc } from 'firebase/firestore';
+import { collectionGroup, query, where, getDocs, doc, updateDoc, collection } from 'firebase/firestore';
 import { useDocument } from 'react-firebase-hooks/firestore';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
