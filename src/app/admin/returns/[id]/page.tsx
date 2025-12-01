@@ -3,7 +3,7 @@
 import { Suspense, useMemo, useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { useFirestore, useUser } from '@/firebase';
-import { doc, getDoc, updateDoc } from 'firebase/firestore';
+import { doc, getDoc, updateDoc, runTransaction } from 'firebase/firestore';
 import { useDocument } from 'react-firebase-hooks/firestore';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -91,17 +91,33 @@ function AdminReturnDetailContent() {
     }, [returnData, firestore]);
 
     const handleUpdateStatus = async (newStatus: 'Approved' | 'Rejected') => {
-        if (!returnRef) return;
+        if (!returnRef || !firestore || !returnData) return;
+
+        const orderRef = doc(firestore, `users/${returnData.userId}/orders`, returnData.orderId);
+
         try {
-            await updateDoc(returnRef, { status: newStatus });
+            await runTransaction(firestore, async (transaction) => {
+                // 1. Update the return request status
+                transaction.update(returnRef, { status: newStatus });
+
+                // 2. If approved, update the corresponding order's return status
+                if (newStatus === 'Approved') {
+                    transaction.update(orderRef, { returnStatus: 'Approved' });
+                } else if (newStatus === 'Rejected') {
+                    // Optional: You could also revert the order status if needed,
+                    // but for now, we'll just update the returnStatus.
+                    transaction.update(orderRef, { returnStatus: 'Rejected' });
+                }
+            });
+
             toast({
                 title: 'Return Status Updated',
-                description: `The request has been ${newStatus.toLowerCase()}.`,
+                description: `The request has been ${newStatus.toLowerCase()}. The customer will see this change on their order.`,
             });
         } catch (e) {
-            console.error('Failed to update return status', e);
+            console.error('Failed to update return status transactionally', e);
             errorEmitter.emit('permission-error', new FirestorePermissionError({
-                path: returnRef.path,
+                path: returnRef.path, // or a more generic path
                 operation: 'update',
                 requestResourceData: { status: newStatus },
             }));
