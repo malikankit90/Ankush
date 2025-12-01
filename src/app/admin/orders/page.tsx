@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { collectionGroup, query, orderBy, onSnapshot, doc, updateDoc } from 'firebase/firestore';
+import { collectionGroup, query, orderBy, onSnapshot, doc, updateDoc, getDocs, collection } from 'firebase/firestore';
 import { useFirestore } from '@/firebase';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -9,7 +9,7 @@ import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import Link from 'next/link';
 import { formatCurrency } from '@/lib/utils';
-import type { Order } from '@/lib/types';
+import type { Order, User } from '@/lib/types';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
 import { Button } from '@/components/ui/button';
@@ -101,11 +101,25 @@ function OrderTableSkeleton() {
 export default function AdminOrdersPage() {
     const firestore = useFirestore();
     const [orders, setOrders] = useState<Order[]>([]);
+    const [users, setUsers] = useState<Record<string, User>>({});
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
         if (!firestore) return;
         setLoading(true);
+
+        // Fetch all users to map their emails
+        const fetchUsers = async () => {
+          const usersCollection = collection(firestore, 'users');
+          const userSnapshot = await getDocs(usersCollection);
+          const usersData: Record<string, User> = {};
+          userSnapshot.forEach(doc => {
+            usersData[doc.id] = { uid: doc.id, ...doc.data() } as User;
+          });
+          setUsers(usersData);
+        };
+        
+        fetchUsers();
 
         const ordersQuery = query(collectionGroup(firestore, 'orders'), orderBy('createdAt', 'desc'));
 
@@ -114,7 +128,7 @@ export default function AdminOrdersPage() {
                 const data = doc.data();
                 return { 
                     id: doc.id,
-                    userId: data.userId, // Extract userId from the path
+                    userId: data.userId,
                      ...data 
                 } as Order;
             });
@@ -161,7 +175,12 @@ export default function AdminOrdersPage() {
                             {loading ? (
                                <OrderTableSkeleton />
                             ) : orders.length > 0 ? (
-                                orders.map(order => (
+                                orders.map(order => {
+                                    const customer = users[order.userId];
+                                    const customerName = order.shippingAddress?.name || customer?.displayName || order.userId;
+                                    const customerEmail = customer?.email || 'N/A';
+
+                                    return (
                                     <TableRow key={order.id}>
                                         <TableCell className="font-medium">
                                              <Link href={`/admin/users/${order.userId}`} className="hover:underline">
@@ -173,7 +192,7 @@ export default function AdminOrdersPage() {
                                         </TableCell>
                                         <TableCell>
                                              <Link href={`/admin/users/${order.userId}`} className="hover:underline">
-                                                {order.shippingAddress?.name || order.userId}
+                                                {customerName} / {customerEmail}
                                             </Link>
                                         </TableCell>
                                         <TableCell>
@@ -188,7 +207,7 @@ export default function AdminOrdersPage() {
                                             {formatCurrency(order.total)}
                                         </TableCell>
                                     </TableRow>
-                                ))
+                                )})
                             ) : (
                                 <TableRow>
                                     <TableCell colSpan={6} className="h-24 text-center">
