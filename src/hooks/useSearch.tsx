@@ -67,7 +67,7 @@ export function useSearch() {
     return () => {
         searchClient.offMessage(handleMessage);
     }
-  }, [firestore, allProducts]);
+  }, [firestore]);
 
   const search = useCallback((query: string) => {
     setIsSearching(true);
