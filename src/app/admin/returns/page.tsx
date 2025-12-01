@@ -2,14 +2,14 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { collectionGroup, query, orderBy, onSnapshot } from 'firebase/firestore';
+import { collectionGroup, query, orderBy, onSnapshot, getDocs, collection } from 'firebase/firestore';
 import { useFirestore } from '@/firebase';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import Link from 'next/link';
-import type { Return } from '@/lib/types';
+import type { Return, User } from '@/lib/types';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
 
@@ -17,10 +17,10 @@ function ReturnTableSkeleton() {
     return Array.from({ length: 10 }).map((_, i) => (
         <TableRow key={i}>
             <TableCell><Skeleton className="h-4 w-[150px]" /></TableCell>
-            <TableCell><Skeleton className="h-4 w-[150px]" /></TableCell>
+            <TableCell><Skeleton className="h-4 w-[200px]" /></TableCell>
             <TableCell><Skeleton className="h-4 w-[100px]" /></TableCell>
             <TableCell><Skeleton className="h-6 w-[80px] rounded-full" /></TableCell>
-            <TableCell><Skeleton className="h-4 w-[60px] ml-auto" /></TableCell>
+            <TableCell className="text-right"><Skeleton className="h-4 w-[60px] ml-auto" /></TableCell>
         </TableRow>
     ));
 }
@@ -28,13 +28,27 @@ function ReturnTableSkeleton() {
 export default function AdminReturnsPage() {
     const firestore = useFirestore();
     const [returns, setReturns] = useState<Return[]>([]);
+    const [users, setUsers] = useState<Record<string, User>>({});
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
         if (!firestore) return;
         setLoading(true);
 
-        const returnsQuery = query(collectionGroup(firestore, 'returns'), orderBy('requestedAt', 'desc'));
+        // Pre-fetch all users to map their emails to return requests
+        const fetchUsers = async () => {
+          const usersCollection = collection(firestore, 'users');
+          const userSnapshot = await getDocs(usersCollection);
+          const usersData: Record<string, User> = {};
+          userSnapshot.forEach(doc => {
+            usersData[doc.id] = { uid: doc.id, ...doc.data() } as User;
+          });
+          setUsers(usersData);
+        };
+        
+        fetchUsers();
+
+        const returnsQuery = query(collection(firestore, 'returns'), orderBy('requestedAt', 'desc'));
 
         const unsubscribe = onSnapshot(returnsQuery, (querySnapshot) => {
             const allReturns = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Return));
@@ -43,7 +57,7 @@ export default function AdminReturnsPage() {
         }, (err) => {
             console.error("Error fetching all returns:", err);
             errorEmitter.emit('permission-error', new FirestorePermissionError({
-                path: 'returns (collectionGroup)',
+                path: 'returns',
                 operation: 'list',
             }));
             setLoading(false);
@@ -70,7 +84,7 @@ export default function AdminReturnsPage() {
                         <TableHeader>
                             <TableRow>
                                 <TableHead>Request ID</TableHead>
-                                <TableHead>Order ID</TableHead>
+                                <TableHead>Customer</TableHead>
                                 <TableHead>Date</TableHead>
                                 <TableHead>Status</TableHead>
                                 <TableHead className="text-right">Items</TableHead>
@@ -80,30 +94,32 @@ export default function AdminReturnsPage() {
                             {loading ? (
                                <ReturnTableSkeleton />
                             ) : returns.length > 0 ? (
-                                returns.map(ret => (
-                                    <TableRow key={ret.id}>
-                                        <TableCell className="font-medium">
-                                            {/* Link to a future return detail page */}
-                                            <span className="truncate">{ret.id}</span>
-                                        </TableCell>
-                                        <TableCell>
-                                             <Link href={`/admin/orders/${ret.orderId}?userId=${ret.userId}`} className="hover:underline">
-                                                <span className="truncate">{ret.orderId}</span>
-                                            </Link>
-                                        </TableCell>
-                                        <TableCell>
-                                            {ret.requestedAt?.toDate().toLocaleDateString()}
-                                        </TableCell>
-                                        <TableCell>
-                                            <Badge variant={ret.status === 'Approved' ? 'default' : 'secondary'}>
-                                                {ret.status}
-                                            </Badge>
-                                        </TableCell>
-                                        <TableCell className="text-right">
-                                            {ret.items.reduce((acc, item) => acc + item.quantity, 0)}
-                                        </TableCell>
-                                    </TableRow>
-                                ))
+                                returns.map(ret => {
+                                    const customer = users[ret.userId];
+                                    return (
+                                        <TableRow key={ret.id}>
+                                            <TableCell className="font-medium">
+                                                <Link href={`/admin/returns/${ret.id}`} className="hover:underline">
+                                                    <span className="truncate">{ret.id}</span>
+                                                </Link>
+                                            </TableCell>
+                                            <TableCell>
+                                                {customer ? `${customer.displayName || 'N/A'} / ${customer.email}` : ret.userId}
+                                            </TableCell>
+                                            <TableCell>
+                                                {ret.requestedAt?.toDate().toLocaleDateString()}
+                                            </TableCell>
+                                            <TableCell>
+                                                <Badge variant={ret.status === 'Approved' ? 'default' : ret.status === 'Rejected' ? 'destructive' : 'secondary'}>
+                                                    {ret.status}
+                                                </Badge>
+                                            </TableCell>
+                                            <TableCell className="text-right">
+                                                {ret.items.reduce((acc, item) => acc + item.quantity, 0)}
+                                            </TableCell>
+                                        </TableRow>
+                                    )
+                                })
                             ) : (
                                 <TableRow>
                                     <TableCell colSpan={5} className="h-24 text-center">
