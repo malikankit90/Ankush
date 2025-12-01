@@ -117,42 +117,55 @@ export default function AdminProductsPage() {
                 }
 
                 try {
-                    // --- Start of new category logic ---
-
-                    // 1. Get existing categories from Firestore
-                    const categoriesCollection = collection(firestore, 'categories');
-                    const categoriesSnapshot = await getDocs(categoriesCollection);
+                    // --- Get existing attributes ---
+                    const categoriesSnapshot = await getDocs(collection(firestore, 'categories'));
                     const existingCategories = new Set(categoriesSnapshot.docs.map(doc => doc.data().name?.toLowerCase()));
 
-                    // 2. Identify unique new categories from CSV
-                    const csvCategories = new Set(rows.map(row => row.category).filter(Boolean));
-                    const newCategoriesToCreate: string[] = [];
-                    csvCategories.forEach(catName => {
-                        if (!existingCategories.has(catName.toLowerCase())) {
-                            newCategoriesToCreate.push(catName);
-                        }
-                    });
+                    const brandsSnapshot = await getDocs(collection(firestore, 'brands'));
+                    const existingBrands = new Set(brandsSnapshot.docs.map(doc => doc.data().name?.toLowerCase()));
 
-                    // 3. Create new categories in Firestore
+                    const ageGroupsSnapshot = await getDocs(collection(firestore, 'ageGroups'));
+                    const existingAgeGroups = new Set(ageGroupsSnapshot.docs.map(doc => doc.data().name?.toLowerCase()));
+
+                    // --- Identify and create new attributes ---
+                    const csvCategories = new Set(rows.map(row => row.category).filter(Boolean));
+                    const newCategoriesToCreate = [...csvCategories].filter(catName => !existingCategories.has(catName.toLowerCase()));
+
+                    const csvBrands = new Set(rows.map(row => row.brand).filter(Boolean));
+                    const newBrandsToCreate = [...csvBrands].filter(brandName => !existingBrands.has(brandName.toLowerCase()));
+
+                    const csvAgeGroups = new Set(rows.map(row => row.ageGroup).filter(Boolean));
+                    const newAgeGroupsToCreate = [...csvAgeGroups].filter(ageGroupName => !existingAgeGroups.has(ageGroupName.toLowerCase()));
+
                     if (newCategoriesToCreate.length > 0) {
                         const categoryBatch = writeBatch(firestore);
                         newCategoriesToCreate.forEach(catName => {
                             const newCategoryRef = doc(collection(firestore, 'categories'));
-                            categoryBatch.set(newCategoryRef, {
-                                name: catName,
-                                slug: slugify(catName)
-                            });
+                            categoryBatch.set(newCategoryRef, { name: catName, slug: slugify(catName) });
                         });
                         await categoryBatch.commit();
-                        toast({
-                            title: 'Categories Created',
-                            description: `${newCategoriesToCreate.length} new categories were automatically created.`,
+                        toast({ title: 'Categories Created', description: `${newCategoriesToCreate.length} new categories were added.` });
+                    }
+                    if (newBrandsToCreate.length > 0) {
+                        const brandBatch = writeBatch(firestore);
+                        newBrandsToCreate.forEach(brandName => {
+                            const newBrandRef = doc(collection(firestore, 'brands'));
+                            brandBatch.set(newBrandRef, { name: brandName });
                         });
+                        await brandBatch.commit();
+                        toast({ title: 'Brands Created', description: `${newBrandsToCreate.length} new brands were added.` });
+                    }
+                    if (newAgeGroupsToCreate.length > 0) {
+                        const ageGroupBatch = writeBatch(firestore);
+                        newAgeGroupsToCreate.forEach(ageGroupName => {
+                            const newAgeGroupRef = doc(collection(firestore, 'ageGroups'));
+                            ageGroupBatch.set(newAgeGroupRef, { name: ageGroupName });
+                        });
+                        await ageGroupBatch.commit();
+                        toast({ title: 'Age Groups Created', description: `${newAgeGroupsToCreate.length} new age groups were added.` });
                     }
 
-                    // --- End of new category logic ---
-
-                    // Group rows by product ID
+                    // --- Group rows and prepare product data ---
                     const productsToUpload: { [id: string]: Partial<Product> & { variants: ProductVariant[] } } = {};
                     rows.forEach((row, index) => {
                         if (!row.id || !row.name || !row.slug || !row.price || !row.stock || !row.sku) {
