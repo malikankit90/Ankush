@@ -4,7 +4,7 @@
 import { useEffect, useState } from 'react';
 import { useUser, useFirestore } from '@/firebase';
 import { collection, query, onSnapshot, orderBy } from 'firebase/firestore';
-import type { Order } from '@/lib/types';
+import type { Order, ReturnStatus } from '@/lib/types';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { useRouter } from 'next/navigation';
@@ -15,6 +15,20 @@ import { Separator } from '@/components/ui/separator';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ShoppingBasket, Undo2 } from 'lucide-react';
 import Image from 'next/image';
+
+function getStatusVariant(status: Order['status'] | ReturnStatus | undefined) {
+    switch (status) {
+        case 'Delivered':
+        case 'Completed':
+        case 'Approved':
+            return 'default';
+        case 'Cancelled':
+        case 'Rejected':
+            return 'destructive';
+        default:
+            return 'secondary';
+    }
+}
 
 export default function OrdersPage() {
     const { user, loading: userLoading } = useUser();
@@ -90,58 +104,63 @@ export default function OrdersPage() {
         <div className="container mx-auto px-4 py-8">
             <h1 className="text-3xl font-bold mb-6">My Orders</h1>
             <div className="space-y-6">
-                {orders.map(order => (
-                    <Card key={order.id}>
-                        <CardHeader className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                            <div>
-                                <CardDescription>Order Placed</CardDescription>
-                                <CardTitle className="text-sm font-medium">{new Date(order.createdAt?.toDate()).toLocaleDateString()}</CardTitle>
-                            </div>
-                            <div>
-                                <CardDescription>Total</CardDescription>
-                                <CardTitle className="text-sm font-medium">{formatCurrency(order.total)}</CardTitle>
-                            </div>
-                             <div>
-                                <CardDescription>Status</CardDescription>
-                                <Badge variant={order.status === 'Delivered' ? 'default' : 'secondary'}>{order.status}</Badge>
-                            </div>
-                             <div className="text-right">
-                                <CardDescription>Order #</CardDescription>
-                                <CardTitle className="text-sm font-medium truncate">{order.id}</CardTitle>
-                            </div>
-                        </CardHeader>
-                        <Separator />
-                        <CardContent className="p-6">
-                           <div className="space-y-4">
-                                {order.items.map(item => (
-                                    <div key={item.id} className="flex items-center gap-4">
-                                        <div className="relative h-16 w-16 rounded-md overflow-hidden bg-muted">
-                                            {item.image && <Image src={item.image} alt={item.name} fill className="object-cover" />}
+                {orders.map(order => {
+                    // Determine the most relevant status to show
+                    const displayStatus = order.returnStatus && order.returnStatus !== 'None' ? order.returnStatus : order.status;
+
+                    return (
+                        <Card key={order.id}>
+                            <CardHeader className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                                <div>
+                                    <CardDescription>Order Placed</CardDescription>
+                                    <CardTitle className="text-sm font-medium">{new Date(order.createdAt?.toDate()).toLocaleDateString()}</CardTitle>
+                                </div>
+                                <div>
+                                    <CardDescription>Total</CardDescription>
+                                    <CardTitle className="text-sm font-medium">{formatCurrency(order.total)}</CardTitle>
+                                </div>
+                                <div>
+                                    <CardDescription>Status</CardDescription>
+                                    <Badge variant={getStatusVariant(displayStatus)}>{displayStatus}</Badge>
+                                </div>
+                                <div className="text-right">
+                                    <CardDescription>Order #</CardDescription>
+                                    <CardTitle className="text-sm font-medium truncate">{order.id}</CardTitle>
+                                </div>
+                            </CardHeader>
+                            <Separator />
+                            <CardContent className="p-6">
+                               <div className="space-y-4">
+                                    {order.items.map(item => (
+                                        <div key={item.id} className="flex items-center gap-4">
+                                            <div className="relative h-16 w-16 rounded-md overflow-hidden bg-muted">
+                                                {item.image && <Image src={item.image} alt={item.name} fill className="object-cover" />}
+                                            </div>
+                                            <div className="flex-1">
+                                                <p className="font-medium">{item.name}</p>
+                                                <p className="text-sm text-muted-foreground">Qty: {item.quantity}</p>
+                                            </div>
+                                            <p className="text-sm font-medium">{formatCurrency(item.price * item.quantity)}</p>
                                         </div>
-                                        <div className="flex-1">
-                                            <p className="font-medium">{item.name}</p>
-                                            <p className="text-sm text-muted-foreground">Qty: {item.quantity}</p>
-                                        </div>
-                                        <p className="text-sm font-medium">{formatCurrency(item.price * item.quantity)}</p>
-                                    </div>
-                                ))}
-                           </div>
-                        </CardContent>
-                        <CardFooter className="flex gap-2">
-                            <Button asChild variant="outline">
-                                <Link href={`/orders/${order.id}`}>View Details</Link>
-                            </Button>
-                            {order.status === 'Delivered' && (
-                                <Button asChild>
-                                    <Link href={`/orders/${order.id}/return`}>
-                                        <Undo2 className="mr-2 h-4 w-4" />
-                                        Return Items
-                                    </Link>
+                                    ))}
+                               </div>
+                            </CardContent>
+                            <CardFooter className="flex gap-2">
+                                <Button asChild variant="outline">
+                                    <Link href={`/orders/${order.id}`}>View Details</Link>
                                 </Button>
-                            )}
-                        </CardFooter>
-                    </Card>
-                ))}
+                                {order.status === 'Delivered' && (
+                                    <Button asChild>
+                                        <Link href={`/orders/${order.id}/return`}>
+                                            <Undo2 className="mr-2 h-4 w-4" />
+                                            Return Items
+                                        </Link>
+                                    </Button>
+                                )}
+                            </CardFooter>
+                        </Card>
+                    );
+                })}
             </div>
         </div>
     );
