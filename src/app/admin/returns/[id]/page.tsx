@@ -25,17 +25,17 @@ function AdminReturnDetailSkeleton() {
     return (
         <div className="space-y-6">
             <Skeleton className="h-8 w-1/3" />
-             <div className="flex flex-col lg:flex-row gap-8 items-start">
-                <div className="flex-1 w-full space-y-8">
-                    <Card>
-                        <CardHeader><Skeleton className="h-6 w-1/2" /></CardHeader>
-                        <CardContent><Skeleton className="h-40 w-full" /></CardContent>
-                    </Card>
-                </div>
+             <div className="flex flex-col lg:flex-row-reverse gap-8 items-start">
                 <div className="w-full lg:w-1/3 space-y-8">
                     <Card>
                         <CardHeader><Skeleton className="h-6 w-1/2" /></CardHeader>
                         <CardContent><Skeleton className="h-32 w-full" /></CardContent>
+                    </Card>
+                </div>
+                <div className="flex-1 w-full space-y-8">
+                    <Card>
+                        <CardHeader><Skeleton className="h-6 w-1/2" /></CardHeader>
+                        <CardContent><Skeleton className="h-40 w-full" /></CardContent>
                     </Card>
                 </div>
              </div>
@@ -95,18 +95,6 @@ function AdminReturnDetailContent() {
         if (!returnRef || !firestore || !returnData) return;
 
         const orderRef = doc(firestore, `users/${returnData.userId}/orders`, returnData.orderId);
-        let newOrderStatus: Order['returnStatus'] = 'None';
-        let newPaymentStatus: Order['paymentStatus'] | undefined = undefined;
-
-        switch (newStatus) {
-            case 'Approved': newOrderStatus = 'Approved'; break;
-            case 'Rejected': newOrderStatus = 'Rejected'; break;
-            case 'Picked Up': newOrderStatus = 'Picked Up'; break;
-            case 'Completed': 
-                newOrderStatus = 'Completed'; 
-                newPaymentStatus = 'Refunded';
-                break;
-        }
 
         try {
             await runTransaction(firestore, async (transaction) => {
@@ -114,9 +102,9 @@ function AdminReturnDetailContent() {
                 transaction.update(returnRef, { status: newStatus });
 
                 // 2. Update the corresponding order
-                const orderUpdatePayload: any = { returnStatus: newOrderStatus };
-                if (newPaymentStatus) {
-                    orderUpdatePayload.paymentStatus = newPaymentStatus;
+                const orderUpdatePayload: any = { returnStatus: newStatus };
+                if (newStatus === 'Refund Issued') {
+                    orderUpdatePayload.paymentStatus = 'Refunded';
                 }
                 transaction.update(orderRef, orderUpdatePayload);
             });
@@ -209,17 +197,18 @@ function AdminReturnDetailContent() {
                      <Card>
                         <CardHeader>
                             <CardTitle>Request Status</CardTitle>
-                             <CardDescription>Current: <Badge variant={returnData.status === 'Approved' ? 'default' : returnData.status === 'Rejected' ? 'destructive' : 'secondary'}>{returnData.status}</Badge></CardDescription>
+                             <CardDescription>Current: <Badge variant={returnData.status === 'Return Approved' ? 'default' : returnData.status === 'Return Rejected' ? 'destructive' : 'secondary'}>{returnData.status}</Badge></CardDescription>
                         </CardHeader>
                         <CardContent className="space-y-2">
                            <p className="text-sm text-muted-foreground">
                              Update the status of this return request.
                            </p>
                             <div className="grid grid-cols-2 gap-2">
-                                <Button size="sm" onClick={() => handleUpdateStatus('Approved')} disabled={returnData.status !== 'Requested'}>Approve</Button>
-                                <Button size="sm" variant="destructive" onClick={() => handleUpdateStatus('Rejected')} disabled={returnData.status !== 'Requested'}>Reject</Button>
-                                <Button size="sm" onClick={() => handleUpdateStatus('Picked Up')} disabled={returnData.status !== 'Approved'}><Truck className="mr-2 h-4 w-4"/> Mark as Picked Up</Button>
-                                <Button size="sm" onClick={() => handleUpdateStatus('Completed')} disabled={returnData.status === 'Completed' || returnData.status === 'Rejected'}><Banknote className="mr-2 h-4 w-4"/> Refund & Complete</Button>
+                                <Button size="sm" onClick={() => handleUpdateStatus('Return Approved')} disabled={returnData.status !== 'Return Requested'}>Approve</Button>
+                                <Button size="sm" variant="destructive" onClick={() => handleUpdateStatus('Return Rejected')} disabled={returnData.status !== 'Return Requested'}>Reject</Button>
+                                <Button size="sm" onClick={() => handleUpdateStatus('Return Picked Up')} disabled={returnData.status !== 'Return Approved'}><Truck className="mr-2 h-4 w-4"/> Mark as Picked Up</Button>
+                                <Button size="sm" onClick={() => handleUpdateStatus('Return Completed')} disabled={returnData.status !== 'Return Picked Up'}>Complete Return</Button>
+                                <Button size="sm" onClick={() => handleUpdateStatus('Refund Issued')} disabled={returnData.status !== 'Return Completed'} className="col-span-2"><Banknote className="mr-2 h-4 w-4"/> Issue Refund</Button>
                             </div>
                         </CardContent>
                     </Card>

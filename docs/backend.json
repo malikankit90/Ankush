@@ -234,7 +234,7 @@
         "trackingNumber": { "type": "string" },
         "dispatchDate": { "type": "string", "format": "date-time" },
         "deliveryDate": { "type": "string", "format": "date-time" },
-        "returnStatus": { "type": "string", "enum": ["None", "Requested", "Approved", "Picked Up", "Processing", "Completed", "Rejected"]},
+        "returnStatus": { "type": "string", "enum": ["None", "Return Requested", "Return Approved", "Return Picked Up", "Return Completed", "Return Rejected", "Refund Issued"]},
         "internalNotes": { "type": "string" },
         "platform": { "type": "string" }
       },
@@ -294,7 +294,7 @@
         "orderId": { "type": "string" },
         "userId": { "type": "string" },
         "requestedAt": { "type": "string", "format": "date-time" },
-        "status": { "type": "string", "enum": ["Requested", "Approved", "Picked Up", "Completed", "Rejected"]},
+        "status": { "type": "string", "enum": ["Return Requested", "Return Approved", "Return Picked Up", "Return Completed", "Return Rejected", "Refund Issued"]},
         "items": { "type": "array", "items": { "$ref": "#/entities/returnItem" } }
       },
       "required": ["orderId", "userId", "requestedAt", "status", "items"]

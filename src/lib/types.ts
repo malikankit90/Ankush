@@ -91,7 +91,7 @@ export type OrderItem = {
 export type OrderStatus = 'Placed' | 'Confirmed' | 'Processing' | 'Packed' | 'Shipped' | 'In-Transit' | 'Delivered' | 'Cancelled' | 'Partially Returned';
 export type PaymentStatus = 'Pending' | 'Paid' | 'Failed' | 'Refunded';
 export type FulfillmentStatus = 'Unfulfilled' | 'Packed' | 'Shipped';
-export type ReturnStatus = 'None' | 'Requested' | 'Approved' | 'Picked Up' | 'Processing' | 'Completed' | 'Rejected';
+export type ReturnStatus = 'None' | 'Return Requested' | 'Return Approved' | 'Return Picked Up' | 'Return Completed' | 'Return Rejected' | 'Refund Issued';
 export type PaymentMethod = 'card' | 'paypal' | 'cod' | 'upi' | 'wallet';
 
 export type Order = {
@@ -174,7 +174,8 @@ export type ReturnItem = {
     quantity: number;
 };
 
-export type ReturnRequestStatus = 'Requested' | 'Approved' | 'Picked Up' | 'Completed' | 'Rejected';
+export type ReturnRequestStatus = 'Return Requested' | 'Return Approved' | 'Return Picked Up' | 'Return Completed' | 'Return Rejected' | 'Refund Issued';
+
 
 export type Return = {
     id: string;

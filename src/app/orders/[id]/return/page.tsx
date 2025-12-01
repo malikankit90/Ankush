@@ -165,7 +165,7 @@ function ReturnPageContent() {
       orderId: order.id,
       userId: user.uid,
       requestedAt: serverTimestamp(),
-      status: 'Requested',
+      status: 'Return Requested',
       items: itemsToReturn,
     };
 
@@ -187,7 +187,7 @@ function ReturnPageContent() {
         return item;
       });
 
-      await updateDoc(stableOrderRef, { status: 'Partially Returned', items: updatedItems });
+      await updateDoc(stableOrderRef, { returnStatus: 'Return Requested', items: updatedItems });
 
       toast({
         title: 'Return Request Submitted',
@@ -228,7 +228,7 @@ function ReturnPageContent() {
     return <p className="text-center py-10">Could not load order details.</p>;
   }
 
-  if (order.status !== 'Delivered' && order.status !== 'Partially Returned') {
+  if (order.status !== 'Delivered' && order.returnStatus !== 'Return Requested') {
     return (
       <div className="container mx-auto px-4 py-8 text-center">
         <Card className="max-w-md mx-auto">

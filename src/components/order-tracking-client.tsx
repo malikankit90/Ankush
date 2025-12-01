@@ -27,11 +27,12 @@ const orderStatusSteps: { name: OrderStatus; icon: React.ElementType }[] = [
   { name: "Delivered", icon: PackageCheck },
 ];
 
-const returnStatusSteps: { name: Exclude<ReturnStatus, 'None' | 'Rejected'>; icon: React.ElementType }[] = [
-  { name: 'Requested', icon: Undo2 },
-  { name: 'Approved', icon: Check },
-  { name: 'Picked Up', icon: Truck },
-  { name: 'Completed', icon: Banknote },
+const returnStatusSteps: { name: Exclude<ReturnStatus, 'None' | 'Return Rejected'>; icon: React.ElementType }[] = [
+  { name: 'Return Requested', icon: Undo2 },
+  { name: 'Return Approved', icon: Check },
+  { name: 'Return Picked Up', icon: Truck },
+  { name: 'Return Completed', icon: PackageCheck },
+  { name: 'Refund Issued', icon: Banknote },
 ];
 
 
@@ -179,7 +180,7 @@ export default function OrderTrackingClient({ id }: { id: string }) {
             Placed on {createdAtDate.toLocaleString()}
           </p>
         </div>
-        {(order.status === 'Delivered' || order.status === 'Partially Returned') && order.returnStatus !== 'Requested' && (
+        {(order.status === 'Delivered' && (!order.returnStatus || order.returnStatus === 'None')) && (
           <Button asChild>
               <Link href={`/orders/${order.id}/return`}>
                   <Undo2 className="mr-2 h-4 w-4" />
@@ -194,7 +195,7 @@ export default function OrderTrackingClient({ id }: { id: string }) {
       {order.returnStatus && order.returnStatus !== 'None' && (
          <StatusTimeline 
             steps={returnStatusSteps} 
-            currentStatus={order.returnStatus === 'Rejected' ? '' : order.returnStatus} 
+            currentStatus={order.returnStatus === 'Return Rejected' ? '' : order.returnStatus} 
             title="Return Status" 
           />
       )}

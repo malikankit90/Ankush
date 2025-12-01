@@ -19,11 +19,12 @@ import Image from 'next/image';
 function getStatusVariant(status: Order['status'] | ReturnStatus | undefined) {
     switch (status) {
         case 'Delivered':
-        case 'Completed':
-        case 'Approved':
+        case 'Return Approved':
+        case 'Return Completed':
+        case 'Refund Issued':
             return 'default';
         case 'Cancelled':
-        case 'Rejected':
+        case 'Return Rejected':
             return 'destructive';
         default:
             return 'secondary';
@@ -149,7 +150,7 @@ export default function OrdersPage() {
                                 <Button asChild variant="outline">
                                     <Link href={`/orders/${order.id}`}>View Details</Link>
                                 </Button>
-                                {order.status === 'Delivered' && (
+                                {order.status === 'Delivered' && !order.returnStatus && (
                                     <Button asChild>
                                         <Link href={`/orders/${order.id}/return`}>
                                             <Undo2 className="mr-2 h-4 w-4" />
