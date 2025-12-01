@@ -1,8 +1,7 @@
-
 'use client';
 
 import { useEffect, useState } from 'react';
-import { collectionGroup, query, orderBy, onSnapshot } from 'firebase/firestore';
+import { collectionGroup, query, orderBy, onSnapshot, doc, updateDoc } from 'firebase/firestore';
 import { useFirestore } from '@/firebase';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -13,6 +12,78 @@ import { formatCurrency } from '@/lib/utils';
 import type { Order } from '@/lib/types';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
+import { Button } from '@/components/ui/button';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import * as z from 'zod';
+import { Form, FormControl, FormField } from '@/components/ui/form';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { useToast } from '@/hooks/use-toast';
+
+const orderStatusSchema = z.object({
+  status: z.enum(['Processing', 'Shipped', 'Delivered', 'Cancelled', 'Partially Returned']),
+});
+
+type OrderStatusFormValues = z.infer<typeof orderStatusSchema>;
+
+function OrderStatusForm({ order }: { order: Order }) {
+  const { toast } = useToast();
+  const firestore = useFirestore();
+
+  const form = useForm<OrderStatusFormValues>({
+    resolver: zodResolver(orderStatusSchema),
+    defaultValues: {
+      status: order.status,
+    },
+  });
+
+  const onSubmit = async (values: OrderStatusFormValues) => {
+    if (!firestore || !order.userId) return;
+    const orderRef = doc(firestore, `users/${order.userId}/orders`, order.id);
+    try {
+      await updateDoc(orderRef, { status: values.status });
+      toast({ title: "Order status updated!" });
+    } catch (e) {
+      console.error("Failed to update order status:", e);
+      const permissionError = new FirestorePermissionError({
+        path: orderRef.path,
+        operation: 'update',
+        requestResourceData: values,
+      });
+      errorEmitter.emit('permission-error', permissionError);
+    }
+  };
+
+  return (
+    <Form {...form}>
+      <form onSubmit={form.handleSubmit(onSubmit)} className="flex items-center gap-2">
+         <FormField
+            control={form.control}
+            name="status"
+            render={({ field }) => (
+                <Select onValueChange={(value) => {
+                    field.onChange(value);
+                    form.handleSubmit(onSubmit)();
+                }} defaultValue={field.value}>
+                  <FormControl>
+                    <SelectTrigger className="w-[150px]">
+                      <SelectValue placeholder="Select status" />
+                    </SelectTrigger>
+                  </FormControl>
+                  <SelectContent>
+                    <SelectItem value="Processing">Processing</SelectItem>
+                    <SelectItem value="Shipped">Shipped</SelectItem>
+                    <SelectItem value="Delivered">Delivered</SelectItem>
+                    <SelectItem value="Cancelled">Cancelled</SelectItem>
+                    <SelectItem value="Partially Returned">Partially Returned</SelectItem>
+                  </SelectContent>
+                </Select>
+            )}
+          />
+      </form>
+    </Form>
+  )
+}
 
 function OrderTableSkeleton() {
     return Array.from({ length: 10 }).map((_, i) => (
@@ -21,6 +92,7 @@ function OrderTableSkeleton() {
             <TableCell><Skeleton className="h-4 w-[100px]" /></TableCell>
             <TableCell><Skeleton className="h-4 w-[200px]" /></TableCell>
             <TableCell><Skeleton className="h-6 w-[80px] rounded-full" /></TableCell>
+            <TableCell><Skeleton className="h-10 w-[150px]" /></TableCell>
             <TableCell className="text-right"><Skeleton className="h-4 w-[60px] ml-auto" /></TableCell>
         </TableRow>
     ));
@@ -38,7 +110,14 @@ export default function AdminOrdersPage() {
         const ordersQuery = query(collectionGroup(firestore, 'orders'), orderBy('createdAt', 'desc'));
 
         const unsubscribe = onSnapshot(ordersQuery, (querySnapshot) => {
-            const allOrders = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Order));
+            const allOrders = querySnapshot.docs.map(doc => {
+                const data = doc.data();
+                return { 
+                    id: doc.id,
+                    userId: data.userId, // Extract userId from the path
+                     ...data 
+                } as Order;
+            });
             setOrders(allOrders);
             setLoading(false);
         }, (err) => {
@@ -74,6 +153,7 @@ export default function AdminOrdersPage() {
                                 <TableHead>Date</TableHead>
                                 <TableHead>Customer</TableHead>
                                 <TableHead>Status</TableHead>
+                                <TableHead>Update Status</TableHead>
                                 <TableHead className="text-right">Total</TableHead>
                             </TableRow>
                         </TableHeader>
@@ -101,6 +181,9 @@ export default function AdminOrdersPage() {
                                                 {order.status}
                                             </Badge>
                                         </TableCell>
+                                        <TableCell>
+                                            {order.userId && <OrderStatusForm order={order} />}
+                                        </TableCell>
                                         <TableCell className="text-right">
                                             {formatCurrency(order.total)}
                                         </TableCell>
@@ -108,7 +191,7 @@ export default function AdminOrdersPage() {
                                 ))
                             ) : (
                                 <TableRow>
-                                    <TableCell colSpan={5} className="h-24 text-center">
+                                    <TableCell colSpan={6} className="h-24 text-center">
                                         No orders found.
                                     </TableCell>
                                 </TableRow>
