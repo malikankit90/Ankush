@@ -14,20 +14,21 @@ export default function AdminDashboardPage() {
   const [usersCollection] = useCollection(collection(firestore, 'users'));
   const [ordersCollection] = useCollection(query(collectionGroup(firestore, 'orders')));
   const [returnsCollection] = useCollection(query(collectionGroup(firestore, 'returns')));
+  const [categoriesCollection] = useCollection(collection(firestore, 'categories'));
 
   const stats = {
     totalProducts: productsCollection?.docs.length || 0,
     totalUsers: usersCollection?.docs.length || 0,
     totalOrders: ordersCollection?.docs.length || 0,
     totalReturns: returnsCollection?.docs.length || 0,
-    totalRevenue: 0, // Not implemented yet
+    totalAttributes: categoriesCollection?.docs.length || 0,
   };
 
   return (
     <div className="space-y-6">
       <h1 className="text-3xl font-bold">Admin Dashboard</h1>
 
-      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-5">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Total Products</CardTitle>
@@ -37,6 +38,18 @@ export default function AdminDashboardPage() {
             <div className="text-2xl font-bold">{stats.totalProducts}</div>
             <p className="text-xs text-muted-foreground">
               <Link href="/admin/products" className="hover:underline">View products</Link>
+            </p>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Product Attributes</CardTitle>
+            <Tags className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{stats.totalAttributes}</div>
+            <p className="text-xs text-muted-foreground">
+              <Link href="/admin/attributes" className="hover:underline">Manage attributes</Link>
             </p>
           </CardContent>
         </Card>
