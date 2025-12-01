@@ -3,7 +3,7 @@
 
 import { useRef, useState } from 'react';
 import { useCollection } from 'react-firebase-hooks/firestore';
-import { collection, doc, writeBatch, getDocs } from 'firebase/firestore';
+import { collection, doc, writeBatch, getDocs, query, where, addDoc } from 'firebase/firestore';
 import { useFirestore, useStorage } from '@/firebase';
 import { ref as storageRef, deleteObject } from "firebase/storage";
 import { products as localProducts } from '@/lib/data';
@@ -51,6 +51,15 @@ function getPriceRange(variants: Product['variants']) {
 function getTotalStock(variants: Product['variants']) {
     if (!variants || variants.length === 0) return 0;
     return variants.reduce((total, v) => total + v.stock, 0);
+}
+
+function slugify(str = '') {
+  return str
+    .toLowerCase()
+    .trim()
+    .replace(/\s+/g, '-')
+    .replace(/[^a-z0-9\-]/g, '')
+    .replace(/\-+/g, '-');
 }
 
 
@@ -106,52 +115,87 @@ export default function AdminProductsPage() {
                     toast({ variant: 'destructive', title: 'Empty CSV', description: 'The selected file is empty or invalid.' });
                     return;
                 }
-                
-                const productsToUpload: { [id: string]: Partial<Product> & { variants: ProductVariant[] } } = {};
-
-                rows.forEach((row, index) => {
-                    if (!row.id || !row.name || !row.slug || !row.price || !row.stock || !row.sku) {
-                        console.warn(`Skipping row ${index + 2} due to missing required fields.`);
-                        return;
-                    }
-                    
-                    const variant: ProductVariant = {
-                        sku: row.sku,
-                        price: parseFloat(row.price),
-                        stock: parseInt(row.stock, 10),
-                        color: row.color || undefined,
-                        size: row.size || undefined,
-                        ageGroup: row.ageGroup || 'Toddler (1-3y)',
-                    };
-
-                    if (!productsToUpload[row.id]) {
-                        productsToUpload[row.id] = {
-                            id: row.id,
-                            slug: row.slug,
-                            name: row.name,
-                            description: row.description || '',
-                            features: row.features ? row.features.split('|') : [],
-                            category: row.category || 'Uncategorized',
-                            brand: row.brand || 'Unbranded',
-                            rating: Number(row.rating) || 0,
-                            reviewCount: Number(row.reviewCount) || 0,
-                            isFeatured: row.isFeatured ? row.isFeatured.toLowerCase() === 'true' : false,
-                            images: row.images ? row.images.split('|').map((url: string) => ({ url })) : [],
-                            variants: [],
-                        };
-                    }
-                    productsToUpload[row.id].variants.push(variant);
-                });
-
-                const batch = writeBatch(firestore);
-                Object.values(productsToUpload).forEach(productData => {
-                    const productRef = doc(firestore, 'products', productData.id!);
-                    batch.set(productRef, productData);
-                });
-
 
                 try {
-                    await batch.commit();
+                    // --- Start of new category logic ---
+
+                    // 1. Get existing categories from Firestore
+                    const categoriesCollection = collection(firestore, 'categories');
+                    const categoriesSnapshot = await getDocs(categoriesCollection);
+                    const existingCategories = new Set(categoriesSnapshot.docs.map(doc => doc.data().name?.toLowerCase()));
+
+                    // 2. Identify unique new categories from CSV
+                    const csvCategories = new Set(rows.map(row => row.category).filter(Boolean));
+                    const newCategoriesToCreate: string[] = [];
+                    csvCategories.forEach(catName => {
+                        if (!existingCategories.has(catName.toLowerCase())) {
+                            newCategoriesToCreate.push(catName);
+                        }
+                    });
+
+                    // 3. Create new categories in Firestore
+                    if (newCategoriesToCreate.length > 0) {
+                        const categoryBatch = writeBatch(firestore);
+                        newCategoriesToCreate.forEach(catName => {
+                            const newCategoryRef = doc(collection(firestore, 'categories'));
+                            categoryBatch.set(newCategoryRef, {
+                                name: catName,
+                                slug: slugify(catName)
+                            });
+                        });
+                        await categoryBatch.commit();
+                        toast({
+                            title: 'Categories Created',
+                            description: `${newCategoriesToCreate.length} new categories were automatically created.`,
+                        });
+                    }
+
+                    // --- End of new category logic ---
+
+                    // Group rows by product ID
+                    const productsToUpload: { [id: string]: Partial<Product> & { variants: ProductVariant[] } } = {};
+                    rows.forEach((row, index) => {
+                        if (!row.id || !row.name || !row.slug || !row.price || !row.stock || !row.sku) {
+                            console.warn(`Skipping row ${index + 2} due to missing required fields.`);
+                            return;
+                        }
+                        
+                        const variant: ProductVariant = {
+                            sku: row.sku,
+                            price: parseFloat(row.price),
+                            stock: parseInt(row.stock, 10),
+                            color: row.color || undefined,
+                            size: row.size || undefined,
+                            ageGroup: row.ageGroup || 'Toddler (1-3y)',
+                        };
+
+                        if (!productsToUpload[row.id]) {
+                            productsToUpload[row.id] = {
+                                id: row.id,
+                                slug: row.slug,
+                                name: row.name,
+                                description: row.description || '',
+                                features: row.features ? row.features.split('|') : [],
+                                category: row.category || 'Uncategorized',
+                                brand: row.brand || 'Unbranded',
+                                rating: Number(row.rating) || 0,
+                                reviewCount: Number(row.reviewCount) || 0,
+                                isFeatured: row.isFeatured ? row.isFeatured.toLowerCase() === 'true' : false,
+                                images: row.images ? row.images.split('|').map((url: string) => ({ url })) : [],
+                                variants: [],
+                            };
+                        }
+                        productsToUpload[row.id].variants.push(variant);
+                    });
+                    
+                    // Create batch write for products
+                    const productBatch = writeBatch(firestore);
+                    Object.values(productsToUpload).forEach(productData => {
+                        const productRef = doc(firestore, 'products', productData.id!);
+                        productBatch.set(productRef, productData);
+                    });
+
+                    await productBatch.commit();
                     toast({
                         title: 'Upload Complete!',
                         description: `${Object.keys(productsToUpload).length} products have been processed from the CSV file.`,
@@ -159,10 +203,10 @@ export default function AdminProductsPage() {
                 } catch (error: any) {
                     toast({
                         variant: 'destructive',
-                        title: 'CSV Upload Failed',
+                        title: 'Upload Failed',
                         description: error.message,
                     });
-                    console.error("Error during CSV batch commit:", error);
+                    console.error("Error during CSV processing or upload:", error);
                 }
             },
             error: (error: any) => {
