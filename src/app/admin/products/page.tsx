@@ -3,14 +3,14 @@
 
 import { useRef } from 'react';
 import { useCollection } from 'react-firebase-hooks/firestore';
-import { collection, doc, writeBatch } from 'firebase/firestore';
+import { collection, doc, writeBatch, setDoc } from 'firebase/firestore';
 import { useFirestore } from '@/firebase';
 import { products as localProducts } from '@/lib/data';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useToast } from '@/hooks/use-toast';
-import type { Product } from '@/lib/types';
+import type { Product, ProductVariant } from '@/lib/types';
 import Image from 'next/image';
 import { formatCurrency } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
@@ -98,54 +98,60 @@ export default function AdminProductsPage() {
             header: true,
             skipEmptyLines: true,
             complete: async (results) => {
-                const productsToUpload = results.data as any[];
-                if (productsToUpload.length === 0) {
+                const rows = results.data as any[];
+                if (rows.length === 0) {
                     toast({ variant: 'destructive', title: 'Empty CSV', description: 'The selected file is empty or invalid.' });
                     return;
                 }
+                
+                const productsToUpload: { [id: string]: Partial<Product> & { variants: ProductVariant[] } } = {};
 
-                const batch = writeBatch(firestore);
-
-                productsToUpload.forEach((row, index) => {
-                    // Basic validation
+                rows.forEach((row, index) => {
                     if (!row.id || !row.name || !row.slug || !row.price || !row.stock || !row.sku) {
                         console.warn(`Skipping row ${index + 2} due to missing required fields.`);
                         return;
                     }
                     
-                    const productRef = doc(firestore, 'products', row.id);
-                    
-                    const productData = {
-                        id: row.id,
-                        slug: row.slug,
-                        name: row.name,
-                        description: row.description || '',
-                        features: row.features ? row.features.split('|') : [],
-                        category: row.category || 'Uncategorized',
-                        brand: row.brand || 'Unbranded',
-                        rating: Number(row.rating) || 0,
-                        reviewCount: Number(row.reviewCount) || 0,
-                        isFeatured: row.isFeatured ? row.isFeatured.toLowerCase() === 'true' : false,
-                        images: row.images ? row.images.split('|').map((url: string) => ({ url })) : [],
-                        variants: [
-                            {
-                                sku: row.sku,
-                                price: parseFloat(row.price),
-                                stock: parseInt(row.stock, 10),
-                                color: row.color,
-                                size: row.size,
-                                ageGroup: row.ageGroup || 'Toddler (1-3y)',
-                            }
-                        ]
+                    const variant: ProductVariant = {
+                        sku: row.sku,
+                        price: parseFloat(row.price),
+                        stock: parseInt(row.stock, 10),
+                        color: row.color || undefined,
+                        size: row.size || undefined,
+                        ageGroup: row.ageGroup || 'Toddler (1-3y)',
                     };
+
+                    if (!productsToUpload[row.id]) {
+                        productsToUpload[row.id] = {
+                            id: row.id,
+                            slug: row.slug,
+                            name: row.name,
+                            description: row.description || '',
+                            features: row.features ? row.features.split('|') : [],
+                            category: row.category || 'Uncategorized',
+                            brand: row.brand || 'Unbranded',
+                            rating: Number(row.rating) || 0,
+                            reviewCount: Number(row.reviewCount) || 0,
+                            isFeatured: row.isFeatured ? row.isFeatured.toLowerCase() === 'true' : false,
+                            images: row.images ? row.images.split('|').map((url: string) => ({ url })) : [],
+                            variants: [],
+                        };
+                    }
+                    productsToUpload[row.id].variants.push(variant);
+                });
+
+                const batch = writeBatch(firestore);
+                Object.values(productsToUpload).forEach(productData => {
+                    const productRef = doc(firestore, 'products', productData.id!);
                     batch.set(productRef, productData);
                 });
+
 
                 try {
                     await batch.commit();
                     toast({
                         title: 'Upload Complete!',
-                        description: `${productsToUpload.length} products have been processed from the CSV file.`,
+                        description: `${Object.keys(productsToUpload).length} products have been processed from the CSV file.`,
                     });
                 } catch (error: any) {
                     toast({
@@ -165,7 +171,6 @@ export default function AdminProductsPage() {
             }
         });
         
-        // Reset file input
         if (event.target) {
             event.target.value = '';
         }
