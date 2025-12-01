@@ -1,6 +1,7 @@
 
 'use client';
 
+import { useRef } from 'react';
 import { useCollection } from 'react-firebase-hooks/firestore';
 import { collection, doc, writeBatch } from 'firebase/firestore';
 import { useFirestore } from '@/firebase';
@@ -15,8 +16,9 @@ import { formatCurrency } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import Link from 'next/link';
-import { PlusCircle, Star } from 'lucide-react';
+import { PlusCircle, Star, Upload } from 'lucide-react';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import Papa from 'papaparse';
 
 function ProductTableSkeleton() {
     return (
@@ -56,6 +58,7 @@ export default function AdminProductsPage() {
     const [productsCollection, loading] = useCollection(
         collection(firestore, 'products')
     );
+    const fileInputRef = useRef<HTMLInputElement>(null);
 
     const products = productsCollection?.docs.map(doc => ({ id: doc.id, ...doc.data() } as Product)) || [];
 
@@ -86,6 +89,87 @@ export default function AdminProductsPage() {
             console.error(error);
         }
     };
+    
+    const handleCsvUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
+        const file = event.target.files?.[0];
+        if (!file || !firestore) return;
+
+        Papa.parse(file, {
+            header: true,
+            skipEmptyLines: true,
+            complete: async (results) => {
+                const productsToUpload = results.data as any[];
+                if (productsToUpload.length === 0) {
+                    toast({ variant: 'destructive', title: 'Empty CSV', description: 'The selected file is empty or invalid.' });
+                    return;
+                }
+
+                const batch = writeBatch(firestore);
+
+                productsToUpload.forEach((row, index) => {
+                    // Basic validation
+                    if (!row.id || !row.name || !row.slug || !row.price || !row.stock || !row.sku) {
+                        console.warn(`Skipping row ${index + 2} due to missing required fields.`);
+                        return;
+                    }
+                    
+                    const productRef = doc(firestore, 'products', row.id);
+                    
+                    const productData = {
+                        id: row.id,
+                        slug: row.slug,
+                        name: row.name,
+                        description: row.description || '',
+                        features: row.features ? row.features.split('|') : [],
+                        category: row.category || 'Uncategorized',
+                        brand: row.brand || 'Unbranded',
+                        rating: Number(row.rating) || 0,
+                        reviewCount: Number(row.reviewCount) || 0,
+                        isFeatured: row.isFeatured ? row.isFeatured.toLowerCase() === 'true' : false,
+                        images: row.images ? row.images.split('|').map((url: string) => ({ url })) : [],
+                        variants: [
+                            {
+                                sku: row.sku,
+                                price: parseFloat(row.price),
+                                stock: parseInt(row.stock, 10),
+                                color: row.color,
+                                size: row.size,
+                                ageGroup: row.ageGroup || 'Toddler (1-3y)',
+                            }
+                        ]
+                    };
+                    batch.set(productRef, productData);
+                });
+
+                try {
+                    await batch.commit();
+                    toast({
+                        title: 'Upload Complete!',
+                        description: `${productsToUpload.length} products have been processed from the CSV file.`,
+                    });
+                } catch (error: any) {
+                    toast({
+                        variant: 'destructive',
+                        title: 'CSV Upload Failed',
+                        description: error.message,
+                    });
+                    console.error("Error during CSV batch commit:", error);
+                }
+            },
+            error: (error: any) => {
+                toast({
+                    variant: 'destructive',
+                    title: 'Parsing Error',
+                    description: error.message,
+                });
+            }
+        });
+        
+        // Reset file input
+        if (event.target) {
+            event.target.value = '';
+        }
+    };
 
     return (
         <div className="space-y-6">
@@ -95,6 +179,17 @@ export default function AdminProductsPage() {
                     <p className="text-muted-foreground">Manage your store's products.</p>
                 </div>
                 <div className="flex gap-2">
+                    <input
+                        type="file"
+                        ref={fileInputRef}
+                        onChange={handleCsvUpload}
+                        accept=".csv"
+                        className="hidden"
+                    />
+                    <Button onClick={() => fileInputRef.current?.click()} variant="outline">
+                        <Upload className="mr-2 h-4 w-4" />
+                        Upload from CSV
+                    </Button>
                     <Button onClick={handleUploadProducts} variant="outline">Upload Seed Products</Button>
                     <Button asChild>
                         <Link href="/admin/products/new">
