@@ -1,3 +1,4 @@
+
 'use client';
 
 import { Suspense, useMemo, useState, useEffect } from 'react';
@@ -24,14 +25,14 @@ function AdminReturnDetailSkeleton() {
     return (
         <div className="space-y-6">
             <Skeleton className="h-8 w-1/3" />
-             <div className="grid lg:grid-cols-3 gap-8 items-start">
-                <div className="lg:col-span-2 space-y-8">
+             <div className="flex flex-col lg:flex-row gap-8 items-start">
+                <div className="flex-1 w-full space-y-8">
                     <Card>
                         <CardHeader><Skeleton className="h-6 w-1/2" /></CardHeader>
                         <CardContent><Skeleton className="h-40 w-full" /></CardContent>
                     </Card>
                 </div>
-                <div className="space-y-8">
+                <div className="w-full lg:w-1/3 space-y-8">
                     <Card>
                         <CardHeader><Skeleton className="h-6 w-1/2" /></CardHeader>
                         <CardContent><Skeleton className="h-32 w-full" /></CardContent>
@@ -159,8 +160,8 @@ function AdminReturnDetailContent() {
                 </Button>
             </div>
             
-            <div className="grid lg:grid-cols-3 gap-8 items-start">
-                <div className="lg:col-span-2 space-y-8">
+             <div className="flex flex-col-reverse lg:flex-row gap-8 items-start">
+                <div className="flex-1 w-full space-y-8">
                      <Card>
                         <CardHeader>
                             <CardTitle>Items to Return</CardTitle>
@@ -194,7 +195,7 @@ function AdminReturnDetailContent() {
                     </Card>
                 </div>
 
-                <div className="space-y-8">
+                <div className="w-full lg:w-1/3 space-y-8">
                      <Card>
                         <CardHeader>
                             <CardTitle>Request Status</CardTitle>
