@@ -1,10 +1,11 @@
 
 'use client';
 
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { useCollection } from 'react-firebase-hooks/firestore';
-import { collection, doc, writeBatch, setDoc } from 'firebase/firestore';
-import { useFirestore } from '@/firebase';
+import { collection, doc, writeBatch, getDocs } from 'firebase/firestore';
+import { useFirestore, useStorage } from '@/firebase';
+import { ref as storageRef, deleteObject } from "firebase/storage";
 import { products as localProducts } from '@/lib/data';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -16,9 +17,10 @@ import { formatCurrency } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import Link from 'next/link';
-import { PlusCircle, Star, Upload, Download } from 'lucide-react';
+import { PlusCircle, Star, Upload, Download, Trash2 } from 'lucide-react';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import Papa from 'papaparse';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 
 function ProductTableSkeleton() {
     return (
@@ -54,6 +56,7 @@ function getTotalStock(variants: Product['variants']) {
 
 export default function AdminProductsPage() {
     const firestore = useFirestore();
+    const storage = useStorage();
     const { toast } = useToast();
     const [productsCollection, loading] = useCollection(
         collection(firestore, 'products')
@@ -175,6 +178,51 @@ export default function AdminProductsPage() {
             event.target.value = '';
         }
     };
+    
+    const handleDeleteAllProducts = async () => {
+        if (!firestore || !storage || !productsCollection) return;
+    
+        try {
+            const productsSnapshot = await getDocs(collection(firestore, 'products'));
+            const batch = writeBatch(firestore);
+            const storageDeletePromises: Promise<void>[] = [];
+    
+            productsSnapshot.forEach(docSnap => {
+                batch.delete(docSnap.ref);
+                const productData = docSnap.data() as Product;
+                if (productData.images && productData.images.length > 0) {
+                    productData.images.forEach(image => {
+                        if (image.path) {
+                            try {
+                                const imageRef = storageRef(storage, image.path);
+                                storageDeletePromises.push(deleteObject(imageRef));
+                            } catch (e) {
+                                console.error(`Failed to create reference for image path: ${image.path}`, e);
+                            }
+                        }
+                    });
+                }
+            });
+    
+            // Wait for all storage deletions to be initiated, but don't block for completion
+            // This is a fire-and-forget for images. A more robust solution might track failures.
+            Promise.all(storageDeletePromises).catch(console.error);
+    
+            await batch.commit();
+    
+            toast({
+                title: 'All Products Deleted',
+                description: 'The product catalog has been cleared.',
+            });
+        } catch (error: any) {
+            toast({
+                variant: 'destructive',
+                title: 'Deletion Failed',
+                description: 'Could not delete all products. Check console for details.',
+            });
+            console.error("Error deleting all products:", error);
+        }
+    };
 
     return (
         <div className="space-y-6">
@@ -208,6 +256,29 @@ export default function AdminProductsPage() {
                             New Product
                         </Link>
                     </Button>
+                     <AlertDialog>
+                        <AlertDialogTrigger asChild>
+                            <Button variant="destructive" disabled={products.length === 0}>
+                                <Trash2 className="mr-2 h-4 w-4" />
+                                Delete All
+                            </Button>
+                        </AlertDialogTrigger>
+                        <AlertDialogContent>
+                            <AlertDialogHeader>
+                                <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+                                <AlertDialogDescription>
+                                    This action cannot be undone. This will permanently delete all {products.length} products
+                                    and all associated images from your database.
+                                </AlertDialogDescription>
+                            </AlertDialogHeader>
+                            <AlertDialogFooter>
+                                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                <AlertDialogAction onClick={handleDeleteAllProducts}>
+                                    Yes, delete all products
+                                </AlertDialogAction>
+                            </AlertDialogFooter>
+                        </AlertDialogContent>
+                    </AlertDialog>
                 </div>
             </div>
 
