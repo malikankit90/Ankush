@@ -65,6 +65,22 @@ function AdminMobileSidebar() {
                                     </Link>
                                 </SidebarMenuButton>
                             </SidebarMenuItem>
+                            <SidebarMenuItem>
+                                <SidebarMenuButton asChild isActive={pathname.startsWith('/admin/returns')}>
+                                    <Link href="/admin/returns">
+                                        <Undo2 />
+                                        <span>Returns</span>
+                                    </Link>
+                                </SidebarMenuButton>
+                            </SidebarMenuItem>
+                             <SidebarMenuItem>
+                                <SidebarMenuButton asChild isActive={pathname.startsWith('/admin/users')}>
+                                    <Link href="/admin/users">
+                                        <Users />
+                                        <span>Users</span>
+                                    </Link>
+                                </SidebarMenuButton>
+                            </SidebarMenuItem>
                         </SidebarMenu>
                     </SidebarContent>
                   </Sidebar>
@@ -123,6 +139,22 @@ function AdminDesktopSidebar() {
                                 <Link href="/admin/orders">
                                     <ShoppingBasket />
                                     <span>Orders</span>
+                                </Link>
+                            </SidebarMenuButton>
+                        </SidebarMenuItem>
+                        <SidebarMenuItem>
+                            <SidebarMenuButton asChild isActive={pathname.startsWith('/admin/returns')}>
+                                <Link href="/admin/returns">
+                                    <Undo2 />
+                                    <span>Returns</span>
+                                </Link>
+                            </SidebarMenuButton>
+                        </SidebarMenuItem>
+                        <SidebarMenuItem>
+                            <SidebarMenuButton asChild isActive={pathname.startsWith('/admin/users')}>
+                                <Link href="/admin/users">
+                                    <Users />
+                                    <span>Users</span>
                                 </Link>
                             </SidebarMenuButton>
                         </SidebarMenuItem>
