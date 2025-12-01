@@ -169,46 +169,43 @@
       },
       "required": ["name", "birthdate"]
     },
+    "orderItem": {
+      "title": "Order Item",
+      "description": "A single line item in an order.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "sku": { "type": "string" },
+        "variant": { "type": "string" },
+        "quantity": { "type": "number" },
+        "price": { "type": "number" },
+        "subtotal": { "type": "number" },
+        "tax": { "type": "number" },
+        "discount": { "type": "number" },
+        "total": { "type": "number" },
+        "image": { "type": "string" },
+        "returnedQuantity": { "type": "number" }
+      },
+      "required": ["id", "name", "sku", "quantity", "price", "total"]
+    },
     "order": {
       "title": "Order",
       "description": "A customer order.",
       "type": "object",
       "properties": {
-        "userId": {
-          "type": "string",
-          "description": "The ID of the user who placed the order."
-        },
-        "idempotencyKey": {
-            "type": "string",
-            "description": "A unique key to prevent duplicate order creation."
-        },
-        "createdAt": {
-          "type": "string",
-          "format": "date-time",
-          "description": "The timestamp when the order was placed."
-        },
-        "items": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "id": { "type": "string" },
-              "name": { "type": "string" },
-              "price": { "type": "number" },
-              "quantity": { "type": "number" },
-              "image": { "type": "string" },
-              "returnedQuantity": { "type": "number" }
-            }
-          }
-        },
-        "total": {
-          "type": "number",
-          "description": "The total amount of the order."
-        },
-        "status": {
-          "type": "string",
-          "enum": ["Processing", "Shipped", "Delivered", "Cancelled", "Partially Returned"]
-        },
+        "userId": { "type": "string" },
+        "idempotencyKey": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "items": { "type": "array", "items": { "$ref": "#/entities/orderItem" } },
+        "subtotal": { "type": "number" },
+        "discountAmount": { "type": "number" },
+        "couponCode": { "type": "string" },
+        "taxAmount": { "type": "number" },
+        "shippingCharge": { "type": "number" },
+        "total": { "type": "number" },
+        "status": { "type": "string", "enum": ["Placed", "Confirmed", "Processing", "Packed", "Shipped", "Delivered", "Cancelled", "Partially Returned"] },
         "shippingAddress": {
           "type": "object",
           "properties": {
@@ -219,12 +216,29 @@
             "country": { "type": "string" }
           }
         },
-        "paymentMethod": {
-          "type": "string",
-          "enum": ["card", "paypal", "cod"]
-        }
+        "billingAddress": {
+            "type": "object",
+            "properties": {
+              "name": { "type": "string" },
+              "address": { "type": "string" },
+              "city": { "type": "string" },
+              "zip": { "type": "string" },
+              "country": { "type": "string" }
+            }
+        },
+        "paymentMethod": { "type": "string", "enum": ["card", "paypal", "cod", "upi", "wallet"] },
+        "paymentStatus": { "type": "string", "enum": ["Pending", "Paid", "Failed", "Refunded"] },
+        "transactionId": { "type": "string" },
+        "fulfillmentStatus": { "type": "string", "enum": ["Unfulfilled", "Packed", "Shipped"] },
+        "shippingMethod": { "type": "string" },
+        "trackingNumber": { "type": "string" },
+        "dispatchDate": { "type": "string", "format": "date-time" },
+        "deliveryDate": { "type": "string", "format": "date-time" },
+        "returnStatus": { "type": "string", "enum": ["None", "Requested", "Approved", "Rejected", "Processing", "Completed"]},
+        "internalNotes": { "type": "string" },
+        "platform": { "type": "string" }
       },
-      "required": ["userId", "createdAt", "items", "total", "status", "shippingAddress", "paymentMethod"]
+      "required": ["userId", "createdAt", "items", "total", "status", "shippingAddress", "paymentMethod", "paymentStatus", "fulfillmentStatus"]
     },
     "category": {
       "title": "Category",

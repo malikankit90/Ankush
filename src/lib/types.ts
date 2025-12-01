@@ -1,8 +1,4 @@
 
-
-
-
-
 import type { placeHolderImages } from "./placeholder-images";
 
 export type Image = {
@@ -79,9 +75,15 @@ export type CartItem = {
 export type OrderItem = {
   id: string;
   name: string;
-  price: number;
+  sku: string;
+  variant: string;
   quantity: number;
-  image: string | undefined;
+  price: number;
+  subtotal: number;
+  tax: number;
+  discount: number;
+  total: number;
+  image?: string;
   returnedQuantity?: number;
 };
 
@@ -90,9 +92,15 @@ export type Order = {
   userId: string;
   idempotencyKey?: string;
   createdAt: any; // Firestore Timestamp
+  updatedAt?: any; // Firestore Timestamp
   items: OrderItem[];
+  subtotal: number;
+  discountAmount?: number;
+  couponCode?: string;
+  taxAmount?: number;
+  shippingCharge?: number;
   total: number;
-  status: 'Processing' | 'Shipped' | 'Delivered' | 'Cancelled' | 'Partially Returned';
+  status: 'Placed' | 'Confirmed' | 'Processing' | 'Packed' | 'Shipped' | 'Delivered' | 'Cancelled' | 'Partially Returned';
   shippingAddress: {
     name: string;
     address: string;
@@ -100,7 +108,24 @@ export type Order = {
     zip: string;
     country: string;
   };
-  paymentMethod: 'card' | 'paypal' | 'cod';
+   billingAddress?: {
+    name: string;
+    address: string;
+    city: string;
+    zip: string;
+    country: string;
+  };
+  paymentMethod: 'card' | 'paypal' | 'cod' | 'upi' | 'wallet';
+  paymentStatus: 'Pending' | 'Paid' | 'Failed' | 'Refunded';
+  transactionId?: string;
+  fulfillmentStatus: 'Unfulfilled' | 'Packed' | 'Shipped';
+  shippingMethod?: string;
+  trackingNumber?: string;
+  dispatchDate?: any; // Firestore Timestamp
+  deliveryDate?: any; // Firestore Timestamp
+  returnStatus?: 'None' | 'Requested' | 'Approved' | 'Rejected' | 'Processing' | 'Completed';
+  internalNotes?: string;
+  platform?: string;
 };
 
 export type Address = {
@@ -137,4 +162,16 @@ export type Child = {
   birthdate: string; // YYYY-MM-DD
 };
 
-    
+export type ReturnItem = {
+    orderItemId: string;
+    quantity: number;
+};
+
+export type Return = {
+    id: string;
+    orderId: string;
+    userId: string;
+    requestedAt: any; // Firestore Timestamp
+    status: 'Requested' | 'Approved' | 'Rejected' | 'Processing' | 'Completed';
+    items: ReturnItem[];
+};

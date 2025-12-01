@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect, useState } from 'react';
@@ -183,7 +184,7 @@ export default function AdminOrdersPage() {
                                     return (
                                     <TableRow key={order.id}>
                                         <TableCell className="font-medium">
-                                             <Link href={`/admin/users/${order.userId}`} className="hover:underline">
+                                             <Link href={`/admin/orders/${order.id}?userId=${order.userId}`} className="hover:underline">
                                                 <span className="truncate">{order.id}</span>
                                             </Link>
                                         </TableCell>
