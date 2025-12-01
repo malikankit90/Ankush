@@ -46,26 +46,31 @@ export function ProductCard({ product }: ProductCardProps) {
 
   const isInWishlist = wishlist.some(item => item.productId === product.id);
   
-  const hasMultipleVariants = product.variants && product.variants.length > 1;
+  const variants = product?.variants ?? [];
+  const hasMultipleVariants = variants.length > 1;
 
   // An item is in cart if any of its variants are in the cart
   const cartItem = cartItems.find(item => item.productId === product.id);
   const isInCart = !!cartItem;
   
   const totalStock = useMemo(() => {
-    if (!product.variants || product.variants.length === 0) return 0;
-    return product.variants.reduce((total, v) => total + v.stock, 0);
-  }, [product.variants]);
+    if (variants.length === 0) return 0;
+    return variants.reduce((total, v) => total + (v?.stock ?? 0), 0);
+  }, [variants]);
 
-  const getPrice = () => {
-    if (!product.variants || product.variants.length === 0) return 0;
-    const prices = product.variants.map(v => v.price);
-    const min = Math.min(...prices);
-    if (product.variants.length > 1) {
-        return min;
+  const minPrice = useMemo(() => {
+    if (variants.length === 0) return null;
+    const prices = variants.map(v => Number(v.price) || Infinity);
+    return Math.min(...prices);
+  }, [variants]);
+
+  const displayPrice = useMemo(() => {
+    if (minPrice === null || !isFinite(minPrice)) {
+      return "Price not available";
     }
-    return prices[0];
-  }
+    const priceText = formatCurrency(minPrice);
+    return variants.length > 1 ? `From ${priceText}` : priceText;
+  }, [minPrice, variants.length]);
 
   const handleWishlistToggle = () => {
     if (isInWishlist) {
@@ -94,16 +99,16 @@ export function ProductCard({ product }: ProductCardProps) {
   };
   
   const availableColors = useMemo(() => {
-    if (!product.variants || product.variants.length === 0) return [];
-    const colors = product.variants.map(v => v.color).filter(Boolean);
-    return Array.from(new Set(colors));
-  }, [product.variants]);
+    if (variants.length === 0) return [];
+    const colors = variants.map(v => v.color).filter(Boolean);
+    return Array.from(new Set(colors as string[]));
+  }, [variants]);
   
   const availableAgeGroups = useMemo(() => {
-    if (!product.variants || product.variants.length === 0) return [];
-    const ageGroups = product.variants.map(v => v.ageGroup).filter(Boolean);
-    return Array.from(new Set(ageGroups));
-  }, [product.variants]);
+    if (variants.length === 0) return [];
+    const ageGroups = variants.map(v => v.ageGroup).filter(Boolean);
+    return Array.from(new Set(ageGroups as string[]));
+  }, [variants]);
 
   return (
     <>
@@ -118,12 +123,14 @@ export function ProductCard({ product }: ProductCardProps) {
         <span className="sr-only">Add to wishlist</span>
       </Button>
       
-      <Badge 
-        variant={totalStock > 10 ? 'secondary' : totalStock > 0 ? 'default' : 'destructive'} 
-        className="absolute top-3 left-3 z-10"
-      >
-        {totalStock > 0 ? `${totalStock} in stock` : 'Out of Stock'}
-      </Badge>
+      {variants.length > 0 && (
+        <Badge 
+          variant={totalStock > 10 ? 'secondary' : totalStock > 0 ? 'default' : 'destructive'} 
+          className="absolute top-3 left-3 z-10"
+        >
+          {totalStock > 0 ? `${totalStock} in stock` : 'Out of Stock'}
+        </Badge>
+      )}
 
       <CardContent className="p-0">
         <Link href={`/products/${product.slug}`}>
@@ -178,8 +185,7 @@ export function ProductCard({ product }: ProductCardProps) {
 
           <div className="flex items-center justify-between">
             <p className="font-bold text-xl">
-                {product.variants && product.variants.length > 1 && 'From '}
-                {formatCurrency(getPrice())}
+              {displayPrice}
             </p>
             {totalStock > 0 ? (
                 <Button size="icon" onClick={handleCartClick} variant={isInCart && !hasMultipleVariants ? 'destructive' : 'default'}>
