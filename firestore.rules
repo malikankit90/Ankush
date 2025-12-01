@@ -21,9 +21,12 @@ service cloud.firestore {
       return getUserData(userId).role == 'admin';
     }
 
-    // Allow admins to list all orders from any user (for admin panel)
+    // Allow admins to list all orders and returns from any user (for admin panel)
     match /{path=**}/orders/{orderId} {
       allow list: if isSignedIn() && isAdmin(request.auth.uid);
+    }
+    match /{path=**}/returns/{returnId} {
+        allow list: if isSignedIn() && isAdmin(request.auth.uid);
     }
 
     // Rules for products collection
@@ -91,11 +94,27 @@ service cloud.firestore {
       match /orders/{orderId} {
         // Allow a user to create and read their own orders
         allow create, read: if isSignedIn() && isOwner(userId);
+        
+        // A user can update their own order only to change its status to 'Partially Returned'
+        allow update: if isSignedIn() && isOwner(userId)
+                    && request.resource.data.keys().hasOnly(['status', 'items'])
+                    && request.resource.data.status == 'Partially Returned';
+
         // Allow admins to read and update any order
         allow read, update: if isSignedIn() && isAdmin(request.auth.uid);
         // Disallow deletes for now to maintain order integrity
         allow delete: if false;
       }
+    }
+
+    // Rules for top-level returns collection
+    match /returns/{returnId} {
+        // A user can create their own return request
+        allow create: if isSignedIn() && isOwner(request.resource.data.userId);
+        // A user can read their own return requests
+        allow read: if isSignedIn() && isOwner(get(/databases/$(database)/documents/returns/$(returnId)).data.userId);
+        // Admins can read and update any return request
+        allow read, update: if isSignedIn() && isAdmin(request.auth.uid);
     }
   }
 }

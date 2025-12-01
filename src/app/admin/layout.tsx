@@ -2,7 +2,7 @@
 'use client';
 
 import { useUser } from '@/firebase';
-import { ShieldAlert, LoaderCircle, Baby, LayoutDashboard, Package, Menu, Users, Tags, ShoppingBasket } from 'lucide-react';
+import { ShieldAlert, LoaderCircle, Baby, LayoutDashboard, Package, Menu, Users, Tags, ShoppingBasket, Undo2 } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { SidebarProvider, Sidebar, SidebarContent, SidebarHeader, SidebarMenu, SidebarMenuItem, SidebarMenuButton } from '@/components/ui/sidebar';
@@ -57,6 +57,14 @@ function AdminMobileSidebar() {
                                     </Link>
                                 </SidebarMenuButton>
                             </SidebarMenuItem>
+                             <SidebarMenuItem>
+                                <SidebarMenuButton asChild isActive={pathname.startsWith('/admin/returns')}>
+                                    <Link href="/admin/returns">
+                                        <Undo2 />
+                                        <span>Returns</span>
+                                    </Link>
+                                </SidebarMenuButton>
+                            </SidebarMenuItem>
                         </SidebarMenu>
                     </SidebarContent>
                   </Sidebar>
@@ -107,6 +115,14 @@ function AdminDesktopSidebar() {
                                 <Link href="/admin/attributes">
                                     <Tags />
                                     <span>Attributes</span>
+                                </Link>
+                            </SidebarMenuButton>
+                        </SidebarMenuItem>
+                         <SidebarMenuItem>
+                            <SidebarMenuButton asChild isActive={pathname.startsWith('/admin/returns')}>
+                                <Link href="/admin/returns">
+                                    <Undo2 />
+                                    <span>Returns</span>
                                 </Link>
                             </SidebarMenuButton>
                         </SidebarMenuItem>

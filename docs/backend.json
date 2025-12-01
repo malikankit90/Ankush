@@ -275,6 +275,29 @@
         "name": { "type": "string" }
       },
       "required": ["name"]
+    },
+    "returnItem": {
+      "title": "Return Item",
+      "description": "A single item being returned from an order.",
+      "type": "object",
+      "properties": {
+        "orderItemId": { "type": "string" },
+        "quantity": { "type": "number" }
+      },
+      "required": ["orderItemId", "quantity"]
+    },
+    "return": {
+      "title": "Return Request",
+      "description": "A customer's request to return items.",
+      "type": "object",
+      "properties": {
+        "orderId": { "type": "string" },
+        "userId": { "type": "string" },
+        "requestedAt": { "type": "string", "format": "date-time" },
+        "status": { "type": "string", "enum": ["Requested", "Approved", "Rejected", "Processing", "Completed"]},
+        "items": { "type": "array", "items": { "$ref": "#/entities/returnItem" } }
+      },
+      "required": ["orderId", "userId", "requestedAt", "status", "items"]
     }
   },
   "auth": {
@@ -334,6 +357,12 @@
             "$ref": "#/entities/ageGroup"
         },
         "description": "Product age groups"
+    },
+     "/returns/{returnId}": {
+      "schema": {
+        "$ref": "#/entities/return"
+      },
+      "description": "Customer return requests."
     }
   }
 }
