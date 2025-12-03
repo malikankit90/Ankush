@@ -276,7 +276,6 @@ export default function AdminProductsPage() {
                 const productData = docSnap.data() as Product;
                 if (productData.images && productData.images.length > 0) {
                     productData.images.forEach(image => {
-                        // Image path can be in 'products/' or 'product-uploads/'
                         if (image.path) { 
                             try {
                                 const imageRef = storageRef(storage, image.path);
