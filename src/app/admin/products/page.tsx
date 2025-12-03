@@ -228,9 +228,9 @@ export default function AdminProductsPage() {
                       // Wait for all image URLs for the current product to be fetched
                       const resolvedImages = (await Promise.all(imagePromises)).filter((img): img is ProductImage => !!img);
 
-                      const productWithImageObjects = { ...productData, images: resolvedImages };
+                      const finalProductData = { ...productData, images: resolvedImages };
                       const productRef = doc(firestore, 'products', productData.id);
-                      productBatch.set(productRef, productWithImageObjects);
+                      productBatch.set(productRef, finalProductData);
                     }
 
 
