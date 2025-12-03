@@ -5,13 +5,13 @@ import { useRef, useState } from 'react';
 import { useCollection } from 'react-firebase-hooks/firestore';
 import { collection, doc, writeBatch, getDocs, query, where, addDoc } from 'firebase/firestore';
 import { useFirestore, useStorage } from '@/firebase';
-import { ref as storageRef, deleteObject } from "firebase/storage";
+import { ref as storageRef, deleteObject, getDownloadURL } from "firebase/storage";
 import { products as localProducts } from '@/lib/data';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useToast } from '@/hooks/use-toast';
-import type { Product, ProductVariant } from '@/lib/types';
+import type { Product, ProductVariant, Image as ProductImage } from '@/lib/types';
 import Image from 'next/image';
 import { formatCurrency } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
@@ -104,7 +104,7 @@ export default function AdminProductsPage() {
     
     const handleCsvUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
         const file = event.target.files?.[0];
-        if (!file || !firestore) return;
+        if (!file || !firestore || !storage) return;
 
         Papa.parse(file, {
             header: true,
@@ -194,20 +194,41 @@ export default function AdminProductsPage() {
                                 rating: Number(row.rating) || 0,
                                 reviewCount: Number(row.reviewCount) || 0,
                                 isFeatured: row.isFeatured ? row.isFeatured.toLowerCase() === 'true' : false,
-                                images: row.images ? row.images.split('|').map((url: string) => ({ url })) : [],
+                                images: row.images ? row.images.split('|') : [],
                                 variants: [],
                             };
                         }
                         productsToUpload[row.id].variants.push(variant);
                     });
                     
-                    // Create batch write for products
+                    // --- Process image filenames and get public URLs ---
                     const productBatch = writeBatch(firestore);
-                    Object.values(productsToUpload).forEach(productData => {
-                        const productRef = doc(firestore, 'products', productData.id!);
-                        productBatch.set(productRef, productData);
-                    });
+                    for (const productData of Object.values(productsToUpload)) {
+                      const imageFilenames = productData.images as unknown as string[];
+                      const imageObjects: ProductImage[] = [];
 
+                      if (imageFilenames && imageFilenames.length > 0) {
+                          for (const filename of imageFilenames) {
+                              const path = `product-uploads/${filename.trim()}`;
+                              try {
+                                  const imageRef = storageRef(storage, path);
+                                  const url = await getDownloadURL(imageRef);
+                                  imageObjects.push({ url, path });
+                              } catch (error) {
+                                  console.warn(`Could not find image "${filename}" in Firebase Storage at path "${path}". Skipping.`);
+                                  // Optionally add a placeholder
+                                  // imageObjects.push({ url: 'https://placehold.co/800x600', path: '' });
+                              }
+                          }
+                      }
+                      
+                      const productWithImageObjects = { ...productData, images: imageObjects };
+                      const productRef = doc(firestore, 'products', productData.id!);
+                      productBatch.set(productRef, productWithImageObjects);
+                    }
+
+
+                    // Create batch write for products
                     await productBatch.commit();
                     toast({
                         title: 'Upload Complete!',
@@ -420,3 +441,5 @@ export default function AdminProductsPage() {
         </div>
     )
 }
+
+    
