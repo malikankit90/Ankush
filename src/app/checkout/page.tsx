@@ -1,3 +1,4 @@
+
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -33,7 +34,7 @@ import {
 } from 'firebase/firestore';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
-import type { OrderItem, Address } from '@/lib/types';
+import type { Order, OrderItem, Address } from '@/lib/types';
 import { useEffect, useState } from 'react';
 import { PlusCircle } from 'lucide-react';
 import { Separator } from '@/components/ui/separator';
@@ -47,6 +48,7 @@ import {
   DialogClose,
 } from '@/components/ui/dialog';
 import { adjustStock } from '@/lib/inventory';
+import { createShiprocketOrder } from '@/lib/shiprocket';
 import { v4 as uuidv4 } from 'uuid';
 
 const addressFormSchema = z.object({
@@ -182,7 +184,7 @@ export default function CheckoutPage() {
     // The address in the order should not have `id` or `isDefault`
     const { id, isDefault, ...shippingAddressForOrder } = selectedAddress;
 
-    const orderData = {
+    const orderData: Omit<Order, 'id'> = {
       userId: user.uid,
       idempotencyKey,
       createdAt: serverTimestamp(),
@@ -200,9 +202,14 @@ export default function CheckoutPage() {
     };
 
     try {
-      // Step 1: Adjust stock using the server-side function
+       // Step 1: Set the initial order data in Firestore.
+      // We do this first to get a stable order ID.
+      await setDoc(newOrderRef, orderData);
+      
+      const fullOrderData = { id: newOrderRef.id, ...orderData };
+
+      // Step 2: Adjust stock using the server-side function
       const stockAdjustments = cartItems.map(item => {
-        // Assuming the first variant is chosen if not specified
         const variantSku = item.sku; 
         if (!variantSku) {
           throw new Error(`Product ${item.name} has no variants.`);
@@ -215,10 +222,19 @@ export default function CheckoutPage() {
       });
       await adjustStock(stockAdjustments);
 
-      // Step 2: If stock adjustment is successful, create the order document
-      await setDoc(newOrderRef, orderData);
+      // Step 3: Create order in Shiprocket
+      const shiprocketResponse = await createShiprocketOrder(fullOrderData as Order, user);
+      
+      // Step 4: Update the order with Shiprocket details
+      if (shiprocketResponse && shiprocketResponse.payload) {
+        await updateDoc(newOrderRef, {
+            trackingNumber: shiprocketResponse.payload.awb_code,
+            fulfillmentStatus: 'Packed', // Update status
+        });
+      }
 
-      // Step 3: Clear cart and show success message
+
+      // Step 5: Clear cart and show success message
       clearCart();
       toast({
         title: 'Order Placed!',
@@ -477,5 +493,3 @@ export default function CheckoutPage() {
     </div>
   );
 }
-
-    
