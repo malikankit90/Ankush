@@ -10,13 +10,28 @@ service firebase.storage {
       return get(/databases/(default)/documents/users/$(request.auth.uid)).data.role == 'admin';
     }
 
-    // Rules for product images
+    // Rules for images uploaded via the product form
     match /products/{productId}/{allPaths=**} {
       // Allow anyone to read product images.
       allow read: if true;
       
       // Only allow authenticated admins to upload, update, or delete images.
       allow write: if request.auth != null && isAdmin();
+    }
+
+    // Rules for images bulk-uploaded for CSV import
+    match /product-uploads/{allPaths=**} {
+      // Allow public read access so the app can get download URLs during CSV import.
+      allow read: if true;
+
+      // Only allow admins to write (upload/delete) to this folder.
+      allow write: if request.auth != null && isAdmin();
+    }
+
+    // Rules for category images
+    match /categories/{categoryId}/{allPaths=**} {
+        allow read: if true;
+        allow write: if request.auth != null && isAdmin();
     }
   }
 }

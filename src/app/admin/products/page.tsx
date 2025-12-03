@@ -209,6 +209,7 @@ export default function AdminProductsPage() {
 
                       if (imageFilenames && imageFilenames.length > 0) {
                           for (const filename of imageFilenames) {
+                              if (!filename) continue;
                               const path = `product-uploads/${filename.trim()}`;
                               try {
                                   const imageRef = storageRef(storage, path);
@@ -270,7 +271,8 @@ export default function AdminProductsPage() {
                 const productData = docSnap.data() as Product;
                 if (productData.images && productData.images.length > 0) {
                     productData.images.forEach(image => {
-                        if (image.path) {
+                        // Image path can be in 'products/' or 'product-uploads/'
+                        if (image.path) { 
                             try {
                                 const imageRef = storageRef(storage, image.path);
                                 storageDeletePromises.push(deleteObject(imageRef));
@@ -282,9 +284,8 @@ export default function AdminProductsPage() {
                 }
             });
     
-            // Wait for all storage deletions to be initiated, but don't block for completion
-            // This is a fire-and-forget for images. A more robust solution might track failures.
-            Promise.all(storageDeletePromises).catch(console.error);
+            // Wait for all storage deletions to be initiated.
+            await Promise.allSettled(storageDeletePromises);
     
             await batch.commit();
     
@@ -441,5 +442,3 @@ export default function AdminProductsPage() {
         </div>
     )
 }
-
-    
