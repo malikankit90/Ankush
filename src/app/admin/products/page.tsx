@@ -4,7 +4,7 @@
 
 import { useRef, useState } from 'react';
 import { useCollection } from 'react-firebase-hooks/firestore';
-import { collection, doc, writeBatch, getDocs, query, where, addDoc } from 'firebase/firestore';
+import { collection, doc, writeBatch, getDocs, query, where, addDoc, updateDoc, getDoc } from 'firebase/firestore';
 import { useFirestore, useStorage } from '@/firebase';
 import { ref as storageRef, deleteObject, getDownloadURL } from "firebase/storage";
 import { products as localProducts } from '@/lib/data';
@@ -18,7 +18,7 @@ import { formatCurrency } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import Link from 'next/link';
-import { PlusCircle, Star, Upload, Download, Trash2 } from 'lucide-react';
+import { PlusCircle, Star, Upload, Download, Trash2, Wrench } from 'lucide-react';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import Papa from 'papaparse';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
@@ -167,13 +167,18 @@ export default function AdminProductsPage() {
                     }
 
                     // --- Group rows and prepare product data ---
-                    const productsToUpload: { [id: string]: Partial<Product> & { variants: ProductVariant[] } } = {};
-                    rows.forEach((row, index) => {
-                        if (!row.id || !row.name || !row.slug || !row.price || !row.stock || !row.sku) {
-                            console.warn(`Skipping row ${index + 2} due to missing required fields.`);
-                            return;
+                    const productsToUpload: { [id: string]: Product } = {};
+
+                    for (const [index, row] of rows.entries()) {
+                         if (!row.id || !row.name || !row.price || !row.stock || !row.sku) {
+                            toast({
+                                variant: 'destructive',
+                                title: `Validation Error on Row ${index + 2}`,
+                                description: `Row is missing required fields: id, name, price, stock, or sku.`,
+                            });
+                            return; // Stop processing
                         }
-                        
+
                         const variant: ProductVariant = {
                             sku: row.sku,
                             price: parseFloat(row.price),
@@ -186,11 +191,14 @@ export default function AdminProductsPage() {
                         if (!productsToUpload[row.id]) {
                              const imageFilenames: string[] = row.images ? row.images.split('|') : [];
                              const imageObjects: Partial<ProductImage>[] = imageFilenames.map(name => ({ url: name, path: name }));
+                             
+                             let finalSlug = row.slug ? slugify(row.slug) : slugify(row.name);
+                             finalSlug = `${finalSlug}-${row.id}`;
 
 
                             productsToUpload[row.id] = {
                                 id: row.id,
-                                slug: row.slug,
+                                slug: finalSlug,
                                 name: row.name,
                                 description: row.description || '',
                                 features: row.features ? row.features.split('|') : [],
@@ -204,15 +212,15 @@ export default function AdminProductsPage() {
                             };
                         }
                         productsToUpload[row.id].variants.push(variant);
-                    });
+                    };
                     
-                    // --- Process image filenames and get public URLs ---
+                    
                     const productBatch = writeBatch(firestore);
                     for (const productData of Object.values(productsToUpload)) {
                       if (!productData.id) continue;
                       
                       const imagePromises = (productData.images || []).map(async (image) => {
-                          const filename = image.url; // The filename is stored in the url property initially
+                          const filename = image.url;
                           if (!filename) return null;
                           const path = `product-uploads/${filename.trim()}`;
                           try {
@@ -221,11 +229,10 @@ export default function AdminProductsPage() {
                               return { url, path } as ProductImage;
                           } catch (error) {
                               console.warn(`Could not find image "${filename}" in Firebase Storage at path "${path}". Skipping.`);
-                              return null; // Return null for failed lookups
+                              return null; 
                           }
                       });
                       
-                      // Wait for all image URLs for the current product to be fetched
                       const resolvedImages = (await Promise.all(imagePromises)).filter((img): img is ProductImage => !!img);
 
                       const finalProductData = { ...productData, images: resolvedImages };
@@ -234,7 +241,6 @@ export default function AdminProductsPage() {
                     }
 
 
-                    // Create batch write for products
                     await productBatch.commit();
                     toast({
                         title: 'Upload Complete!',
@@ -263,6 +269,48 @@ export default function AdminProductsPage() {
         }
     };
     
+    const handlePatchSlugs = async () => {
+        if (!firestore) return;
+        toast({ title: "Starting Patch", description: "Scanning products for missing slugs..." });
+
+        const productsQuery = query(collection(firestore, 'products'));
+        const querySnapshot = await getDocs(productsQuery);
+        
+        const batch = writeBatch(firestore);
+        let updatedCount = 0;
+
+        querySnapshot.forEach(docSnap => {
+            const product = docSnap.data() as Product;
+            const docId = docSnap.id;
+            
+            // Check if slug is missing or doesn't follow the new pattern
+            const expectedSlugSuffix = `-${docId}`;
+            if (!product.slug || !product.slug.endsWith(expectedSlugSuffix)) {
+                let newSlug = slugify(product.name || '');
+                if (!newSlug) { // Fallback if name is also missing
+                    newSlug = `product-${docId}`;
+                } else {
+                    newSlug = `${newSlug}-${docId}`;
+                }
+                
+                const productRef = doc(firestore, 'products', docId);
+                batch.update(productRef, { slug: newSlug });
+                updatedCount++;
+            }
+        });
+
+        if (updatedCount > 0) {
+            try {
+                await batch.commit();
+                toast({ title: "Patch Complete", description: `${updatedCount} products were updated with new slugs.` });
+            } catch (error: any) {
+                toast({ variant: "destructive", title: "Patch Failed", description: error.message });
+            }
+        } else {
+            toast({ title: "All Good!", description: "No products needed to be patched." });
+        }
+    };
+
     const handleDeleteAllProducts = async () => {
         if (!firestore || !storage || !productsCollection) return;
     
@@ -337,6 +385,10 @@ export default function AdminProductsPage() {
                       </Link>
                     </Button>
                     <Button onClick={handleUploadProducts} variant="outline">Upload Seed</Button>
+                    <Button onClick={handlePatchSlugs} variant="outline">
+                      <Wrench className="mr-2 h-4 w-4" />
+                      Patch Slugs
+                    </Button>
                     <Button asChild>
                         <Link href="/admin/products/new">
                             <PlusCircle className="mr-2 h-4 w-4" />
@@ -450,3 +502,5 @@ export default function AdminProductsPage() {
         </div>
     )
 }
+
+    
