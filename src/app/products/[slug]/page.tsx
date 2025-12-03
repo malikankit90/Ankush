@@ -228,8 +228,8 @@ export default function ProductDetailPage() {
         <div>
           <h1 className="text-3xl lg:text-4xl font-bold">{productData.name}</h1>
           <div className="flex items-center gap-2 mt-2">
-            <StarsRating rating={productData.rating} />
-            <span className="text-sm text-muted-foreground">{productData.rating.toFixed(1)} ({productData.reviewCount} reviews)</span>
+            <StarsRating rating={productData.rating || 0} />
+            <span className="text-sm text-muted-foreground">{((productData.rating || 0)).toFixed(1)} ({productData.reviewCount || 0} reviews)</span>
           </div>
           <p className="text-3xl font-bold mt-4">
               {selectedVariant ? formatCurrency(selectedVariant.price) : getPriceRange(productData.variants)}
