@@ -308,6 +308,10 @@ export default function AdminProductsPage() {
         }
     };
 
+    const isValidImageUrl = (url: any): url is string => {
+        return typeof url === 'string' && (url.startsWith('http') || url.startsWith('/'));
+    };
+
     return (
         <div className="space-y-6">
             <div className="flex flex-col sm:flex-row justify-between items-start gap-4">
@@ -398,7 +402,7 @@ export default function AdminProductsPage() {
                                         <TableRow key={product.id}>
                                             <TableCell>
                                                 <div className="relative h-12 w-12 rounded-md overflow-hidden bg-muted">
-                                                    {image && image.url && <Image src={image.url} alt={product.name} fill className="object-cover" />}
+                                                    {image && isValidImageUrl(image.url) && <Image src={image.url} alt={product.name} fill className="object-cover" />}
                                                 </div>
                                             </TableCell>
                                             <TableCell className="font-medium flex items-center gap-2">
