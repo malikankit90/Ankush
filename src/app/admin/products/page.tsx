@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { useRef, useState } from 'react';
@@ -183,6 +184,9 @@ export default function AdminProductsPage() {
                         };
 
                         if (!productsToUpload[row.id]) {
+                             const imageFilenames: string[] = row.images ? row.images.split('|') : [];
+                             const imageObjects: Partial<ProductImage>[] = imageFilenames.map(name => ({ url: name, path: name }));
+
                             productsToUpload[row.id] = {
                                 id: row.id,
                                 slug: row.slug,
@@ -194,7 +198,7 @@ export default function AdminProductsPage() {
                                 rating: Number(row.rating) || 0,
                                 reviewCount: Number(row.reviewCount) || 0,
                                 isFeatured: row.isFeatured ? row.isFeatured.toLowerCase() === 'true' : false,
-                                images: row.images ? row.images.split('|') : [],
+                                images: imageObjects as ProductImage[],
                                 variants: [],
                             };
                         }
@@ -204,11 +208,11 @@ export default function AdminProductsPage() {
                     // --- Process image filenames and get public URLs ---
                     const productBatch = writeBatch(firestore);
                     for (const productData of Object.values(productsToUpload)) {
-                      const imageFilenames = productData.images as unknown as string[];
                       const imageObjects: ProductImage[] = [];
 
-                      if (imageFilenames && imageFilenames.length > 0) {
-                          for (const filename of imageFilenames) {
+                      if (productData.images && productData.images.length > 0) {
+                          for (const image of productData.images) {
+                              const filename = image.url; // The filename is stored in the url property initially
                               if (!filename) continue;
                               const path = `product-uploads/${filename.trim()}`;
                               try {
