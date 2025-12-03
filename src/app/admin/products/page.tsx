@@ -187,6 +187,7 @@ export default function AdminProductsPage() {
                              const imageFilenames: string[] = row.images ? row.images.split('|') : [];
                              const imageObjects: Partial<ProductImage>[] = imageFilenames.map(name => ({ url: name, path: name }));
 
+
                             productsToUpload[row.id] = {
                                 id: row.id,
                                 slug: row.slug,
@@ -208,27 +209,27 @@ export default function AdminProductsPage() {
                     // --- Process image filenames and get public URLs ---
                     const productBatch = writeBatch(firestore);
                     for (const productData of Object.values(productsToUpload)) {
-                      const imageObjects: ProductImage[] = [];
-
-                      if (productData.images && productData.images.length > 0) {
-                          for (const image of productData.images) {
-                              const filename = image.url; // The filename is stored in the url property initially
-                              if (!filename) continue;
-                              const path = `product-uploads/${filename.trim()}`;
-                              try {
-                                  const imageRef = storageRef(storage, path);
-                                  const url = await getDownloadURL(imageRef);
-                                  imageObjects.push({ url, path });
-                              } catch (error) {
-                                  console.warn(`Could not find image "${filename}" in Firebase Storage at path "${path}". Skipping.`);
-                                  // Optionally add a placeholder
-                                  // imageObjects.push({ url: 'https://placehold.co/800x600', path: '' });
-                              }
-                          }
-                      }
+                      if (!productData.id) continue;
                       
-                      const productWithImageObjects = { ...productData, images: imageObjects };
-                      const productRef = doc(firestore, 'products', productData.id!);
+                      const imagePromises = (productData.images || []).map(async (image) => {
+                          const filename = image.url; // The filename is stored in the url property initially
+                          if (!filename) return null;
+                          const path = `product-uploads/${filename.trim()}`;
+                          try {
+                              const imageRef = storageRef(storage, path);
+                              const url = await getDownloadURL(imageRef);
+                              return { url, path } as ProductImage;
+                          } catch (error) {
+                              console.warn(`Could not find image "${filename}" in Firebase Storage at path "${path}". Skipping.`);
+                              return null; // Return null for failed lookups
+                          }
+                      });
+                      
+                      // Wait for all image URLs for the current product to be fetched
+                      const resolvedImages = (await Promise.all(imagePromises)).filter((img): img is ProductImage => !!img);
+
+                      const productWithImageObjects = { ...productData, images: resolvedImages };
+                      const productRef = doc(firestore, 'products', productData.id);
                       productBatch.set(productRef, productWithImageObjects);
                     }
 
