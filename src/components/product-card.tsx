@@ -110,6 +110,11 @@ export function ProductCard({ product }: ProductCardProps) {
     return Array.from(new Set(ageGroups as string[]));
   }, [variants]);
 
+  // Defensive check for a valid image URL
+  const isValidImageUrl = (url: any): url is string => {
+    return typeof url === 'string' && (url.startsWith('http') || url.startsWith('/'));
+  };
+
   return (
     <>
     <Card className="group overflow-hidden transition-all duration-300 hover:shadow-xl hover:-translate-y-1 relative">
@@ -135,7 +140,7 @@ export function ProductCard({ product }: ProductCardProps) {
       <CardContent className="p-0">
         <Link href={`/products/${product.slug}`}>
           <div className="relative aspect-[4/3] w-full overflow-hidden bg-muted">
-            {image?.url && (
+            {isValidImageUrl(image?.url) && (
               <Image
                 src={image.url}
                 alt={product.name}
