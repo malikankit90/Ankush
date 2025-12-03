@@ -15,7 +15,7 @@ import { Check, Shield, Truck, XCircle } from 'lucide-react';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { ProductCard } from '@/components/product-card';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
-import { Dialog, DialogContent, DialogTrigger } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { useCollection } from 'react-firebase-hooks/firestore';
 import { collection, query, where } from 'firebase/firestore';
 import { useFirestore } from '@/firebase';
@@ -29,6 +29,7 @@ import {
   CarouselNext,
   CarouselPrevious,
 } from "@/components/ui/carousel"
+import { VisuallyHidden } from '@radix-ui/react-visually-hidden';
 
 
 function getPriceRange(variants: Product['variants']) {
@@ -185,6 +186,9 @@ export default function ProductDetailPage() {
               </div>
             </DialogTrigger>
             <DialogContent className="max-w-3xl h-auto p-0">
+               <VisuallyHidden>
+                <DialogTitle>Enlarged product image: {productData.name}</DialogTitle>
+               </VisuallyHidden>
                {activeImage?.url && <Image src={activeImage.url} alt={productData.name} width={1200} height={1200} className="object-contain rounded-lg" />}
             </DialogContent>
           </Dialog>
