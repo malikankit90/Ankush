@@ -17,7 +17,7 @@ import { formatCurrency, slugify } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import Link from 'next/link';
-import { PlusCircle, Star, Upload, Download, Trash2, Wrench } from 'lucide-react';
+import { PlusCircle, Star, Upload, Download, Trash2 } from 'lucide-react';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import Papa from 'papaparse';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
@@ -329,62 +329,6 @@ export default function AdminProductsPage() {
         }
     };
     
-    const handlePatchData = async () => {
-        if (!firestore) return;
-        toast({ title: "Starting Data Patch", description: "Scanning products for missing fields..." });
-
-        const productsQuery = query(collection(firestore, 'products'));
-        const querySnapshot = await getDocs(productsQuery);
-        
-        const batch = writeBatch(firestore);
-        let updatedCount = 0;
-
-        querySnapshot.forEach(docSnap => {
-            const product = docSnap.data() as Product;
-            const docId = docSnap.id;
-            let needsUpdate = false;
-            const updatePayload: Partial<Product> = {};
-
-            // 1. Check and patch slug
-            const expectedSlugSuffix = `-${docId}`;
-            if (!product.slug || !product.slug.endsWith(expectedSlugSuffix)) {
-                let newSlug = slugify(product.name || '');
-                newSlug = newSlug ? `${newSlug}-${docId}` : `product-${docId}`;
-                updatePayload.slug = newSlug;
-                needsUpdate = true;
-            }
-
-            // 2. Check and patch rating
-            if (product.rating === undefined || product.rating === null || isNaN(product.rating)) {
-                updatePayload.rating = 0;
-                needsUpdate = true;
-            }
-
-            // 3. Check and patch reviewCount
-            if (product.reviewCount === undefined || product.reviewCount === null || isNaN(product.reviewCount)) {
-                updatePayload.reviewCount = 0;
-                needsUpdate = true;
-            }
-
-            if (needsUpdate) {
-                const productRef = doc(firestore, 'products', docId);
-                batch.update(productRef, updatePayload);
-                updatedCount++;
-            }
-        });
-
-        if (updatedCount > 0) {
-            try {
-                await batch.commit();
-                toast({ title: "Patch Complete", description: `${updatedCount} products were updated.` });
-                fetchProducts(currentPage, 'stay');
-            } catch (error: any) {
-                toast({ variant: "destructive", title: "Patch Failed", description: error.message });
-            }
-        } else {
-            toast({ title: "All Good!", description: "No products needed patching." });
-        }
-    };
 
     const handleDeleteAllProducts = async () => {
         if (!firestore || !storage) return;
@@ -461,10 +405,6 @@ export default function AdminProductsPage() {
                       </Link>
                     </Button>
                     <Button onClick={handleUploadProducts} variant="outline">Upload Seed</Button>
-                    <Button onClick={handlePatchData} variant="outline">
-                      <Wrench className="mr-2 h-4 w-4" />
-                      Patch Data
-                    </Button>
                     <Button asChild>
                         <Link href="/admin/products/new">
                             <PlusCircle className="mr-2 h-4 w-4" />

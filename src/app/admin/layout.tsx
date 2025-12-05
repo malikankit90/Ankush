@@ -2,7 +2,7 @@
 'use client';
 
 import { useUser } from '@/firebase';
-import { ShieldAlert, LoaderCircle, Baby, LayoutDashboard, Package, Menu, Users, Tags, ShoppingBasket, Undo2 } from 'lucide-react';
+import { ShieldAlert, LoaderCircle, Baby, LayoutDashboard, Package, Menu, Users, Tags, ShoppingBasket, Undo2, FlaskConical } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { SidebarProvider, Sidebar, SidebarContent, SidebarHeader, SidebarMenu, SidebarMenuItem, SidebarMenuButton } from '@/components/ui/sidebar';
@@ -81,6 +81,14 @@ function AdminMobileSidebar() {
                                     </Link>
                                 </SidebarMenuButton>
                             </SidebarMenuItem>
+                             <SidebarMenuItem>
+                                <SidebarMenuButton asChild isActive={pathname.startsWith('/admin/developer')}>
+                                    <Link href="/admin/developer">
+                                        <FlaskConical />
+                                        <span>Developer</span>
+                                    </Link>
+                                </SidebarMenuButton>
+                            </SidebarMenuItem>
                         </SidebarMenu>
                     </SidebarContent>
                   </Sidebar>
@@ -155,6 +163,14 @@ function AdminDesktopSidebar() {
                                 <Link href="/admin/users">
                                     <Users />
                                     <span>Users</span>
+                                </Link>
+                            </SidebarMenuButton>
+                        </SidebarMenuItem>
+                         <SidebarMenuItem>
+                            <SidebarMenuButton asChild isActive={pathname.startsWith('/admin/developer')}>
+                                <Link href="/admin/developer">
+                                    <FlaskConical />
+                                    <span>Developer</span>
                                 </Link>
                             </SidebarMenuButton>
                         </SidebarMenuItem>
