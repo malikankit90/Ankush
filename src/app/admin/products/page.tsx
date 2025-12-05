@@ -22,6 +22,7 @@ import { PlusCircle, Star, Upload, Download, Trash2, Wrench } from 'lucide-react
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import Papa from 'papaparse';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
+import { productSchema } from '@/lib/schemas';
 
 function ProductTableSkeleton() {
     return (
@@ -72,9 +73,7 @@ export default function AdminProductsPage() {
 
         localProducts.forEach((product) => {
             const productRef = doc(firestore, 'products', product.id);
-            // @ts-ignore
-            const { price, stock, ...rest } = product;
-            batch.set(productRef, rest);
+            batch.set(productRef, product);
         });
 
         try {
@@ -157,25 +156,16 @@ export default function AdminProductsPage() {
                     }
 
                     // --- Group rows and prepare product data ---
-                    const productsToUpload: { [id: string]: Product } = {};
+                    const productsToUpload: { [id: string]: Partial<Product> } = {};
 
-                    for (const [index, row] of rows.entries()) {
-                         if (!row.id || !row.name || !row.price || !row.stock || !row.sku) {
-                            toast({
-                                variant: 'destructive',
-                                title: `Validation Error on Row ${index + 2}`,
-                                description: `Row is missing required fields: id, name, price, stock, or sku.`,
-                            });
-                            return; // Stop processing
-                        }
-
-                        const variant: ProductVariant = {
+                    for (const row of rows) {
+                        const variant: Partial<ProductVariant> = {
                             sku: row.sku,
                             price: parseFloat(row.price),
                             stock: parseInt(row.stock, 10),
                             color: row.color || undefined,
                             size: row.size || undefined,
-                            ageGroup: row.ageGroup || 'Toddler (1-3y)',
+                            ageGroup: row.ageGroup || undefined,
                         };
 
                         if (!productsToUpload[row.id]) {
@@ -185,15 +175,14 @@ export default function AdminProductsPage() {
                              let finalSlug = row.slug ? slugify(row.slug) : slugify(row.name);
                              finalSlug = `${finalSlug}-${row.id}`;
 
-
                             productsToUpload[row.id] = {
                                 id: row.id,
                                 slug: finalSlug,
                                 name: row.name,
                                 description: row.description || '',
                                 features: row.features ? row.features.split('|') : [],
-                                category: row.category || 'Uncategorized',
-                                brand: row.brand || 'Unbranded',
+                                category: row.category,
+                                brand: row.brand,
                                 rating: Number(row.rating) || 0,
                                 reviewCount: Number(row.reviewCount) || 0,
                                 isFeatured: row.isFeatured ? row.isFeatured.toLowerCase() === 'true' : false,
@@ -201,15 +190,28 @@ export default function AdminProductsPage() {
                                 variants: [],
                             };
                         }
-                        productsToUpload[row.id].variants.push(variant);
+                        productsToUpload[row.id].variants!.push(variant as ProductVariant);
                     };
                     
                     
                     const productBatch = writeBatch(firestore);
-                    for (const productData of Object.values(productsToUpload)) {
-                      if (!productData.id) continue;
+                    for (const [id, productData] of Object.entries(productsToUpload)) {
                       
-                      const imagePromises = (productData.images || []).map(async (image) => {
+                      const validation = productSchema.safeParse(productData);
+                      if (!validation.success) {
+                          const errorMessages = validation.error.issues.map(issue => `${issue.path.join('.')}: ${issue.message}`).join('; ');
+                          toast({
+                              variant: 'destructive',
+                              title: `Validation Error for Product ID ${id}`,
+                              description: errorMessages,
+                              duration: 8000,
+                          });
+                          continue; // Skip this product
+                      }
+
+                      const validProductData = validation.data;
+                      
+                      const imagePromises = (validProductData.images || []).map(async (image) => {
                           const filename = image.url;
                           if (!filename) return null;
                           const path = `product-uploads/${filename.trim()}`;
@@ -225,8 +227,8 @@ export default function AdminProductsPage() {
                       
                       const resolvedImages = (await Promise.all(imagePromises)).filter((img): img is ProductImage => !!img);
 
-                      const finalProductData = { ...productData, images: resolvedImages };
-                      const productRef = doc(firestore, 'products', productData.id);
+                      const finalProductData = { ...validProductData, images: resolvedImages };
+                      const productRef = doc(firestore, 'products', id);
                       productBatch.set(productRef, finalProductData);
                     }
 

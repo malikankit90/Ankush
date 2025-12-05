@@ -49,6 +49,7 @@ import {
 } from '@/components/ui/dialog';
 import { adjustStock, createShiprocketOrder } from '@/app/checkout/actions';
 import { v4 as uuidv4 } from 'uuid';
+import { orderSchema } from '@/lib/schemas';
 
 const addressFormSchema = z.object({
   name: z.string().min(2, 'Name is too short'),
@@ -66,6 +67,52 @@ const checkoutFormSchema = z.object({
 
 type AddressFormValues = z.infer<typeof addressFormSchema>;
 
+function buildOrderObject(
+    user: any,
+    cartItems: any[],
+    cartTotal: number,
+    selectedAddress: Address,
+    paymentMethod: 'card' | 'paypal' | 'cod',
+    idempotencyKey: string
+): Omit<Order, 'id'> {
+    const orderItems: OrderItem[] = cartItems.map((item) => {
+        const lineItemTotal = item.price * item.quantity;
+        return {
+            id: item.id,
+            name: item.name,
+            sku: item.sku,
+            variant: [item.color, item.ageGroup].filter(Boolean).join(' / '),
+            quantity: item.quantity,
+            price: item.price,
+            image: item.image?.url,
+            subtotal: lineItemTotal,
+            tax: 0,
+            discount: 0,
+            total: lineItemTotal,
+        };
+    });
+
+    const { id, isDefault, ...shippingAddressForOrder } = selectedAddress;
+
+    return {
+        userId: user.uid,
+        idempotencyKey,
+        createdAt: serverTimestamp(),
+        items: orderItems,
+        subtotal: cartTotal,
+        total: cartTotal,
+        status: 'Processing',
+        paymentStatus: paymentMethod === 'cod' ? 'Pending' : 'Paid',
+        fulfillmentStatus: 'Unfulfilled',
+        shippingAddress: {
+            ...shippingAddressForOrder,
+            address: shippingAddressForOrder.street,
+        },
+        paymentMethod,
+    };
+}
+
+
 export default function CheckoutPage() {
   const { cartItems, cartTotal, clearCart } = useCart();
   const { user, loading: userLoading } = useUser();
@@ -79,7 +126,6 @@ export default function CheckoutPage() {
   const [idempotencyKey, setIdempotencyKey] = useState('');
 
   useEffect(() => {
-    // Generate a unique key when the component mounts
     setIdempotencyKey(uuidv4());
   }, []);
 
@@ -115,7 +161,6 @@ export default function CheckoutPage() {
     const newAddress: Address = {
       id: Date.now().toString(),
       ...values,
-      // If it's the first address, make it default
       isDefault: !user.shippingAddresses || user.shippingAddresses.length === 0,
     };
 
@@ -160,80 +205,46 @@ export default function CheckoutPage() {
         return;
     }
     
-    // Create a new order document reference with a unique ID
+    const orderData = buildOrderObject(user, cartItems, cartTotal, selectedAddress, paymentMethod, idempotencyKey);
+    const validation = orderSchema.safeParse(orderData);
+
+    if (!validation.success) {
+      console.error("Order validation failed", validation.error.issues);
+      toast({
+          variant: 'destructive',
+          title: 'Order data invalid',
+          description: validation.error.issues.map(i => i.message).join(', '),
+      });
+      setIdempotencyKey(uuidv4()); // Reset idempotency key for retry
+      return;
+    }
+
+    const validatedOrderData = validation.data;
     const newOrderRef = doc(collection(firestore, `users/${user.uid}/orders`));
 
-    const orderItems: OrderItem[] = cartItems.map((item) => {
-      const lineItemTotal = item.price * item.quantity;
-      return {
-        id: item.id,
-        name: item.name,
-        sku: item.sku,
-        variant: [item.color, item.ageGroup].filter(Boolean).join(' / '),
-        quantity: item.quantity,
-        price: item.price,
-        image: item.image?.url,
-        subtotal: lineItemTotal,
-        tax: 0, // Assuming no tax for now
-        discount: 0, // Assuming no discount for now
-        total: lineItemTotal,
-      };
-    });
-
-    // The address in the order should not have `id` or `isDefault`
-    const { id, isDefault, ...shippingAddressForOrder } = selectedAddress;
-
-    const orderData: Omit<Order, 'id'> = {
-      userId: user.uid,
-      idempotencyKey,
-      createdAt: serverTimestamp(),
-      items: orderItems,
-      subtotal: cartTotal,
-      total: cartTotal, // Assuming no shipping, taxes, etc. for now
-      status: 'Processing' as const,
-      paymentStatus: 'Paid' as const, // Assuming payment is successful for now
-      fulfillmentStatus: 'Unfulfilled' as const,
-      shippingAddress: {
-        ...shippingAddressForOrder,
-        address: shippingAddressForOrder.street, // Map `street` to `address` for order schema
-      },
-      paymentMethod: paymentMethod,
-    };
-
     try {
-       // Step 1: Set the initial order data in Firestore.
-      // We do this first to get a stable order ID.
-      await setDoc(newOrderRef, orderData);
+      await setDoc(newOrderRef, validatedOrderData);
       
-      const fullOrderData = { id: newOrderRef.id, ...orderData };
+      const fullOrderData = { id: newOrderRef.id, ...validatedOrderData } as Order;
 
-      // Step 2: Adjust stock using the server-side function
-      const stockAdjustments = cartItems.map(item => {
-        const variantSku = item.sku; 
-        if (!variantSku) {
-          throw new Error(`Product ${item.name} has no variants.`);
-        }
-        return {
+      const stockAdjustments = cartItems.map(item => ({
           productId: item.productId,
-          variantSku: variantSku,
-          quantity: -item.quantity, // Decrement stock
-        };
-      });
+          variantSku: item.sku,
+          quantity: -item.quantity,
+      }));
       await adjustStock(stockAdjustments);
 
-      // Step 3: Create order in Shiprocket
-      const shiprocketResponse = await createShiprocketOrder(fullOrderData as Order, user);
-      
-      // Step 4: Update the order with Shiprocket details
-      if (shiprocketResponse && shiprocketResponse.payload) {
-        await updateDoc(newOrderRef, {
-            trackingNumber: shiprocketResponse.payload.awb_code,
-            fulfillmentStatus: 'Packed', // Update status
-        });
+      // Don't create shiprocket order for COD for now
+      if (paymentMethod !== 'cod') {
+          const shiprocketResponse = await createShiprocketOrder(fullOrderData, user);
+          if (shiprocketResponse && shiprocketResponse.payload) {
+              await updateDoc(newOrderRef, {
+                  trackingNumber: shiprocketResponse.payload.awb_code,
+                  fulfillmentStatus: 'Packed',
+              });
+          }
       }
 
-
-      // Step 5: Clear cart and show success message
       clearCart();
       toast({
         title: 'Order Placed!',
@@ -243,22 +254,15 @@ export default function CheckoutPage() {
 
     } catch (error: any) {
       console.error('Error placing order:', error);
-
-      // Re-enable the form by generating a new idempotency key for the next attempt
       setIdempotencyKey(uuidv4());
 
-      // Handle specific stock error
-      if (error.message.includes('Not enough stock')) {
+      if (error.message.includes('Not enough stock') || error.message.includes('Shiprocket')) {
         toast({
           variant: 'destructive',
-          title: 'Out of Stock',
-          description: "One of the items in your cart is no longer available. Please review your cart and try again.",
+          title: 'Order Failed',
+          description: error.message,
         });
-        return;
-      }
-
-      // Handle permission errors for creating the order
-      if (error instanceof FirestorePermissionError) {
+      } else if (error instanceof FirestorePermissionError) {
         errorEmitter.emit('permission-error', error);
       } else {
          toast({

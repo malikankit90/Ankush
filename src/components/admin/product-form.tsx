@@ -1,3 +1,4 @@
+
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -36,35 +37,11 @@ import { Progress } from '@/components/ui/progress';
 import { Switch } from '@/components/ui/switch';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../ui/table';
 import { slugify } from '@/lib/utils';
+import { productSchema as baseProductSchema } from '@/lib/schemas';
 
-const variantSchema = z.object({
-  sku: z.string().min(1, 'SKU is required.'),
-  color: z.string().optional(),
-  size: z.string().optional(),
-  price: z.coerce.number().positive('Price must be a positive number.'),
-  stock: z.coerce.number().int().min(0, 'Stock cannot be negative.'),
-  ageGroup: z.string().min(1, 'Age group is required.'),
-});
-
-const imageSchema = z.object({
-  id: z.string().optional(),
-  url: z.string().url(),
-  path: z.string().optional(),
-});
-
-const formSchema = z.object({
-  name: z.string().min(2, 'Name must be at least 2 characters.'),
-  slug: z.string().min(2, 'Slug must be at least 2 characters.'),
-  description: z.string().min(10, 'Description must be at least 10 characters.'),
-  category: z.string().min(1, 'Category is required.'),
-  brand: z.string().min(1, 'Brand is required.'),
-  features: z.array(z.string()).min(1, 'At least one feature is required.'),
-  images: z.array(imageSchema).min(1, 'At least one image is required.'),
-  isFeatured: z.boolean().optional(),
-  variants: z.array(variantSchema).min(1, 'At least one product variant is required.'),
-});
-
-type ProductFormValues = z.infer<typeof formSchema>;
+// Create a schema for the form that excludes the 'id' field for creation
+const productFormSchema = baseProductSchema.omit({ id: true });
+type ProductFormValues = z.infer<typeof productFormSchema>;
 
 interface ProductFormProps {
   product?: Product;
@@ -91,10 +68,12 @@ export function ProductForm({ product }: ProductFormProps) {
   const ageGroups = ageGroupsCollection?.docs.map(doc => ({ id: doc.id, ...doc.data() })) || [];
 
   const form = useForm<ProductFormValues>({
-    resolver: zodResolver(formSchema),
+    resolver: zodResolver(productFormSchema),
     defaultValues: product
       ? {
           ...product,
+          rating: product.rating ?? 0,
+          reviewCount: product.reviewCount ?? 0,
           features: product.features || [],
           images: product.images || [],
           isFeatured: product.isFeatured ?? false,
@@ -124,15 +103,14 @@ export function ProductForm({ product }: ProductFormProps) {
   });
   
   useEffect(() => {
-    if (!isEditMode) {
       const subscription = form.watch((value, { name }) => {
-        if (name === 'name') {
-          form.setValue('slug', `${slugify(value.name)}-${product?.id || ''}`);
+        if (name === 'name' && !isEditMode) {
+          form.setValue('slug', slugify(value.name || ''));
         }
       });
       return () => subscription.unsubscribe();
-    }
-  }, [form, isEditMode, product?.id]);
+  }, [form, isEditMode]);
+
 
   useEffect(() => {
     // ComponentWillUnmount cleanup
@@ -253,20 +231,27 @@ export function ProductForm({ product }: ProductFormProps) {
     try {
       if (isEditMode && product) {
         const productRef = doc(firestore, 'products', product.id);
-        await updateDoc(productRef, {
-            ...values,
-            updatedAt: serverTimestamp(),
-        });
+        const dataToUpdate = { ...values, updatedAt: serverTimestamp() };
+        
+        // Ensure you don't send `id` inside the update payload
+        const { ...updatePayload } = dataToUpdate;
+
+        await updateDoc(productRef, updatePayload);
+
         toast({ title: 'Product Updated', description: `${values.name} has been updated.` });
         router.push('/admin/products');
         router.refresh();
       } else {
-        const nonImagePayload = { ...values, images: [], createdAt: serverTimestamp() };
-        const docRef = await addDoc(collection(firestore, 'products'), nonImagePayload);
+        const docRef = await addDoc(collection(firestore, 'products'), {
+             ...values,
+             images: [], // Start with empty images
+             createdAt: serverTimestamp() 
+        });
 
         const finalImages = await uploadStagedFiles(docRef.id, values.images);
+        const finalSlug = `${values.slug}-${docRef.id}`;
         
-        await updateDoc(docRef, { ...values, slug: `${values.slug}-${docRef.id}`, images: finalImages });
+        await updateDoc(docRef, { images: finalImages, slug: finalSlug });
 
         toast({ title: 'Product Created', description: `${values.name} has been created.` });
         router.push('/admin/products');
@@ -344,9 +329,9 @@ export function ProductForm({ product }: ProductFormProps) {
                     <FormItem>
                       <FormLabel>Slug</FormLabel>
                       <FormControl>
-                        <Input {...field} />
+                        <Input {...field} disabled={isEditMode} />
                       </FormControl>
-                       <FormDescription>This is the URL-friendly version of the name.</FormDescription>
+                       <FormDescription>This is the URL-friendly version of the name. It's auto-generated.</FormDescription>
                       <FormMessage />
                     </FormItem>
                   )}
