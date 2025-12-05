@@ -221,7 +221,7 @@ export default function AdminLayout({
                  <h1 className="font-semibold text-lg capitalize">{pathname.split('/').pop()?.replace('-', ' ') || 'Dashboard'}</h1>
             </header>
             <main>
-                 <div className="p-6 mx-auto w-full max-w-7xl">
+                 <div className="p-6 w-full max-w-7xl">
                     {children}
                 </div>
             </main>
