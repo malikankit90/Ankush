@@ -2,7 +2,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { collectionGroup, query, orderBy, onSnapshot, doc, updateDoc, getDocs, collection } from 'firebase/firestore';
+import { collectionGroup, query, orderBy, onSnapshot, getDocs, collection } from 'firebase/firestore';
 import { useFirestore } from '@/firebase';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -13,79 +13,7 @@ import { formatCurrency } from '@/lib/utils';
 import type { Order, User, OrderStatus } from '@/lib/types';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
-import { Button } from '@/components/ui/button';
-import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
-import * as z from 'zod';
-import { Form, FormControl, FormField } from '@/components/ui/form';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { useToast } from '@/hooks/use-toast';
-
-const orderStatusSchema = z.object({
-  status: z.enum(['Confirmed', 'Processing', 'Shipped', 'In-Transit', 'Delivered', 'Cancelled']),
-});
-
-type OrderStatusFormValues = z.infer<typeof orderStatusSchema>;
-
-function OrderStatusForm({ order }: { order: Order }) {
-  const { toast } = useToast();
-  const firestore = useFirestore();
-
-  const form = useForm<OrderStatusFormValues>({
-    resolver: zodResolver(orderStatusSchema),
-    defaultValues: {
-      status: order.status,
-    },
-  });
-
-  const onSubmit = async (values: OrderStatusFormValues) => {
-    if (!firestore || !order.userId) return;
-    const orderRef = doc(firestore, `users/${order.userId}/orders`, order.id);
-    try {
-      await updateDoc(orderRef, { status: values.status });
-      toast({ title: "Order status updated!" });
-    } catch (e) {
-      console.error("Failed to update order status:", e);
-      const permissionError = new FirestorePermissionError({
-        path: orderRef.path,
-        operation: 'update',
-        requestResourceData: values,
-      });
-      errorEmitter.emit('permission-error', permissionError);
-    }
-  };
-  
-  const orderStatuses: OrderStatus[] = ['Confirmed', 'Processing', 'Packed', 'Shipped', 'In-Transit', 'Delivered', 'Cancelled'];
-
-
-  return (
-    <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="flex items-center gap-2">
-         <FormField
-            control={form.control}
-            name="status"
-            render={({ field }) => (
-                <Select onValueChange={(value) => {
-                    field.onChange(value);
-                    form.handleSubmit(onSubmit)();
-                }} defaultValue={field.value}>
-                  <FormControl>
-                    <SelectTrigger className="w-[150px]">
-                      <SelectValue placeholder="Select status" />
-                    </SelectTrigger>
-                  </FormControl>
-                  <SelectContent>
-                    {orderStatuses.map(status => (
-                       <SelectItem key={status} value={status}>{status}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-            )}
-          />
-      </form>
-    </Form>
-  )
-}
+import { OrderStatusForm } from '@/components/admin/order-status-form';
 
 function OrderTableSkeleton() {
     return Array.from({ length: 10 }).map((_, i) => (
@@ -203,7 +131,7 @@ export default function AdminOrdersPage() {
                                             </Badge>
                                         </TableCell>
                                         <TableCell>
-                                            {order.userId && <OrderStatusForm order={order} />}
+                                            {order.userId && <OrderStatusForm order={order} userId={order.userId} />}
                                         </TableCell>
                                         <TableCell className="text-right">
                                             {formatCurrency(order.total)}

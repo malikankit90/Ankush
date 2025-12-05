@@ -12,3 +12,12 @@ export function formatCurrency(amount: number) {
   }).format(amount);
   return `Rs. ${formattedAmount}`;
 }
+
+export function slugify(str: string = '') {
+  return str
+    .toLowerCase()
+    .trim()
+    .replace(/[^\w\s-]/g, '') // remove non-word [a-z0-9_], non-whitespace, non-hyphen chars
+    .replace(/[\s_-]+/g, '-') // swap any length of whitespace, underscore, hyphen characters with a single -
+    .replace(/^-+|-+$/g, ''); // remove leading, trailing -
+}

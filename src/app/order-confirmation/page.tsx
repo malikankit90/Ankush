@@ -27,20 +27,18 @@ function OrderConfirmationContent() {
             We've received your order and will start processing it right away. An email confirmation has been sent to you.
           </p>
           {orderId ? (
-            <p className="font-semibold">
-              Your Order ID: {orderId}
+            <p className="font-semibold text-lg">
+              Order ID: <span className="font-mono text-base bg-muted px-2 py-1 rounded-md">{orderId}</span>
             </p>
           ) : (
-             <Skeleton className="h-6 w-48 mx-auto" />
+             <div className="flex justify-center">
+                <Skeleton className="h-8 w-60" />
+             </div>
           )}
           <div className="flex gap-4 justify-center pt-4">
-            {orderId ? (
-              <Button asChild>
-                <Link href={`/orders/${orderId}`}>Track Your Order</Link>
-              </Button>
-            ) : (
-              <Button disabled><Skeleton className="h-4 w-24" /></Button>
-            )}
+            <Button asChild disabled={!orderId}>
+              <Link href={orderId ? `/orders/${orderId}` : '#'}>Track Your Order</Link>
+            </Button>
             <Button variant="outline" asChild>
               <Link href="/products">Continue Shopping</Link>
             </Button>
@@ -53,7 +51,7 @@ function OrderConfirmationContent() {
 
 export default function OrderConfirmationPage() {
   return (
-    <Suspense fallback={<div>Loading...</div>}>
+    <Suspense fallback={<OrderConfirmationContent />}>
       <OrderConfirmationContent />
     </Suspense>
   )

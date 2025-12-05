@@ -26,6 +26,7 @@ import { formatCurrency } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import Link from "next/link";
 import { Separator } from "@/components/ui/separator";
+import { OrderStatusForm } from "@/components/admin/order-status-form";
 
 const userFormSchema = z.object({
   displayName: z.string().min(2, "Display name is required."),
@@ -34,12 +35,7 @@ const userFormSchema = z.object({
   role: z.enum(["admin", "customer"]),
 });
 
-const orderStatusSchema = z.object({
-  status: z.enum(['Processing', 'Shipped', 'Delivered', 'Cancelled', 'Partially Returned']),
-});
-
 type UserFormValues = z.infer<typeof userFormSchema>;
-type OrderStatusFormValues = z.infer<typeof orderStatusSchema>;
 
 function UserEditSkeleton() {
     return (
@@ -92,63 +88,6 @@ function UserEditSkeleton() {
         </div>
     );
 }
-
-function OrderStatusForm({ order, userId }: { order: Order, userId: string }) {
-  const { toast } = useToast();
-  const firestore = useFirestore();
-
-  const form = useForm<OrderStatusFormValues>({
-    resolver: zodResolver(orderStatusSchema),
-    defaultValues: {
-      status: order.status,
-    },
-  });
-
-  const onSubmit = async (values: OrderStatusFormValues) => {
-    if (!firestore) return;
-    const orderRef = doc(firestore, `users/${userId}/orders`, order.id);
-    try {
-      await updateDoc(orderRef, { status: values.status });
-      toast({ title: "Order status updated!" });
-    } catch (e) {
-      const permissionError = new FirestorePermissionError({
-        path: orderRef.path,
-        operation: 'update',
-        requestResourceData: values,
-      });
-      errorEmitter.emit('permission-error', permissionError);
-    }
-  };
-
-  return (
-    <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="flex items-center gap-2">
-         <FormField
-            control={form.control}
-            name="status"
-            render={({ field }) => (
-                <Select onValueChange={field.onChange} defaultValue={field.value}>
-                  <FormControl>
-                    <SelectTrigger className="w-[150px]">
-                      <SelectValue placeholder="Select status" />
-                    </SelectTrigger>
-                  </FormControl>
-                  <SelectContent>
-                    <SelectItem value="Processing">Processing</SelectItem>
-                    <SelectItem value="Shipped">Shipped</SelectItem>
-                    <SelectItem value="Delivered">Delivered</SelectItem>
-                    <SelectItem value="Cancelled">Cancelled</SelectItem>
-                    <SelectItem value="Partially Returned">Partially Returned</SelectItem>
-                  </SelectContent>
-                </Select>
-            )}
-          />
-        <Button type="submit" size="sm" disabled={form.formState.isSubmitting}>Save</Button>
-      </form>
-    </Form>
-  )
-}
-
 
 export default function EditUserPage() {
     const params = useParams();
@@ -342,7 +281,7 @@ export default function EditUserPage() {
                                 orders.map(order => (
                                     <TableRow key={order.id}>
                                         <TableCell className="font-medium">
-                                          <Link href={`/orders/${order.id}`} className="hover:underline">
+                                          <Link href={`/admin/orders/${order.id}?userId=${user.uid}`} className="hover:underline">
                                             <span className="truncate">{order.id}</span>
                                           </Link>
                                         </TableCell>

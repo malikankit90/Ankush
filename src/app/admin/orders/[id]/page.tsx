@@ -4,7 +4,7 @@
 import { Suspense, useMemo, useState, useEffect } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { useFirestore, useUser } from '@/firebase';
-import { collectionGroup, query, where, getDocs, doc, updateDoc, collection } from 'firebase/firestore';
+import { collectionGroup, query, where, getDocs, doc, updateDoc, collection, getDoc } from 'firebase/firestore';
 import { useDocument } from 'react-firebase-hooks/firestore';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -83,13 +83,16 @@ function AdminOrderDetailContent() {
             if (!userId || !firestore) return;
             setCustomerLoading(true);
             const userRef = doc(firestore, 'users', userId);
-            const userSnap = await getDocs(query(collection(firestore, 'users'), where('uid', '==', userId)));
-
-            if (!userSnap.empty) {
-                 const customerDoc = userSnap.docs[0];
-                 setCustomer({ uid: customerDoc.id, ...customerDoc.data() } as User);
+            try {
+                const userSnap = await getDoc(userRef);
+                if (userSnap.exists()) {
+                     setCustomer({ uid: userSnap.id, ...userSnap.data() } as User);
+                }
+            } catch (e) {
+                 console.error("Failed to fetch customer", e);
+            } finally {
+                setCustomerLoading(false);
             }
-            setCustomerLoading(false);
         };
         fetchCustomer();
     }, [userId, firestore]);

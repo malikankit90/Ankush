@@ -35,6 +35,7 @@ import { Label } from '@/components/ui/label';
 import { Progress } from '@/components/ui/progress';
 import { Switch } from '@/components/ui/switch';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../ui/table';
+import { slugify } from '@/lib/utils';
 
 const variantSchema = z.object({
   sku: z.string().min(1, 'SKU is required.'),
@@ -67,15 +68,6 @@ type ProductFormValues = z.infer<typeof formSchema>;
 
 interface ProductFormProps {
   product?: Product;
-}
-
-function slugify(str = '') {
-  return str
-    .toLowerCase()
-    .trim()
-    .replace(/\s+/g, '-')
-    .replace(/[^a-z0-9\-]/g, '')
-    .replace(/\-+/g, '-');
 }
 
 export function ProductForm({ product }: ProductFormProps) {
@@ -135,12 +127,12 @@ export function ProductForm({ product }: ProductFormProps) {
     if (!isEditMode) {
       const subscription = form.watch((value, { name }) => {
         if (name === 'name') {
-          form.setValue('slug', slugify(value.name));
+          form.setValue('slug', `${slugify(value.name)}-${product?.id || ''}`);
         }
       });
       return () => subscription.unsubscribe();
     }
-  }, [form, isEditMode]);
+  }, [form, isEditMode, product?.id]);
 
   useEffect(() => {
     // ComponentWillUnmount cleanup
@@ -274,7 +266,7 @@ export function ProductForm({ product }: ProductFormProps) {
 
         const finalImages = await uploadStagedFiles(docRef.id, values.images);
         
-        await updateDoc(docRef, { ...values, images: finalImages });
+        await updateDoc(docRef, { ...values, slug: `${values.slug}-${docRef.id}`, images: finalImages });
 
         toast({ title: 'Product Created', description: `${values.name} has been created.` });
         router.push('/admin/products');

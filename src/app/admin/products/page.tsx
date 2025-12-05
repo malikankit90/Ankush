@@ -14,7 +14,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { useToast } from '@/hooks/use-toast';
 import type { Product, ProductVariant, Image as ProductImage } from '@/lib/types';
 import Image from 'next/image';
-import { formatCurrency } from '@/lib/utils';
+import { formatCurrency, slugify } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import Link from 'next/link';
@@ -53,16 +53,6 @@ function getTotalStock(variants: Product['variants']) {
     if (!variants || variants.length === 0) return 0;
     return variants.reduce((total, v) => total + v.stock, 0);
 }
-
-function slugify(str = '') {
-  return str
-    .toLowerCase()
-    .trim()
-    .replace(/\s+/g, '-')
-    .replace(/[^a-z0-9\-]/g, '')
-    .replace(/\-+/g, '-');
-}
-
 
 export default function AdminProductsPage() {
     const firestore = useFirestore();
@@ -502,5 +492,3 @@ export default function AdminProductsPage() {
         </div>
     )
 }
-
-    
