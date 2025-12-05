@@ -17,7 +17,7 @@ import { useToast } from '@/hooks/use-toast';
 import type { User, Address } from '@/lib/types';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
-import { ChildProfileManager } from '@/components/child-profile-manager';
+import { ChildProfileManager } from '@/components/child-profile-manager.dynamic';
 
 export default function ProfilePage() {
   const { user, loading } = useUser();
