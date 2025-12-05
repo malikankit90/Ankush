@@ -220,7 +220,11 @@ export default function AdminLayout({
                  <AdminMobileSidebar />
                  <h1 className="font-semibold text-lg capitalize">{pathname.split('/').pop()?.replace('-', ' ') || 'Dashboard'}</h1>
             </header>
-            <main className="flex-1 p-6">{children}</main>
+            <main className="flex-1">
+                 <div className="p-6 mx-auto w-full max-w-7xl">
+                    {children}
+                </div>
+            </main>
         </div>
     </div>
   );
