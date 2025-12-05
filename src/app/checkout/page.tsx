@@ -234,9 +234,10 @@ export default function CheckoutPage() {
       }));
       await adjustStock(stockAdjustments);
 
-      // Don't create shiprocket order for COD for now
+      // Only attempt to create Shiprocket order for non-COD payments
       if (paymentMethod !== 'cod') {
           const shiprocketResponse = await createShiprocketOrder(fullOrderData, user);
+          // If response is not null (i.e., credentials were found and API was called)
           if (shiprocketResponse && shiprocketResponse.payload) {
               await updateDoc(newOrderRef, {
                   trackingNumber: shiprocketResponse.payload.awb_code,

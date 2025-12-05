@@ -119,6 +119,11 @@ async function getAuthToken(): Promise<string> {
  * Creates an order in Shiprocket from an application order.
  */
 export async function createShiprocketOrder(order: Order, customer: User) {
+    if (!process.env.SHIPROCKET_EMAIL || !process.env.SHIPROCKET_PASSWORD) {
+        console.warn('Shiprocket credentials not found. Skipping shipment creation.');
+        return null;
+    }
+    
     let lastError: any = null;
 
     for (let i = 0; i <= SHIPROCKET_RETRIES; i++) {
