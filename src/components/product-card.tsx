@@ -184,8 +184,8 @@ export function ProductCard({ product }: ProductCardProps) {
            </div>
 
           <div className="flex items-center gap-2 text-sm pt-1">
-            <StarsRating rating={product.rating} />
-            <span className="text-muted-foreground">({product.reviewCount})</span>
+            <StarsRating rating={product.rating || 0} />
+            <span className="text-muted-foreground">({product.reviewCount || 0})</span>
           </div>
 
           <div className="flex items-center justify-between">

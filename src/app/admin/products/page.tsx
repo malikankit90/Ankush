@@ -261,9 +261,9 @@ export default function AdminProductsPage() {
         }
     };
     
-    const handlePatchSlugs = async () => {
+    const handlePatchData = async () => {
         if (!firestore) return;
-        toast({ title: "Starting Patch", description: "Scanning products for missing slugs..." });
+        toast({ title: "Starting Data Patch", description: "Scanning products for missing fields..." });
 
         const productsQuery = query(collection(firestore, 'products'));
         const querySnapshot = await getDocs(productsQuery);
@@ -274,19 +274,33 @@ export default function AdminProductsPage() {
         querySnapshot.forEach(docSnap => {
             const product = docSnap.data() as Product;
             const docId = docSnap.id;
-            
-            // Check if slug is missing or doesn't follow the new pattern
+            let needsUpdate = false;
+            const updatePayload: Partial<Product> = {};
+
+            // 1. Check and patch slug
             const expectedSlugSuffix = `-${docId}`;
             if (!product.slug || !product.slug.endsWith(expectedSlugSuffix)) {
                 let newSlug = slugify(product.name || '');
-                if (!newSlug) { // Fallback if name is also missing
-                    newSlug = `product-${docId}`;
-                } else {
-                    newSlug = `${newSlug}-${docId}`;
-                }
-                
+                newSlug = newSlug ? `${newSlug}-${docId}` : `product-${docId}`;
+                updatePayload.slug = newSlug;
+                needsUpdate = true;
+            }
+
+            // 2. Check and patch rating
+            if (product.rating === undefined || product.rating === null || isNaN(product.rating)) {
+                updatePayload.rating = 0;
+                needsUpdate = true;
+            }
+
+            // 3. Check and patch reviewCount
+            if (product.reviewCount === undefined || product.reviewCount === null || isNaN(product.reviewCount)) {
+                updatePayload.reviewCount = 0;
+                needsUpdate = true;
+            }
+
+            if (needsUpdate) {
                 const productRef = doc(firestore, 'products', docId);
-                batch.update(productRef, { slug: newSlug });
+                batch.update(productRef, updatePayload);
                 updatedCount++;
             }
         });
@@ -294,12 +308,12 @@ export default function AdminProductsPage() {
         if (updatedCount > 0) {
             try {
                 await batch.commit();
-                toast({ title: "Patch Complete", description: `${updatedCount} products were updated with new slugs.` });
+                toast({ title: "Patch Complete", description: `${updatedCount} products were updated.` });
             } catch (error: any) {
                 toast({ variant: "destructive", title: "Patch Failed", description: error.message });
             }
         } else {
-            toast({ title: "All Good!", description: "No products needed to be patched." });
+            toast({ title: "All Good!", description: "No products needed patching." });
         }
     };
 
@@ -377,9 +391,9 @@ export default function AdminProductsPage() {
                       </Link>
                     </Button>
                     <Button onClick={handleUploadProducts} variant="outline">Upload Seed</Button>
-                    <Button onClick={handlePatchSlugs} variant="outline">
+                    <Button onClick={handlePatchData} variant="outline">
                       <Wrench className="mr-2 h-4 w-4" />
-                      Patch Slugs
+                      Patch Data
                     </Button>
                     <Button asChild>
                         <Link href="/admin/products/new">
