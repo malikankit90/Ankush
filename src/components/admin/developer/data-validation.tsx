@@ -32,8 +32,10 @@ export function DataValidation() {
         const result = schema.safeParse(data);
         if (!result.success) {
           invalidCount++;
-          const errorMessage = `Doc ID ${doc.id}: ${result.error.issues.map(i => i.path.join('.')).join(', ')}`;
-          errorDetails.push(errorMessage);
+          const errorMessage = `Doc ID ${doc.id}: Invalid fields - ${result.error.issues.map(i => i.path.join('.')).join(', ')}`;
+          if (errorDetails.length < 3) { // Limit details to avoid huge toasts
+            errorDetails.push(errorMessage);
+          }
           console.warn(`Invalid document in ${collectionName}:`, { id: doc.id, errors: result.error.issues });
         }
       });
@@ -42,8 +44,8 @@ export function DataValidation() {
         toast({
           variant: 'destructive',
           title: `Validation Failed for ${collectionName}`,
-          description: `${invalidCount} of ${totalDocs} documents are invalid. Check console for details.`,
-          duration: 10000,
+          description: `${invalidCount} of ${totalDocs} documents are invalid. Details: ${errorDetails.join('; ')}`,
+          duration: 15000,
         });
       } else {
         toast({
