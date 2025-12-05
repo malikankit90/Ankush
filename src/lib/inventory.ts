@@ -3,7 +3,7 @@
 
 import { initializeFirebase as initializeAdmin } from '@/firebase/server';
 import type { DocumentReference, DocumentSnapshot, Firestore, Transaction } from 'firebase-admin/firestore';
-import type { Product } from './types';
+import type { Product, ProductVariant } from './types';
 
 
 type Adjustment = {
@@ -62,7 +62,8 @@ export async function adjustStock(adjustments: Adjustment[]): Promise<void> {
           throw new Error(`Product with ID ${productId} has no variants.`);
         }
 
-        const variantIndex = currentProductData.variants.findIndex((v: any) => v.sku === variantSku);
+        const variantIndex = currentProductData.variants.findIndex((v: ProductVariant) => v.sku.trim() === variantSku.trim());
+
 
         if (variantIndex === -1) {
           throw new Error(`Variant with SKU ${variantSku} not found for product ${productId}.`);
