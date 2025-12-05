@@ -2,7 +2,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { collectionGroup, query, orderBy, onSnapshot, getDocs, collection } from 'firebase/firestore';
+import { collectionGroup, query, orderBy, onSnapshot, getDocs, collection, limit, startAfter, endBefore, DocumentData } from 'firebase/firestore';
 import { useFirestore } from '@/firebase';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -14,9 +14,12 @@ import type { Order, User, OrderStatus } from '@/lib/types';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
 import { OrderStatusForm } from '@/components/admin/order-status-form';
+import { Button } from '@/components/ui/button';
+
+const ORDERS_PER_PAGE = 10;
 
 function OrderTableSkeleton() {
-    return Array.from({ length: 10 }).map((_, i) => (
+    return Array.from({ length: ORDERS_PER_PAGE }).map((_, i) => (
         <TableRow key={i}>
             <TableCell><Skeleton className="h-4 w-[150px]" /></TableCell>
             <TableCell><Skeleton className="h-4 w-[100px]" /></TableCell>
@@ -33,12 +36,17 @@ export default function AdminOrdersPage() {
     const [orders, setOrders] = useState<Order[]>([]);
     const [users, setUsers] = useState<Record<string, User>>({});
     const [loading, setLoading] = useState(true);
+    
+    const [currentPage, setCurrentPage] = useState(1);
+    const [lastVisible, setLastVisible] = useState<DocumentData | null>(null);
+    const [firstVisible, setFirstVisible] = useState<DocumentData | null>(null);
+    const [isNextPageAvailable, setIsNextPageAvailable] = useState(true);
+
 
     useEffect(() => {
         if (!firestore) return;
         setLoading(true);
 
-        // Fetch all users to map their emails
         const fetchUsers = async () => {
           const usersCollection = collection(firestore, 'users');
           const userSnapshot = await getDocs(usersCollection);
@@ -51,7 +59,11 @@ export default function AdminOrdersPage() {
         
         fetchUsers();
 
-        const ordersQuery = query(collectionGroup(firestore, 'orders'), orderBy('createdAt', 'desc'));
+        const ordersQuery = query(
+            collectionGroup(firestore, 'orders'), 
+            orderBy('createdAt', 'desc'),
+            limit(ORDERS_PER_PAGE + 1) // Fetch one extra to check if there's a next page
+        );
 
         const unsubscribe = onSnapshot(ordersQuery, (querySnapshot) => {
             const allOrders = querySnapshot.docs.map(doc => {
@@ -62,7 +74,13 @@ export default function AdminOrdersPage() {
                      ...data 
                 } as Order;
             });
-            setOrders(allOrders);
+
+            const hasNext = allOrders.length > ORDERS_PER_PAGE;
+            setIsNextPageAvailable(hasNext);
+            
+            setOrders(allOrders.slice(0, ORDERS_PER_PAGE));
+            setLastVisible(querySnapshot.docs[querySnapshot.docs.length - (hasNext ? 2 : 1)] ?? null);
+            setFirstVisible(querySnapshot.docs[0] ?? null);
             setLoading(false);
         }, (err) => {
             console.error("Error fetching all orders:", err);
@@ -75,6 +93,59 @@ export default function AdminOrdersPage() {
         
         return () => unsubscribe();
     }, [firestore]);
+    
+    const fetchPage = (direction: 'next' | 'prev') => {
+        if (!firestore) return;
+        setLoading(true);
+
+        let q;
+        if (direction === 'next' && lastVisible) {
+            q = query(
+                collectionGroup(firestore, 'orders'), 
+                orderBy('createdAt', 'desc'),
+                startAfter(lastVisible),
+                limit(ORDERS_PER_PAGE + 1)
+            );
+        } else {
+             // For 'prev', Firestore doesn't have a simple "previous" query.
+             // This basic pagination doesn't support going back efficiently with dynamic data.
+             // We will reset to the first page for simplicity.
+             console.warn("Efficient previous page is not supported in this simple pagination. Resetting to page 1.");
+             setCurrentPage(1);
+             // Re-run the initial query
+             q = query(
+                collectionGroup(firestore, 'orders'), 
+                orderBy('createdAt', 'desc'),
+                limit(ORDERS_PER_PAGE + 1)
+             );
+        }
+
+        const unsubscribe = onSnapshot(q, (querySnapshot) => {
+            const newOrders = querySnapshot.docs.map(doc => ({ id: doc.id, userId: doc.data().userId, ...doc.data() } as Order));
+            
+            if (newOrders.length > 0) {
+                 const hasNext = newOrders.length > ORDERS_PER_PAGE;
+                 setIsNextPageAvailable(hasNext);
+                
+                setOrders(newOrders.slice(0, ORDERS_PER_PAGE));
+                setLastVisible(querySnapshot.docs[querySnapshot.docs.length - (hasNext ? 2 : 1)] ?? null);
+                setFirstVisible(querySnapshot.docs[0] ?? null);
+
+                if (direction === 'next') {
+                    setCurrentPage(prev => prev + 1);
+                }
+            } else {
+                setIsNextPageAvailable(false);
+            }
+            setLoading(false);
+        }, (err) => {
+            console.error("Error fetching next page of orders:", err);
+            setLoading(false);
+        });
+
+        // We only need one snapshot
+        setTimeout(() => unsubscribe(), 5000);
+    }
 
 
     return (
@@ -87,7 +158,7 @@ export default function AdminOrdersPage() {
             <Card>
                 <CardHeader>
                     <CardTitle>Order List</CardTitle>
-                    <CardDescription>{loading ? 'Loading orders...' : `Showing ${orders.length} total orders.`}</CardDescription>
+                    <CardDescription>{loading ? 'Loading orders...' : `Showing page ${currentPage}.`}</CardDescription>
                 </CardHeader>
                 <CardContent>
                     <Table>
@@ -147,6 +218,28 @@ export default function AdminOrdersPage() {
                             )}
                         </TableBody>
                     </Table>
+                </CardContent>
+                 <CardContent>
+                    <div className="flex justify-between items-center">
+                        <Button
+                            variant="outline"
+                            onClick={() => {
+                                 setCurrentPage(1);
+                                 fetchPage('prev');
+                            }}
+                            disabled={currentPage === 1 || loading}
+                        >
+                            Previous
+                        </Button>
+                        <span className="text-sm text-muted-foreground">Page {currentPage}</span>
+                        <Button
+                            variant="outline"
+                            onClick={() => fetchPage('next')}
+                            disabled={!isNextPageAvailable || loading}
+                        >
+                            Next
+                        </Button>
+                    </div>
                 </CardContent>
             </Card>
         </div>

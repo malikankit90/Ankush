@@ -2,9 +2,8 @@
 
 'use client';
 
-import { useRef, useState } from 'react';
-import { useCollection } from 'react-firebase-hooks/firestore';
-import { collection, doc, writeBatch, getDocs, query, where, addDoc, updateDoc, getDoc } from 'firebase/firestore';
+import { useRef, useState, useEffect } from 'react';
+import { collection, doc, writeBatch, getDocs, query, where, addDoc, updateDoc, getDoc, limit, orderBy, startAfter, DocumentData } from 'firebase/firestore';
 import { useFirestore, useStorage } from '@/firebase';
 import { ref as storageRef, deleteObject, getDownloadURL } from "firebase/storage";
 import { products as localProducts } from '@/lib/data';
@@ -24,21 +23,19 @@ import Papa from 'papaparse';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { productSchema } from '@/lib/schemas';
 
+const PRODUCTS_PER_PAGE = 10;
+
 function ProductTableSkeleton() {
-    return (
-        <div className="space-y-4">
-            {Array.from({length: 5}).map((_, i) => (
-                <div key={i} className="flex items-center space-x-4 p-2">
-                    <Skeleton className="h-12 w-12 rounded-md" />
-                    <div className="flex-1 space-y-2">
-                        <Skeleton className="h-4 w-3/4" />
-                        <Skeleton className="h-4 w-1/2" />
-                    </div>
-                    <Skeleton className="h-8 w-24" />
-                </div>
-            ))}
-        </div>
-    )
+    return Array.from({length: PRODUCTS_PER_PAGE}).map((_, i) => (
+        <TableRow key={i}>
+            <TableCell className="w-[80px]"><Skeleton className="h-12 w-12 rounded-md" /></TableCell>
+            <TableCell><Skeleton className="h-4 w-3/4" /></TableCell>
+            <TableCell><Skeleton className="h-4 w-1/2" /></TableCell>
+            <TableCell><Skeleton className="h-4 w-1/4" /></TableCell>
+            <TableCell><Skeleton className="h-8 w-16" /></TableCell>
+            <TableCell className="text-right"><Skeleton className="h-8 w-16 ml-auto" /></TableCell>
+        </TableRow>
+    ));
 }
 
 function getPriceRange(variants: Product['variants']) {
@@ -59,12 +56,81 @@ export default function AdminProductsPage() {
     const firestore = useFirestore();
     const storage = useStorage();
     const { toast } = useToast();
-    const [productsCollection, loading] = useCollection(
-        collection(firestore, 'products')
-    );
     const fileInputRef = useRef<HTMLInputElement>(null);
 
-    const products = productsCollection?.docs.map(doc => ({ id: doc.id, ...doc.data() } as Product)) || [];
+    const [products, setProducts] = useState<Product[]>([]);
+    const [loading, setLoading] = useState(true);
+    const [currentPage, setCurrentPage] = useState(1);
+    const [lastVisible, setLastVisible] = useState<DocumentData | null>(null);
+    const [pageCursors, setPageCursors] = useState<{ [page: number]: DocumentData | null }>({ 1: null });
+    const [isNextPageAvailable, setIsNextPageAvailable] = useState(true);
+
+    const fetchProducts = async (page: number, direction: 'next' | 'prev' | 'stay' = 'stay') => {
+        if (!firestore) return;
+        setLoading(true);
+
+        const productsRef = collection(firestore, 'products');
+        let q;
+
+        if (direction === 'next' && pageCursors[page]) {
+            q = query(productsRef, orderBy('name'), startAfter(pageCursors[page]), limit(PRODUCTS_PER_PAGE + 1));
+        } else {
+             // For 'prev' or 'stay', we don't have a simple previous cursor, so we just refetch
+             // from the start or from the known cursor for that page.
+             // A more complex implementation would be needed for true bi-directional pagination.
+             const startCursor = page > 1 ? pageCursors[page] : null;
+             if (startCursor) {
+                 q = query(productsRef, orderBy('name'), startAfter(startCursor), limit(PRODUCTS_PER_PAGE + 1));
+             } else {
+                 q = query(productsRef, orderBy('name'), limit(PRODUCTS_PER_PAGE + 1));
+             }
+        }
+
+        try {
+            const documentSnapshots = await getDocs(q);
+            const newProducts = documentSnapshots.docs.map(doc => ({ id: doc.id, ...doc.data() } as Product));
+
+            const hasNext = newProducts.length > PRODUCTS_PER_PAGE;
+            setIsNextPageAvailable(hasNext);
+            
+            const currentPageProducts = newProducts.slice(0, PRODUCTS_PER_PAGE);
+            setProducts(currentPageProducts);
+
+            const lastDoc = documentSnapshots.docs[documentSnapshots.docs.length - (hasNext ? 2 : 1)];
+            
+            if (direction === 'next') {
+                setPageCursors(prev => ({ ...prev, [page + 1]: lastDoc ?? null }));
+                setCurrentPage(page + 1);
+            } else if (direction === 'prev') {
+                setCurrentPage(page - 1);
+            }
+        } catch (err) {
+            console.error("Error fetching products:", err);
+            toast({ variant: "destructive", title: "Error", description: "Could not fetch products." });
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    useEffect(() => {
+        fetchProducts(1, 'stay');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [firestore]);
+
+
+    const handleNextPage = () => {
+        if (!isNextPageAvailable) return;
+        fetchProducts(currentPage, 'next');
+    };
+
+    const handlePreviousPage = () => {
+        if (currentPage <= 1) return;
+        // This is a simplified pagination, going "back" means we restart from the first page for simplicity
+        // as Firestore cursors are forward-only. A real implementation would store a cursor for each page.
+        setPageCursors({ 1: null });
+        fetchProducts(1, 'stay');
+        setCurrentPage(1);
+    };
 
     const handleUploadProducts = async () => {
         if (!firestore) return;
@@ -82,6 +148,7 @@ export default function AdminProductsPage() {
                 title: 'Success!',
                 description: `${localProducts.length} products have been uploaded to Firestore.`,
             });
+            fetchProducts(1, 'stay'); // Refresh view
         } catch (error: any) {
             toast({
                 variant: 'destructive',
@@ -238,6 +305,7 @@ export default function AdminProductsPage() {
                         title: 'Upload Complete!',
                         description: `${Object.keys(productsToUpload).length} products have been processed from the CSV file.`,
                     });
+                    fetchProducts(1, 'stay'); // Refresh view
                 } catch (error: any) {
                     toast({
                         variant: 'destructive',
@@ -309,6 +377,7 @@ export default function AdminProductsPage() {
             try {
                 await batch.commit();
                 toast({ title: "Patch Complete", description: `${updatedCount} products were updated.` });
+                fetchProducts(currentPage, 'stay');
             } catch (error: any) {
                 toast({ variant: "destructive", title: "Patch Failed", description: error.message });
             }
@@ -318,7 +387,7 @@ export default function AdminProductsPage() {
     };
 
     const handleDeleteAllProducts = async () => {
-        if (!firestore || !storage || !productsCollection) return;
+        if (!firestore || !storage) return;
     
         try {
             const productsSnapshot = await getDocs(collection(firestore, 'products'));
@@ -351,6 +420,7 @@ export default function AdminProductsPage() {
                 title: 'All Products Deleted',
                 description: 'The product catalog has been cleared.',
             });
+            fetchProducts(1, 'stay'); // Refresh view
         } catch (error: any) {
             toast({
                 variant: 'destructive',
@@ -403,7 +473,7 @@ export default function AdminProductsPage() {
                     </Button>
                      <AlertDialog>
                         <AlertDialogTrigger asChild>
-                            <Button variant="destructive" disabled={products.length === 0}>
+                            <Button variant="destructive" disabled={products.length === 0 && !loading}>
                                 <Trash2 className="mr-2 h-4 w-4" />
                                 Delete All
                             </Button>
@@ -412,8 +482,7 @@ export default function AdminProductsPage() {
                             <AlertDialogHeader>
                                 <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
                                 <AlertDialogDescription>
-                                    This action cannot be undone. This will permanently delete all {products.length} products
-                                    and all associated images from your database.
+                                    This action cannot be undone. This will permanently delete all products from your database.
                                 </AlertDialogDescription>
                             </AlertDialogHeader>
                             <AlertDialogFooter>
@@ -430,7 +499,7 @@ export default function AdminProductsPage() {
             <Card>
                 <CardHeader>
                     <CardTitle>Product List</CardTitle>
-                    <CardDescription>{loading ? 'Loading products...' : `Showing ${products.length} products.`}</CardDescription>
+                    <CardDescription>{loading ? 'Loading products...' : `Showing page ${currentPage}.`}</CardDescription>
                 </CardHeader>
                 <CardContent>
                     <Table>
@@ -446,11 +515,7 @@ export default function AdminProductsPage() {
                         </TableHeader>
                         <TableBody>
                             {loading ? (
-                                <TableRow>
-                                    <TableCell colSpan={6}>
-                                        <ProductTableSkeleton />
-                                    </TableCell>
-                                </TableRow>
+                                <ProductTableSkeleton />
                             ) : products.length > 0 ? (
                                 products.map(product => {
                                     const image = product.images?.[0];
@@ -503,6 +568,25 @@ export default function AdminProductsPage() {
                             )}
                         </TableBody>
                     </Table>
+                </CardContent>
+                 <CardContent>
+                    <div className="flex justify-between items-center">
+                        <Button
+                            variant="outline"
+                            onClick={handlePreviousPage}
+                            disabled={currentPage === 1 || loading}
+                        >
+                            Previous
+                        </Button>
+                        <span className="text-sm text-muted-foreground">Page {currentPage}</span>
+                        <Button
+                            variant="outline"
+                            onClick={handleNextPage}
+                            disabled={!isNextPageAvailable || loading}
+                        >
+                            Next
+                        </Button>
+                    </div>
                 </CardContent>
             </Card>
         </div>
