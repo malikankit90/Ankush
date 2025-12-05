@@ -113,20 +113,20 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
 
 
   const addToCart = (product: Product, quantity: number = 1, variant: ProductVariant) => {
+    const cartItemId = `${product.id}-${variant.sku}`;
+    
+    const newItemData = {
+        productId: product.id,
+        name: product.name,
+        price: variant.price,
+        image: product.images?.[0],
+        sku: variant.sku,
+        color: variant.color,
+        ageGroup: variant.ageGroup,
+    };
+
     if (!user && !firestore) {
         // Handle anonymous user
-        const cartItemId = `${product.id}-${variant.sku}`;
-        const newItem: CartItem = {
-            id: cartItemId,
-            productId: product.id,
-            name: product.name,
-            quantity,
-            price: variant.price,
-            image: product.images?.[0],
-            sku: variant.sku,
-            color: variant.color,
-            ageGroup: variant.ageGroup,
-        };
         setCartItems(prevItems => {
             const existingItem = prevItems.find(item => item.id === cartItemId);
             if (existingItem) {
@@ -136,22 +136,16 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
                         : item
                 );
             }
-            return [...prevItems, newItem];
+            return [...prevItems, { ...newItemData, id: cartItemId, quantity }];
         });
     } else if (user && firestore) {
-        const cartItemId = `${product.id}-${variant.sku}`;
         const itemRef = doc(firestore, `users/${user.uid}/cart`, cartItemId);
         const existingItem = cartItems.find(item => item.id === cartItemId);
+        
         const dataToSet = {
+            ...newItemData,
             id: cartItemId,
-            productId: product.id,
-            name: product.name,
             quantity: (existingItem?.quantity || 0) + quantity,
-            price: variant.price,
-            image: product.images?.[0],
-            sku: variant.sku,
-            color: variant.color,
-            ageGroup: variant.ageGroup,
         };
 
         setDoc(itemRef, dataToSet, { merge: true }).catch(error => {
