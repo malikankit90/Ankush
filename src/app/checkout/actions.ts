@@ -1,3 +1,4 @@
+
 'use server';
 
 import { initializeFirebase as initializeAdmin } from '@/firebase/server';
@@ -91,6 +92,8 @@ export async function adjustStock(adjustments: Adjustment[]): Promise<void> {
 // --- Shiprocket Logic (from shiprocket.ts) ---
 
 const SHIPROCKET_API_URL = 'https://apiv2.shiprocket.in/v1/external';
+const SHIPROCKET_TIMEOUT = 10000; // 10 seconds
+const SHIPROCKET_RETRIES = 2;
 
 async function getAuthToken(): Promise<string> {
     if (!process.env.SHIPROCKET_EMAIL || !process.env.SHIPROCKET_PASSWORD) {
@@ -100,7 +103,7 @@ async function getAuthToken(): Promise<string> {
         const response = await axios.post(`${SHIPROCKET_API_URL}/auth/login`, {
             email: process.env.SHIPROCKET_EMAIL,
             password: process.env.SHIPROCKET_PASSWORD
-        });
+        }, { timeout: SHIPROCKET_TIMEOUT });
         if (response.data && response.data.token) {
             return response.data.token;
         } else {
@@ -116,66 +119,76 @@ async function getAuthToken(): Promise<string> {
  * Creates an order in Shiprocket from an application order.
  */
 export async function createShiprocketOrder(order: Order, customer: User) {
-    try {
-        const token = await getAuthToken();
+    let lastError: any = null;
 
-        const shiprocketOrder = {
-            order_id: order.id,
-            order_date: order.createdAt.toDate().toISOString().split('T')[0],
-            pickup_location: 'Primary',
-            billing_customer_name: order.shippingAddress.name,
-            billing_last_name: '',
-            billing_address: order.shippingAddress.address,
-            billing_city: order.shippingAddress.city,
-            billing_pincode: order.shippingAddress.zip,
-            billing_state: 'Maharashtra',
-            billing_country: order.shippingAddress.country,
-            billing_email: customer.email || 'customer@example.com',
-            billing_phone: customer.phoneNumber || '9999999999',
-            shipping_is_billing: true,
-            order_items: order.items.map(item => ({
-                name: item.name,
-                sku: item.sku,
-                units: item.quantity,
-                selling_price: item.price,
-                hsn: ''
-            })),
-            payment_method: order.paymentMethod === 'cod' ? 'COD' : 'Prepaid',
-            sub_total: order.total,
-            length: 10,
-            breadth: 10,
-            height: 10,
-            weight: 0.5
-        };
+    for (let i = 0; i <= SHIPROCKET_RETRIES; i++) {
+        try {
+            const token = await getAuthToken();
 
-        const response = await axios.post(
-            `${SHIPROCKET_API_URL}/orders/create/adhoc`,
-            shiprocketOrder,
-            {
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${token}`
+            const shiprocketOrder = {
+                order_id: order.id,
+                order_date: order.createdAt.toDate().toISOString().split('T')[0],
+                pickup_location: 'Primary',
+                billing_customer_name: order.shippingAddress.name,
+                billing_last_name: '',
+                billing_address: order.shippingAddress.address,
+                billing_city: order.shippingAddress.city,
+                billing_pincode: order.shippingAddress.zip,
+                billing_state: 'Maharashtra',
+                billing_country: order.shippingAddress.country,
+                billing_email: customer.email || 'customer@example.com',
+                billing_phone: customer.phoneNumber || '9999999999',
+                shipping_is_billing: true,
+                order_items: order.items.map(item => ({
+                    name: item.name,
+                    sku: item.sku,
+                    units: item.quantity,
+                    selling_price: item.price,
+                    hsn: ''
+                })),
+                payment_method: order.paymentMethod === 'cod' ? 'COD' : 'Prepaid',
+                sub_total: order.total,
+                length: 10,
+                breadth: 10,
+                height: 10,
+                weight: 0.5
+            };
+
+            const response = await axios.post(
+                `${SHIPROCKET_API_URL}/orders/create/adhoc`,
+                shiprocketOrder,
+                {
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`
+                    },
+                    timeout: SHIPROCKET_TIMEOUT
                 }
+            );
+            
+            if (response.status !== 200 || (response.data && response.data.status_code !== 200)) {
+                 const errorMessage = response.data?.message || 'Unknown Shiprocket API error';
+                 throw new Error(`Shiprocket Error: ${errorMessage}`);
             }
-        );
-        
-        if (response.status !== 200 || (response.data && response.data.status_code !== 200)) {
-             console.error('Shiprocket API Error:', response.data);
-             const errorMessage = response.data?.message || 'Unknown Shiprocket API error';
-             throw new Error(`Shiprocket Error: ${errorMessage}`);
-        }
 
-        return response.data;
+            return response.data; // Success, exit loop
 
-    } catch (error: any) {
-        console.error('Failed to create Shiprocket order:', error.response?.data || error.message);
-        const apiErrors = error.response?.data?.errors;
-        let errorMessage = 'Failed to process shipment.';
-        if (apiErrors && Object.keys(apiErrors).length > 0) {
-           errorMessage = Object.values(apiErrors).flat().join(' ');
-        } else {
-           errorMessage = error.response?.data?.message || error.message;
+        } catch (error: any) {
+            lastError = error;
+            console.error(`Failed to create Shiprocket order (attempt ${i + 1}):`, error.response?.data || error.message);
+            if (i < SHIPROCKET_RETRIES) {
+                await new Promise(res => setTimeout(res, 1000 * (i + 1))); // Exponential backoff
+            }
         }
-        throw new Error(`Shiprocket Error: ${errorMessage}`);
     }
+
+    // If all retries fail, throw the final error
+    const apiErrors = lastError.response?.data?.errors;
+    let errorMessage = 'Failed to process shipment.';
+    if (apiErrors && Object.keys(apiErrors).length > 0) {
+       errorMessage = Object.values(apiErrors).flat().join(' ');
+    } else {
+       errorMessage = lastError.response?.data?.message || lastError.message;
+    }
+    throw new Error(`Shiprocket Error: ${errorMessage}`);
 }
