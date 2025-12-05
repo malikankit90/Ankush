@@ -47,8 +47,7 @@ import {
   DialogTrigger,
   DialogClose,
 } from '@/components/ui/dialog';
-import { adjustStock } from '@/lib/inventory';
-import { createShiprocketOrder } from '@/lib/shiprocket';
+import { adjustStock, createShiprocketOrder } from '@/app/checkout/actions';
 import { v4 as uuidv4 } from 'uuid';
 
 const addressFormSchema = z.object({
