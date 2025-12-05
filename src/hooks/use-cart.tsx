@@ -113,6 +113,14 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
 
 
   const addToCart = (product: Product, quantity: number = 1, variant: ProductVariant) => {
+    if (!variant || !variant.sku) {
+        toast({
+            variant: "destructive",
+            title: "Cannot add to cart",
+            description: "The selected product variant is unavailable.",
+        });
+        return;
+    }
     const cartItemId = `${product.id}-${variant.sku}`;
     
     const newItemData = {

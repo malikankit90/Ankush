@@ -35,8 +35,6 @@ const getImage = (id: string): Image => {
   return { id, url: placeholder.imageUrl, path: '' };
 };
 
-const defaultVariants: ProductVariant[] = [{ sku: 'DEFAULT-01', price: 29.99, stock: 10, color: 'Default', size: 'One Size', ageGroup: 'Toddler (1-3y)' }];
-
 
 export const products: Product[] = [
   {
