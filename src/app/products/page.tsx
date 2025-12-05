@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { ProductCard } from '@/components/product-card';
 import { Button } from '@/components/ui/button';
@@ -17,7 +17,7 @@ import {
 import { SlidersHorizontal } from 'lucide-react';
 import type { Product, Category } from '@/lib/types';
 import { useCollection } from 'react-firebase-hooks/firestore';
-import { collection } from 'firebase/firestore';
+import { collection, getDocs, query, orderBy, limit, startAfter, DocumentData } from 'firebase/firestore';
 import { useFirestore } from '@/firebase';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Card, CardContent } from '@/components/ui/card';
@@ -30,20 +30,31 @@ export default function ProductsPage() {
   const [sortOrder, setSortOrder] = useState('newest');
 
   const firestore = useFirestore();
-  const [productsCollection, loading, error] = useCollection(
-    collection(firestore, 'products')
-  );
-  
+
+  const [products, setProducts] = useState<Product[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [allProducts, setAllProducts] = useState<Product[]>([]);
+
   const [categoriesCollection] = useCollection(collection(firestore, 'categories'));
   const categories = useMemo(() => categoriesCollection?.docs.map(doc => ({ id: doc.id, ...doc.data() as Category })) || [], [categoriesCollection]);
 
-  const products = useMemo(() => productsCollection?.docs.map(doc => ({ id: doc.id, ...doc.data() } as Product)) || [], [productsCollection]);
+  useEffect(() => {
+    const fetchAllProducts = async () => {
+      if (!firestore) return;
+      setLoading(true);
+      const productsRef = collection(firestore, 'products');
+      const q = query(productsRef);
+      const querySnapshot = await getDocs(q);
+      const allFetchedProducts = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Product));
+      setAllProducts(allFetchedProducts);
+      setLoading(false);
+    };
+
+    fetchAllProducts();
+  }, [firestore]);
 
   const filteredProducts = useMemo(() => {
-    let filtered = [...products];
-
-    // Note: The 'q' search parameter is now handled by the dedicated /search page.
-    // This page will now only handle filtering.
+    let filtered = [...allProducts];
 
     const categoryParam = searchParams.get('category');
     if (categoryParam) {
@@ -73,7 +84,7 @@ export default function ProductsPage() {
     }
 
     return filtered;
-  }, [searchParams, products, categories]);
+  }, [searchParams, allProducts, categories]);
 
   const sortedProducts = useMemo(() => {
     return [...filteredProducts].sort((a: Product, b: Product) => {
@@ -87,7 +98,6 @@ export default function ProductsPage() {
         case 'rating':
           return (b.rating || 0) - (a.rating || 0);
         default: // newest
-          // This is a placeholder, as firestore IDs are not strictly chronological
           return (b.id || '').localeCompare(a.id || '');
       }
     });
@@ -98,6 +108,10 @@ export default function ProductsPage() {
     (currentPage - 1) * PRODUCTS_PER_PAGE,
     currentPage * PRODUCTS_PER_PAGE
   );
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchParams, sortOrder]);
 
   return (
     <div className="container mx-auto px-4 py-8">
